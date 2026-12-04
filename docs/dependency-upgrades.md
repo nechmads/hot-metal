@@ -1,6 +1,98 @@
 # Dependency baseline and upgrades
 
-Last updated: 2026-10-29.
+Last updated: 2026-12-04.
+
+## December 2026 refresh
+
+Every direct dependency was moved to the newest npm release available on
+December 4, within its current major version, except for the holds below. The
+lockfile was then regenerated from scratch, so every transitive dependency also
+resolves to the newest version its declared range allows. The changes include:
+
+- Cloudflare Agents 0.31.0 → 0.35.0 and ai-chat 0.12.2 → 0.12.4.
+- AI SDK 7.0.156 → 7.1.0 (Anthropic provider 4.0.114).
+- `@cloudflare/workers-oauth-provider` 1.2.4 → 1.4.0 and
+  `@modelcontextprotocol/server` 2.3.1 → 2.4.0.
+- Wrangler 4.155.0 → 4.171.0 and the Cloudflare Vite plugin 1.66.0 → 1.72.1.
+- `@cloudflare/vitest-plugin` 1.4 → 1.10; miniflare beta 5.20261201.0.
+- Astro 7.4.14, Vite 8.4.1, Vitest 5.1.2, Clerk React 6.20.1 / UI 1.47.2.
+- Tiptap 3.35.1 everywhere, including the EmDash 1.3.1 admin editor, with the
+  root override for core, pm and extensions moved with it. The one exception is
+  `@tiptap/extension-code-block-lowlight`, which EmDash pins exactly at 3.20.0.
+
+No source changes were needed. The release notes were checked against what
+Hot Metal uses:
+
+- **Agents 0.32–0.35.** The breaking changes are in parts we don't import:
+  Skills, the Pi and AiSdk harnesses, and experimental tasks. Behaviour changes
+  that do apply:
+  - A failed request now returns a generic 500 (or a 1011 WebSocket close)
+    without the error text.
+  - The handshake timeout for `useAgent` grew from 4 to 15 seconds.
+  - Cancelled queue items no longer re-run.
+- **OAuth provider 1.4.** For clients identified by a Client ID Metadata
+  Document, earlier grants are no longer revoked by default. Hot Metal already
+  passes `revokeExistingGrants: false` (`apps/web/src/mcp/runtime.ts`), so
+  nothing changes for us.
+- **MCP server 2.4.** It changes `outputSchema` wrapping and number-typed
+  `x-mcp-header` parameters. Our MCP tools declare neither.
+
+### Still held (deliberately)
+
+- **EmDash stays on 1.3.1** (1.7.0 is out), together with its plugins.
+  Upgrading it means publishing a new immutable tenant release and rolling it
+  out to the live blogs (see "Before a tenant rollout" below), so it is a
+  separate step. `emdash-legacy-0-22` remains a test fixture.
+- **SonicJS stays on 2.19.** Decided 2026-12-04: no upgrade to 3.x and no
+  migration for now. 19 production blogs run on it.
+- **TypeScript stays on 6.0.3 in the four Astro apps.** `@astrojs/check`
+  0.9.12 (the latest) only accepts TypeScript 5 or 6. Everything else uses
+  7.0.2.
+- **Legend State stays on 3.0.0-beta.48.** npm's `latest` tag is 2.x, a
+  downgrade. The new `3.0.0-next.x` line (from 2026-11-16) is a separate
+  pre-release channel and was not adopted.
+- **miniflare uses the `beta` dist-tag.** Its `latest` tag (4.x) is older than
+  the 5.x line in use.
+
+Remaining peer warnings are the known ones: SonicJS 2's Drizzle and
+workers-types ranges, and Babel 8 for the Agents decorator tooling.
+
+**Lockfile gotcha.** `pnpm update --depth Infinity` did not move the Tiptap
+extensions inside `@emdash-cms/admin` off 3.32.1. That left the editor mixing a
+3.35.1 core with extensions that require exactly 3.32.1. Deleting
+`pnpm-lock.yaml` alone was not enough either: pnpm reuses the copy of the
+lockfile it keeps at `node_modules/.pnpm/lock.yaml`. Delete both, then run
+`pnpm install`. Afterwards, check that each Tiptap package resolves to a
+single version:
+
+```bash
+grep -oE "^  '?@tiptap/[a-z-]+@[0-9][^(':]*" pnpm-lock.yaml | awk -F@ '{print $3}' | sort | uniq -c
+```
+
+### Verification (2026-12-04)
+
+The baseline (before the update) and the result were checked the same way:
+
+- Typecheck in 16 workspaces and build in 14, all clean.
+- Tests:
+  - shared: 9
+  - provisioner: 29
+  - publisher: 25
+  - content-scout: 2
+  - web: 341, across 22 files, including the real-Workerd MCP OAuth and
+    writer-conversation suites.
+- `dev:stack` boots with all auxiliary Workers.
+  - `/health` answers 200; the API returns 401 without a token.
+  - The SPA and the sign-in page render with no console errors (only Clerk's
+    development-key warning).
+- Not exercised: a signed-in writing session against the real model, and the
+  EmDash integration scripts (EmDash did not change).
+
+On Node 25 there are no prebuilt `better-sqlite3` binaries, and
+`pnpm rebuild --pending` can leave them unbuilt without failing. If the
+provisioner tests fail with "Could not locate the bindings file", run
+`node-gyp rebuild --release` (from `node_modules/.bin`) inside each
+`node_modules/.pnpm/better-sqlite3@*/node_modules/better-sqlite3` folder.
 
 ## October 2026 baseline
 

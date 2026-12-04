@@ -60,18 +60,18 @@
     "overrides": {
       "react": "19.3.1",
       "react-dom": "19.3.1",
-      "@tiptap/core": "3.32.1",
-      "@tiptap/pm": "3.32.1",
-      "@tiptap/extensions": "3.32.1"
+      "@tiptap/core": "3.35.1",
+      "@tiptap/pm": "3.35.1",
+      "@tiptap/extensions": "3.35.1"
     }
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
-    "better-sqlite3": "^13.0.3",
+    "better-sqlite3": "^13.2.0",
+    "node-gyp": "^13.1.0",
     "rehype-parse": "^9.0.1",
     "rehype-remark": "^10.0.1",
     "remark-stringify": "^11.0.0",
-    "unified": "^11.0.5",
-    "node-gyp": "^13.1.0"
+    "unified": "^11.0.5"
   }
 }

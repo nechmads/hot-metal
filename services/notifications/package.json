@@ -14,14 +14,14 @@
   },
   "dependencies": {
     "@hotmetal/data-layer": "workspace:*",
-    "hono": "^4.13.14",
-    "resend": "^6.35.0"
+    "hono": "^4.13.23",
+    "resend": "^6.41.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@cloudflare/vitest-plugin": "^1.10.3",
+    "@types/node": "^26.6.11",
     "typescript": "^7.0.2",
-    "vitest": "~5.0.5",
-    "wrangler": "^4.155.0",
-    "@cloudflare/vitest-plugin": "^1.4.10"
+    "vitest": "~5.1.2",
+    "wrangler": "^4.171.0"
   }
 }

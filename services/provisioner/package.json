@@ -20,18 +20,18 @@
     "@emdash-cms/auth": "1.3.1",
     "@hotmetal/data-layer": "workspace:*",
     "@hotmetal/shared": "workspace:*",
-    "hono": "^4.13.14",
+    "hono": "^4.13.23",
     "ulidx": "^2.4.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@cloudflare/vitest-plugin": "^1.10.3",
+    "@types/node": "^26.6.11",
     "emdash": "1.3.1",
     "emdash-legacy-0-22": "npm:emdash@0.22.0",
-    "kysely": "^0.29.7",
+    "kysely": "^0.29.9",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vitest": "~5.0.5",
-    "wrangler": "^4.155.0",
-    "@cloudflare/vitest-plugin": "^1.4.10"
+    "vitest": "~5.1.2",
+    "wrangler": "^4.171.0"
   }
 }
