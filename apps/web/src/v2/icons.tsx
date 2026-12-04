@@ -1,0 +1,70 @@
+/** The Calm line icons (24×24, 1.7px stroke), ported from the prototype. */
+const PATHS = {
+  home: <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z" />,
+  stories: (
+    <>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5M9 13h6M9 17h4" />
+    </>
+  ),
+  blog: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2.5" />
+      <path d="M3 9h18M9 20V9" />
+    </>
+  ),
+  wave: <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2" />,
+  arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
+  up: <path d="M12 19V5M6 11l6-6 6 6" />,
+  check: <path d="M5 12.5l4.5 4.5L19 7" />,
+  down: <path d="M6 9l6 6 6-6" />,
+  left: <path d="M15 6l-6 6 6 6" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  copy: (
+    <>
+      <rect x="9" y="9" width="11" height="11" rx="2.5" />
+      <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+    </>
+  ),
+  chat: <path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 20 12z" />,
+  link: (
+    <>
+      <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" />
+      <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
+    </>
+  ),
+  notes: (
+    <>
+      <path d="M5 4h14v16H5z" />
+      <path d="M9 9h6M9 13h6M9 17h3" />
+    </>
+  ),
+  spark: <path d="M12 3.5l1.9 5 5.1 1.9-5.1 1.9-1.9 5-1.9-5L5 10.4l5.1-1.9z" />,
+} as const
+
+export type IconName = keyof typeof PATHS
+
+export function Icon({ name, small, className }: { name: IconName; small?: boolean; className?: string }) {
+  const cls = ['i', small ? 's' : '', className ?? ''].filter(Boolean).join(' ')
+  return (
+    <svg className={cls} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      {PATHS[name]}
+    </svg>
+  )
+}
+
+/** The story stage dot: dashed ring for an idea, half-filled while drafting. */
+export function StageDot({ stage }: { stage: 'idea' | 'drafting' }) {
+  return (
+    <svg className="sd" viewBox="0 0 15 15" aria-hidden="true">
+      {stage === 'idea' ? (
+        <circle cx="7.5" cy="7.5" r="5.6" fill="none" stroke="#B4AEA7" strokeWidth="1.5" strokeDasharray="2.2 2" />
+      ) : (
+        <>
+          <circle cx="7.5" cy="7.5" r="5.6" fill="none" stroke="#57534E" strokeWidth="1.5" />
+          <path d="M7.5 1.9a5.6 5.6 0 0 1 0 11.2z" fill="#57534E" />
+        </>
+      )}
+    </svg>
+  )
+}

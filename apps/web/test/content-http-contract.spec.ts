@@ -50,7 +50,7 @@ describe.each(surfaces)('$name content HTTP contracts', (surface) => {
       app.route(surface.prefix, dashboardStyles)
     }
   })
-  function request(path: string, method = 'GET', body?: unknown) {
+  function request(path: string, method = 'GET', body?: unknown, env = {} as Env) {
     return app.request(
       `https://test${surface.prefix}${path}`,
       {
@@ -62,7 +62,7 @@ describe.each(surfaces)('$name content HTTP contracts', (surface) => {
             }
           : {}),
       },
-      {} as Env,
+      env,
       { waitUntil: vi.fn(), passThroughOnException: vi.fn(), props: {} },
     )
   }
@@ -85,12 +85,26 @@ describe.each(surfaces)('$name content HTTP contracts', (surface) => {
           email: 'clerk@example.com',
           name: 'Clerk Ada',
           tier: 'creator',
+          dashboardV2: false,
         }
     expect(await response.json()).toEqual(
       surface.wrapped ? { data: value } : value,
     )
     expect(f.deps.users.getById).toHaveBeenCalledWith('owner')
   })
+  it.runIf(!surface.wrapped)(
+    'opens the new dashboard only to allow-listed accounts',
+    async () => {
+      const allowed = await request('/me', 'GET', undefined, {
+        DASHBOARD_V2_ALLOWLIST: 'someone@example.com, CLERK@example.com',
+      } as Env)
+      expect(await allowed.json()).toMatchObject({ dashboardV2: true })
+      const other = await request('/me', 'GET', undefined, {
+        DASHBOARD_V2_ALLOWLIST: 'someone@example.com',
+      } as Env)
+      expect(await other.json()).toMatchObject({ dashboardV2: false })
+    },
+  )
   it('lists all available REST styles with original fields', async () => {
     const response = await request('/styles')
     expect(response.status).toBe(200)

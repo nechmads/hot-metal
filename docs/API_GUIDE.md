@@ -595,3 +595,43 @@ once everything has been dismissed/deleted. Ideas created between attempts are
 new matching rows and will be affected. The dashboard asks for confirmation for
 both actions and does not automatically retry. Deploy the data-layer Worker
 before the web Worker; no schema migration is required.
+
+## Dashboard current user (`GET /api/me`)
+
+`GET /api/me` returns the signed-in dashboard user. It is authenticated with the
+Clerk JWT in `Authorization: Bearer <token>` and takes no parameters or body.
+(The API-key surface has its own `GET /agents-api/v1/me`, which does not include
+`dashboardV2`.)
+
+```sh
+curl 'https://hotmetalapp.com/api/me' -H 'Authorization: Bearer <clerk-jwt>'
+```
+
+Success: HTTP 200
+
+```json
+{
+  "id": "user_2abcDEF",
+  "email": "ada@example.com",
+  "name": "Ada Lovelace",
+  "tier": "creator",
+  "dashboardV2": true
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string | Clerk user ID. |
+| `email`, `name` | string | From the current Clerk session claims. |
+| `tier` | string | The account's plan tier. |
+| `dashboardV2` | boolean | `true` when the account may open the new dashboard at `/v2`. |
+
+`dashboardV2` comes from the `DASHBOARD_V2_ALLOWLIST` Worker secret: a comma- or
+whitespace-separated list of Clerk user IDs (matched exactly) and/or email
+addresses (matched without case). Unset or empty means `false` for everyone.
+It only decides which UI the SPA shows; every API is still authorized per
+request. Set it with `wrangler secret put DASHBOARD_V2_ALLOWLIST` in
+`apps/web`. See [dashboard-v2.md](dashboard-v2.md).
+
+Errors use `{ "error": "message" }`: 401 for a missing or invalid token, 403
+when the account is unavailable.

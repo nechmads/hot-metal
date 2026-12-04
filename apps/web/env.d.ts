@@ -5,6 +5,8 @@ declare namespace Cloudflare {
     MCP_PUBLIC_URL?: string;
     MCP_ISSUER?: string;
     MCP_CONSENT_SECRET?: string;
+    // Secret: Clerk user IDs and/or emails allowed to open the new dashboard at /v2.
+    DASHBOARD_V2_ALLOWLIST?: string;
     OAUTH_KV: KVNamespace;
     MCP_RATE_LIMITER: { limit(options: { key: string }): Promise<{ success: boolean }> };
     GENERATION_WORKFLOW: Workflow<import('./src/jobs/generation').GenerationWorkflowParams>;

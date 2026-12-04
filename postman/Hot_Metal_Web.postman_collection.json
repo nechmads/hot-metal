@@ -78,6 +78,86 @@
       }
     },
     {
+      "name": "Account",
+      "item": [
+        {
+          "name": "Get Current User",
+          "description": "Returns the signed-in dashboard user. No parameters or body. Fields: id (Clerk user ID), email and name (from the Clerk session claims), tier (plan tier), dashboardV2 (boolean: true when the account is on the DASHBOARD_V2_ALLOWLIST Worker secret and may open the new dashboard at /v2; false otherwise, including when the secret is unset). dashboardV2 only controls which UI the SPA shows; every API is still authorized per request. Dashboard-only Clerk auth.",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLERK_JWT_TOKEN}}",
+                "description": "Required Clerk JWT for the signed-in user."
+              }
+            ],
+            "url": {
+              "raw": "{{WEB_BASE_URL}}/api/me",
+              "host": [
+                "{{WEB_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "Returns the signed-in dashboard user. No parameters or body. Fields: id (Clerk user ID), email and name (from the Clerk session claims), tier (plan tier), dashboardV2 (boolean: true when the account is on the DASHBOARD_V2_ALLOWLIST Worker secret and may open the new dashboard at /v2; false otherwise, including when the secret is unset). dashboardV2 only controls which UI the SPA shows; every API is still authorized per request. Dashboard-only Clerk auth."
+          },
+          "response": [
+            {
+              "name": "200 \u2014 OK (allow-listed for /v2)",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"user_2abcDEF\",\n  \"email\": \"ada@example.com\",\n  \"name\": \"Ada Lovelace\",\n  \"tier\": \"creator\",\n  \"dashboardV2\": true\n}"
+            },
+            {
+              "name": "200 \u2014 OK (classic only)",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"user_2xyzGHI\",\n  \"email\": \"grace@example.com\",\n  \"name\": \"Grace Hopper\",\n  \"tier\": \"growth\",\n  \"dashboardV2\": false\n}"
+            },
+            {
+              "name": "401 \u2014 Unauthorized",
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Missing authentication token\"\n}"
+            },
+            {
+              "name": "403 \u2014 Forbidden",
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"User account not found\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Sessions",
       "description": "Manage writing sessions. Each session represents a single blog post writing effort.\n\nA session maps 1:1 to a Durable Object instance. Session metadata is stored in D1 for listing, while the actual conversation, drafts, and research notes live inside the Durable Object's embedded SQLite.\n\n### Session Object\n\n| Field | Type | Description |\n|-------|------|-------------|\n| `id` | string | UUID, also used as the Durable Object name |\n| `userId` | string | ID of the user who created the session |\n| `title` | string \\| null | Working title (set during conversation or via PATCH) |\n| `status` | string | Session status: `active`, `completed`, or `archived` |\n| `currentDraftVersion` | number | Latest draft version number (0 = no drafts yet) |\n| `cmsPostId` | string \\| null | CMS post ID once published |\n| `createdAt` | number | Unix timestamp (seconds) |\n| `updatedAt` | number | Unix timestamp (seconds) |\n\nAll endpoints require `Authorization` authentication.",
       "item": [

@@ -95,6 +95,8 @@ export interface CurrentUser {
   email: string
   name: string
   tier: string
+  /** Allow-listed for the new dashboard at /v2 (until switch day). */
+  dashboardV2?: boolean
 }
 
 export async function fetchCurrentUser(): Promise<CurrentUser> {
