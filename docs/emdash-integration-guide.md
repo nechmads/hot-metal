@@ -64,13 +64,13 @@ Because the seam is an **HTTP contract**, not a SonicJS-specific client, **swapp
 
 Source: EmDash docs (`docs.emdashcms.com`), GitHub (`emdash-cms/emdash`), CF blog.
 Originally researched 2026-06-23; current integration status updated 2026-09-29.
-**Hot Metal is pinned to EmDash 1.0.1, the first stable line, with Astro 7 and
+**Hot Metal is pinned to EmDash 1.7.0 (exact; see `docs/dependency-upgrades.md`), with Astro 7 and
 Node >=22.16.0.** The 0.22-era discussion below is retained as decision history;
 Part 7 describes the per-publication architecture that was subsequently shipped.
 
 ### The short version
 
-EmDash is **not** a standalone headless Worker you bind to. It is an **Astro integration (npm package) that you embed into an Astro app**, which deploys as a **single Cloudflare Worker** bundling: (a) admin SPA at `/_emdash/admin`, (b) REST API at `/_emdash/api/*`, (c) the rendered public site. Hot Metal's current tenant app uses Astro 7 and EmDash 1.0.1.
+EmDash is **not** a standalone headless Worker you bind to. It is an **Astro integration (npm package) that you embed into an Astro app**, which deploys as a **single Cloudflare Worker** bundling: (a) admin SPA at `/_emdash/admin`, (b) REST API at `/_emdash/api/*`, (c) the rendered public site. Hot Metal's current tenant app uses Astro 7 and EmDash 1.7.0.
 
 ### Stable-release upgrade contract (2026-09-29)
 

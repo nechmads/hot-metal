@@ -2,6 +2,152 @@
 
 Last updated: 2026-12-04.
 
+## EmDash 1.7.0 (December 2026)
+
+EmDash moved from 1.3.1 to 1.7.0:
+
+- `emdash`, `@emdash-cms/cloudflare` and `@emdash-cms/auth`: 1.7.0, exact.
+- `@emdash-cms/plugin-forms`: 0.2.15.
+- `@emdash-cms/plugin-webhook-notifier`: 0.2.4.
+- Tenant release: `emdash-1.7.0-hotmetal.8650f6a76456`, the provisioner's new
+  default.
+
+Existing blogs stay on their previous release until a fleet upgrade is run.
+"Production rollout" below records what was actually deployed.
+
+### What changed for us
+
+- **No source changes.** EmDash still exports the object-style default worker
+  that `apps/emdash-blog/src/worker.ts` re-exports. The `EmDashWorker` class
+  is only needed for Workers Cache purges from Cron Triggers, which the
+  dispatch tenants don't use. Co-editing (1.5) stays off, so the tenant needs
+  no `EmDashRoom` Durable Object.
+- **No REST API changes we rely on.** These still work:
+  - create as draft, then publish with `publishedAt`;
+  - PUT stages a draft revision;
+  - unpublish;
+  - cursor lists;
+  - slug lookups.
+
+  The real-HTTP client scripts pass against a local 1.7.0 tenant: the
+  integration script passes every check, and the update-path script passes 16
+  of 16. Behaviour changes that apply:
+  - The public comment endpoints now return 404 for drafts and trashed
+    entries.
+  - `comment:beforeCreate` may only rewrite author name, email, body and
+    metadata.
+- **Eight core migrations**, `092_plugin_kv_options` through
+  `099_editorial_comments`. All are applied automatically on the first request
+  after the fleet upload.
+- **Migration 095 needs no maintenance window here.** EmDash asks for one when
+  a site has plugin-storage unique indexes: older code can recreate the
+  constraints that `095_plugin_storage_unique_scope` replaces. The forms plugin
+  declares `uniqueIndexes: ["slug"]`, but those indexes are created lazily, on
+  the first plugin write. Before the rollout, each tenant was checked:
+  - none had a unique index on `_plugin_storage`;
+  - none had any plugin-storage rows.
+
+  Before any future rollout that still has 095 pending, recheck each tenant.
+  This must return no rows; EmDash's own non-unique `idx_plugin_storage_list`
+  does not count:
+
+  ```sql
+  SELECT name, sql FROM sqlite_master
+  WHERE type = 'index' AND tbl_name = '_plugin_storage'
+    AND sql LIKE 'CREATE UNIQUE INDEX%';
+  ```
+
+  If it returns a row, follow EmDash's maintenance-window steps for
+  `095_plugin_storage_unique_scope`.
+
+- **Migration 092** copies sandboxed-plugin KV values. That only matters when a
+  plugin ID moves between `plugins` and `sandboxed`. Ours don't move: forms is
+  in-process and webhook-notifier is sandboxed.
+- **Tiptap override removed.** EmDash 1.7.0's admin pins every Tiptap package
+  to exactly 3.32.0, including `@tiptap/core` and `@tiptap/pm`, and its
+  extensions declare exact peers on that core. The root override from the December refresh forced core, pm and extensions
+  to 3.35.1, which would have rebuilt the admin against a core it does not
+  allow. Without the override:
+  - the EmDash admin resolves to 3.32.0 throughout (except EmDash's own
+    `code-block-lowlight` pin of 3.20.0);
+  - `apps/web` resolves to 3.35.1 throughout.
+
+  No package mixes the two lines. They are separate bundles, so two versions
+  are expected.
+
+  **Watch out:** `.npmrc` sets `shamefully-hoist=true`, and the hoisted root
+  copy of `@tiptap/core` and `@tiptap/pm` is now 3.32.0. `apps/web` must
+  declare every Tiptap package it imports (for example `@tiptap/core` or
+  `@tiptap/pm/state`). An undeclared import would silently resolve to the
+  admin's 3.32.0 and load two editor cores at runtime. Neither typecheck nor
+  build catches that.
+- **kumo:** the only `@cloudflare/kumo@2.19.1` copy belongs to the 0.22 test
+  fixture. Production uses 2.19.0, which the 1.7.0 admin and the forms plugin
+  both pin.
+
+### Verification
+
+- Typecheck in 16 workspaces and build in 14, all clean.
+- Tests:
+  - shared: 9
+  - provisioner: 29, including the bootstrap contract tests now pinned to 1.7.0
+    and the 0.22 → 1.7.0 upgrade path, which ends at `099_editorial_comments`
+  - publisher: 25
+  - content-scout: 2
+  - web: 341
+- Local tenant at 1.7.0:
+  - home, an article, `/posts`, `/rss`, `/atom`, the sitemap, robots and 404
+    all render;
+  - the admin sign-in screen hydrates with no console errors.
+
+  The editor itself needs a passkey and was not opened.
+- Before the rollout, `emdash migrate --status` on all six live tenant
+  databases reported exactly `092`–`099` pending, no unknown applied
+  migrations, and no held lock.
+
+### Production rollout — December 4, 2026
+
+- **Provisioner Worker** `hotmetal-provisioner` version
+  `6cafd18b-5fb1-47b7-bdba-9100ef65de17` was deployed from this branch. New
+  blogs get the 1.7.0 release.
+- **Canary:** `test-publication`, upgraded alone and checked before the rest.
+- **Batch:** `top-10-lists`, `froggyads-insights`, `adi-substack-trialrun`,
+  `machine-learning-engineer-salary-in-2026` and `workingdraft`, in one
+  `publicationIds` request.
+- **Result:** all six booted with status 200 and EmDash 1.7.0. The fleet plan
+  now reports every tenant `alreadyOnTarget` at
+  `emdash-1.7.0-hotmetal.8650f6a76456`.
+- **Recovery points:** for each tenant, a D1 Time Travel bookmark plus a
+  verified empty R2 inventory (every media bucket was empty). They are in the
+  private `hotmetal-emdash-backups` bucket under
+  `fleet-upgrades/2026-12-04T20-37-16Z/<publication-id>/r2-manifest.json`, each
+  with the previous release `emdash-1.3.1-hotmetal.1256e6e3111d`.
+
+Checks after the upgrade, on every tenant:
+
+- `emdash migrate --status`: 98 applied, ending at `099_editorial_comments`;
+  nothing pending and no unknown migrations.
+- Hashes of every `ec_posts` row (id, slug, status, dates, live revision) and
+  every API token row are identical to the pre-upgrade baseline.
+- No unique index on `_plugin_storage`, so 095 had nothing to repair.
+- These routes return their usual status codes: home, `/posts`, `/rss`,
+  `/atom`, the sitemap, robots, the admin login and a 404.
+
+Working Draft, the only blog with published posts, also had its home page and
+all 11 articles compared before and after the upgrade: the visible text is
+identical. Its comments API answers and the comment form still carries the
+Turnstile site key.
+
+A real browser (Chrome) loaded an article and the admin sign-in on Working
+Draft and on the canary with no console errors from the site. The admin editor
+and an actual comment submission were not exercised: the editor needs a
+passkey, and a test comment would publish on a live blog.
+
+`apps/web`, the publisher and the other services were **not** redeployed. They
+still run the code deployed on October 29 and reach the tenants through the
+EmDash REST API. Both client scripts pass against a 1.7.0 tenant (see above),
+so they are unaffected.
+
 ## December 2026 refresh
 
 Every direct dependency was moved to the newest npm release available on
@@ -16,9 +162,9 @@ resolves to the newest version its declared range allows. The changes include:
 - Wrangler 4.155.0 → 4.171.0 and the Cloudflare Vite plugin 1.66.0 → 1.72.1.
 - `@cloudflare/vitest-plugin` 1.4 → 1.10; miniflare beta 5.20261201.0.
 - Astro 7.4.14, Vite 8.4.1, Vitest 5.1.2, Clerk React 6.20.1 / UI 1.47.2.
-- Tiptap 3.35.1 everywhere, including the EmDash 1.3.1 admin editor, with the
-  root override for core, pm and extensions moved with it. The one exception is
-  `@tiptap/extension-code-block-lowlight`, which EmDash pins exactly at 3.20.0.
+- Tiptap 3.35.1 in `apps/web`. (This refresh also forced it onto the EmDash
+  1.3.1 admin with a root override. The EmDash 1.7.0 upgrade above removed that
+  override.)
 
 No source changes were needed. The release notes were checked against what
 Hot Metal uses:
@@ -39,10 +185,8 @@ Hot Metal uses:
 
 ### Still held (deliberately)
 
-- **EmDash stays on 1.3.1** (1.7.0 is out), together with its plugins.
-  Upgrading it means publishing a new immutable tenant release and rolling it
-  out to the live blogs (see "Before a tenant rollout" below), so it is a
-  separate step. `emdash-legacy-0-22` remains a test fixture.
+- **EmDash** was held here and upgraded separately; see "EmDash 1.7.0" above.
+  `emdash-legacy-0-22` remains a test fixture.
 - **SonicJS stays on 2.19.** Decided 2026-12-04: no upgrade to 3.x and no
   migration for now. 19 production blogs run on it.
 - **TypeScript stays on 6.0.3 in the four Astro apps.** `@astrojs/check`
@@ -62,11 +206,20 @@ extensions inside `@emdash-cms/admin` off 3.32.1. That left the editor mixing a
 3.35.1 core with extensions that require exactly 3.32.1. Deleting
 `pnpm-lock.yaml` alone was not enough either: pnpm reuses the copy of the
 lockfile it keeps at `node_modules/.pnpm/lock.yaml`. Delete both, then run
-`pnpm install`. Afterwards, check that each Tiptap package resolves to a
-single version:
+`pnpm install`. Afterwards, check the Tiptap versions. Since EmDash 1.7.0 the
+expected lines are:
+
+- 3.32.0 for the EmDash admin;
+- 3.35.1 for `apps/web`;
+- EmDash's pinned exceptions: `extension-code-block-lowlight` 3.20.0, and
+  `y-tiptap` 3.2.0 (3.3.1 for the 0.22 test fixture).
+
+No snapshot should depend on both 3.32.0 and 3.35.1 (the second command must
+print 0):
 
 ```bash
 grep -oE "^  '?@tiptap/[a-z-]+@[0-9][^(':]*" pnpm-lock.yaml | awk -F@ '{print $3}' | sort | uniq -c
+grep -cE "@tiptap/[a-z-]+@3\.32\.0[^ ]*@tiptap/core@3\.35|@tiptap/[a-z-]+@3\.35\.1[^ ]*@tiptap/core@3\.32" pnpm-lock.yaml
 ```
 
 ### Verification (2026-12-04)

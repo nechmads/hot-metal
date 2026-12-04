@@ -146,7 +146,7 @@ CLOUDFLARE_ACCOUNT_ID=<acct> pnpm --filter @hotmetal/provisioner release-bundle 
 #    metadata entries before continuing.
 curl -X POST "$PROVISIONER_URL/api/fleet/upgrade/plan" \
   -H "Authorization: Bearer $PROVISIONER_API_KEY" -H 'Content-Type: application/json' \
-  -d '{"all":true,"version":"emdash-1.3.1-hotmetal.1256e6e3111d"}'
+  -d '{"all":true,"version":"emdash-1.7.0-hotmetal.8650f6a76456"}'
 
 # 3) If required by the plan, create D1/R2 recovery points for the canary and
 #    include both references in the mutating request.
@@ -154,7 +154,7 @@ curl -X POST "$PROVISIONER_URL/api/fleet/upgrade" \
   -H "Authorization: Bearer $PROVISIONER_API_KEY" -H 'Content-Type: application/json' \
   -d '{
     "publicationIds": ["<publication-id>"],
-    "version": "emdash-1.3.1-hotmetal.1256e6e3111d",
+    "version": "emdash-1.7.0-hotmetal.8650f6a76456",
     "migrationBackups": {
       "<publication-id>": {
         "d1": "time-travel:<timestamp-or-bookmark>",
@@ -266,7 +266,7 @@ survive afterward.
 
 ## October 2026 upgrade checks
 
-The tenant app now pins EmDash 1.3.1 and uses Astro 7.4.4. Before changing a tenant,
+In October the tenant app pinned EmDash 1.3.1 (now 1.7.0; see `docs/dependency-upgrades.md`). Before changing a tenant,
 inspect the exact build manifest with the installed CLI:
 
 ```bash

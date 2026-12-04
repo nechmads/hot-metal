@@ -21,7 +21,7 @@ Last updated: 2026-10-29
 - Output mode: `server`
 
 3. `apps/emdash-blog`
-- Framework: Astro 7 + EmDash 1.3.1
+- Framework: Astro 7 + EmDash 1.7.0
 - Cloudflare deployment: `@emdash-cms/cloudflare` + `@astrojs/cloudflare`
 - Runtime: dedicated Workers-for-Platforms tenant per EmDash publication
 - Data: per-tenant D1 (`DB`), R2 (`MEDIA`), and KV (`CACHE`)
