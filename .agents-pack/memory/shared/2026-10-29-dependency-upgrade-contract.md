@@ -10,7 +10,7 @@ applies_to:
   - "services/provisioner"
 tags: ["upgrades", "astro", "emdash", "recovery"]
 created_at: "2026-10-29"
-updated_at: "2026-10-29"
+updated_at: "2026-12-04"
 created_by: "codex"
 verified_at: "2026-10-29"
 supersedes: ["shared/2026-09-06-which-frontend-serves-a-publication.md"]
@@ -48,7 +48,7 @@ inventory proved five tenants had already reached EmDash 1.0.1.
 
 The October 29 fleet rollout completed on all five ready tenants at
 `emdash-1.3.1-hotmetal.1256e6e3111d`; posts and token hashes were preserved.
-The provisioner uses that release for new blogs. PR #51 merged and the remaining
+It was superseded on 2026-12-04 by `emdash-1.7.0-hotmetal.8650f6a76456` on all six tenants and for new blogs (see `shared/2026-12-04-emdash-1-7-rollout.md`). PR #51 merged and the remaining
 application/service dependency updates were deployed on October 29; all 11
 production Worker versions were verified at 100% traffic. No further migration
 is needed for the five current EmDash blogs. Verify current metadata before

@@ -105,6 +105,49 @@ Existing blogs stay on their previous release until a fleet upgrade is run.
   databases reported exactly `092`–`099` pending, no unknown applied
   migrations, and no held lock.
 
+### Production rollout — December 4, 2026
+
+- **Provisioner Worker** `hotmetal-provisioner` version
+  `6cafd18b-5fb1-47b7-bdba-9100ef65de17` was deployed from this branch. New
+  blogs get the 1.7.0 release.
+- **Canary:** `test-publication`, upgraded alone and checked before the rest.
+- **Batch:** `top-10-lists`, `froggyads-insights`, `adi-substack-trialrun`,
+  `machine-learning-engineer-salary-in-2026` and `workingdraft`, in one
+  `publicationIds` request.
+- **Result:** all six booted with status 200 and EmDash 1.7.0. The fleet plan
+  now reports every tenant `alreadyOnTarget` at
+  `emdash-1.7.0-hotmetal.8650f6a76456`.
+- **Recovery points:** for each tenant, a D1 Time Travel bookmark plus a
+  verified empty R2 inventory (every media bucket was empty). They are in the
+  private `hotmetal-emdash-backups` bucket under
+  `fleet-upgrades/2026-12-04T20-37-16Z/<publication-id>/r2-manifest.json`, each
+  with the previous release `emdash-1.3.1-hotmetal.1256e6e3111d`.
+
+Checks after the upgrade, on every tenant:
+
+- `emdash migrate --status`: 98 applied, ending at `099_editorial_comments`;
+  nothing pending and no unknown migrations.
+- Hashes of every `ec_posts` row (id, slug, status, dates, live revision) and
+  every API token row are identical to the pre-upgrade baseline.
+- No unique index on `_plugin_storage`, so 095 had nothing to repair.
+- These routes return their usual status codes: home, `/posts`, `/rss`,
+  `/atom`, the sitemap, robots, the admin login and a 404.
+
+Working Draft, the only blog with published posts, also had its home page and
+all 11 articles compared before and after the upgrade: the visible text is
+identical. Its comments API answers and the comment form still carries the
+Turnstile site key.
+
+A real browser (Chrome) loaded an article and the admin sign-in on Working
+Draft and on the canary with no console errors from the site. The admin editor
+and an actual comment submission were not exercised: the editor needs a
+passkey, and a test comment would publish on a live blog.
+
+`apps/web`, the publisher and the other services were **not** redeployed. They
+still run the code deployed on October 29 and reach the tenants through the
+EmDash REST API. Both client scripts pass against a 1.7.0 tenant (see above),
+so they are unaffected.
+
 ## December 2026 refresh
 
 Every direct dependency was moved to the newest npm release available on

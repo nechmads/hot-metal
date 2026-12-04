@@ -12,3 +12,4 @@ High-value orientation notes. One line per memory.
 - [Blog templates: the round-two component contract](shared/2026-09-07-template-contract.md) — what a new publication template must satisfy to compile and render in BOTH frontends.
 
 - [October 2026 upgrade safeguards](shared/2026-10-29-dependency-upgrade-contract.md) — Astro upstream fix, compiler compatibility, and FTS5-safe recovery; check live fleet metadata before inferring deployment from PR text.
+- [EmDash 1.7 rollout: exact Tiptap pins, migration 095 precheck](shared/2026-12-04-emdash-1-7-rollout.md) — never override the EmDash admin's Tiptap pins; precheck for plugin-storage unique indexes before 095; current fleet release.
