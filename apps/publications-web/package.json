@@ -14,22 +14,22 @@
     "deploy": "astro build && wrangler deploy"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "14.4.3",
-    "@astrojs/preact": "^6.1.1",
+    "@astrojs/cloudflare": "14.4.10",
+    "@astrojs/preact": "^6.1.6",
     "@hotmetal/content-core": "workspace:*",
     "@hotmetal/data-layer": "workspace:*",
     "@hotmetal/shared": "workspace:*",
-    "astro": "^7.4.4",
-    "preact": "^11.1.0",
-    "sanitize-html": "^2.18.1",
-    "wrangler": "^4.155.0"
+    "astro": "^7.4.14",
+    "preact": "^11.2.0",
+    "sanitize-html": "^2.18.2",
+    "wrangler": "^4.171.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@cloudflare/workers-types": "^5.20261029.1",
-    "@tailwindcss/vite": "^4.3.3",
+    "@cloudflare/workers-types": "^5.20261202.1",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/sanitize-html": "^2.16.2",
-    "tailwindcss": "^4.3.3",
+    "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3"
   }
 }
