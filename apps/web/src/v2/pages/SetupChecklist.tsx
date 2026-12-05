@@ -115,7 +115,7 @@ export function SetupChecklist({ data, start, onWrite }: { data: StoriesData; st
       title: 'Get ideas every morning',
       detail: hasBlog ? 'Pick topics, get suggestions.' : 'Comes with your blog.',
       optional: true,
-      ...(autopilotBlog ? { to: destinations.blogSettings(autopilotBlog.id) } : { onClick: () => startBlog() }),
+      ...(autopilotBlog ? { to: destinations.autopilot(autopilotBlog.id) } : { onClick: () => startBlog() }),
     },
   ]
   const done = steps.filter((s) => s.done).length

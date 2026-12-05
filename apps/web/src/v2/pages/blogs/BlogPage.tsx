@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { useValue } from '@legendapp/state/react'
 import { fetchPublishedPosts, fetchStyles, reprovisionPublication, updatePublication } from '@/lib/api'
-import type { AutoPublishMode, PublicationConfig } from '@/lib/types'
+import type { PublicationConfig } from '@/lib/types'
 import { userStore$ } from '@/stores/user-store'
 import { useStoriesData } from '../../data/useStoriesData'
 import { Icon } from '../../icons'
@@ -15,13 +15,9 @@ import { stagger } from '../../lib/stagger'
 import { destinations } from '../../paths'
 import { ScopeSwitcher } from '../../shell/ScopeSwitcher'
 import { useV2 } from '../../shell/V2Context'
+import { modeOf } from './autopilot'
 import { blogContent, setupState } from './blogData'
-
-const AUTOPILOT_MODE: Record<AutoPublishMode, string> = {
-  'ideas-only': 'Suggests ideas',
-  draft: 'Writes drafts for you to review',
-  'full-auto': 'Writes and publishes',
-}
+import { useBlogScope } from './useBlogScope'
 
 /** The blog's real post titles, newest first, once its site can be asked. */
 function usePostTitles(pub: PublicationConfig | null) {
@@ -120,25 +116,13 @@ function SetupNote({ pub }: { pub: PublicationConfig }) {
  */
 export function BlogPage() {
   const { id = '' } = useParams()
-  const { pubs, pubsError, reloadPubs, scope, setScope, upsertPub, toast, layer } = useV2()
-  const navigate = useNavigate()
+  const { pubs, pubsError, reloadPubs, upsertPub, toast, layer } = useV2()
   const pub = pubs?.find((p) => p.id === id) ?? null
   const { data } = useStoriesData()
   const titles = usePostTitles(pub)
   const voice = useVoiceName(pub?.styleId)
 
-  // Opening a blog's page makes it the scope; picking another scope here
-  // goes to that scope's page.
-  const synced = useRef<string | null>(null)
-  useEffect(() => {
-    if (!pub) return
-    if (synced.current !== pub.id) {
-      synced.current = pub.id
-      if (scope !== pub.id) setScope(pub.id)
-      return
-    }
-    if (scope !== pub.id) navigate(scope === 'all' ? destinations.blogs() : destinations.blog(scope))
-  }, [pub, scope, setScope, navigate])
+  useBlogScope(pub, destinations.blog)
 
   const [trying, setTrying] = useState<LookId | null>(null)
   const [saving, setSaving] = useState(false)
@@ -302,13 +286,13 @@ export function BlogPage() {
             </span>
             <Icon name="arrow" small className="arr" />
           </Link>
-          <Link className="linkrow" to={destinations.blogSettings(pub.id)}>
+          <Link className="linkrow" to={destinations.autopilot(pub.id)}>
             <span className="ic">
               <Icon name="spark" />
             </span>
             <span className="grow">
               <b>Autopilot</b>
-              <small>{pub.scoutEnabled ? `On · ${AUTOPILOT_MODE[pub.autoPublishMode] ?? 'Finds ideas'}` : 'Off'}</small>
+              <small>{pub.scoutEnabled ? `On · ${modeOf(pub.autoPublishMode).short}` : 'Off'}</small>
             </span>
             <Icon name="arrow" small className="arr" />
           </Link>

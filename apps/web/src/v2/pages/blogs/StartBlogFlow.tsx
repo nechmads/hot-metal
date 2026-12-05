@@ -25,25 +25,15 @@ import { destinations, v2Path } from '../../paths'
 import { lockScroll, restoreFocus } from '../../shell/scrollLock'
 import { useFocusTrap } from '../../shell/useFocusTrap'
 import { useV2 } from '../../shell/V2Context'
+import { TOPIC_MAX, TOPIC_SUGGEST } from './autopilot'
 import { storyTitles } from './blogData'
 import { backgroundOf } from './useStartBlog'
 
 const STEPS = ['Name', 'Look', 'Ideas'] as const
-const TOPIC_SUGGEST = [
-  'AI tools',
-  'Startups',
-  'Software engineering',
-  'Productivity',
-  'Leadership',
-  'Design',
-  'Marketing',
-  'Personal finance',
-]
 /** The server's limits: a blog address is one DNS label. */
 const SLUG_MAX = 63
 const TAGLINE_MAX = 160
 const NAME_MAX = 80
-const TOPIC_MAX = 60
 /** Typing pauses this long before the address is checked. */
 const CHECK_DELAY_MS = 350
 const LEAVE_MS = 280

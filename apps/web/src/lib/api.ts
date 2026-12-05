@@ -105,6 +105,15 @@ export async function fetchCurrentUser(): Promise<CurrentUser> {
   return request<CurrentUser>('/api/me')
 }
 
+/** Change account settings; today only the default voice. */
+export async function updateCurrentUser(data: { defaultStyleId: string | null }): Promise<CurrentUser> {
+  return request<CurrentUser>('/api/me', {
+    method: 'PATCH',
+    headers: JSON_HEADERS,
+    body: JSON.stringify(data),
+  })
+}
+
 export async function fetchSessions(): Promise<Session[]> {
   const result = await request<{ data: Session[] }>('/api/sessions')
   return result.data.filter((s) => s.status !== 'archived')

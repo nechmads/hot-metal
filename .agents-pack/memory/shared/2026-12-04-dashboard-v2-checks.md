@@ -72,6 +72,21 @@ superseded_by: null
 - A page behind the flow stays mounted, so data the flow changes must reach
   it through context (`noteStoryMoved`), not a remount key. Ignore an event
   already in context when the page mounts: what it loaded is newer.
+- The harness aliases `cloudflare:workers` to a stub mock. Without it Vite's
+  dependency scan fails on `@hotmetal/shared` (its logger imports it), skips
+  pre-bundling, and the page is blank (`createRoot` fails in react-dom).
+- In the browser pane, focus events (`focus`, `blur`, `focusout`) don't fire
+  while the pane's window isn't focused, though `document.activeElement` still
+  updates. To check a blur handler, dispatch
+  `new FocusEvent('focusout', { bubbles: true, relatedTarget })` on a control.
+- Setting `disabled` on the focused control (a Save button while saving) drops
+  focus to `<body>`. Use `aria-disabled` plus a guard. When a control unmounts,
+  move focus to what replaces it in an effect after the commit, not in a
+  `requestAnimationFrame` queued before the state update renders.
+- Several optimistic saves to one record (the Autopilot sentence) must go
+  through a queue, one request at a time. Revert to the last state the server
+  confirmed and drop the saves queued behind a failure; "only the latest
+  answer counts" leaves the page and the server disagreeing.
 
 ## Evidence
 
@@ -84,3 +99,7 @@ superseded_by: null
   focus on the flow box instead of the name field until `restoreFocus` skipped
   restoring when another modal had focus. Harness flags added: `?novoice`,
   `?setupfail`, `?fail=slug|blog|blogquota|look|topic`.
+- Phase 6 on `feat/dashboard-v2-autopilot-voice`: review found overlapping
+  Autopilot saves could leave the switch On while the server had Off; fixed
+  with the save queue. Harness flags added: `?tier=growth`, `?default=<id>`,
+  `?fail=save|topics|topicquota|toggle|scout|styles|analyze|stylequota|me`.

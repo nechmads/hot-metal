@@ -60,8 +60,8 @@ Locally, add the same key to `apps/web/.dev.vars`.
 ## Status
 
 Phase 1 (shell) is built: the rail with the sliding pill, the scope switcher,
-and Home with real data. Voice and Settings are placeholders that link to the
-classic pages.
+and Home with real data. Settings is still a placeholder that links to the
+classic pages (Voice became a real page in Phase 6).
 
 Phase 3 (Stories and the writing room) is built; see
 [Stories and the writing room](#stories-and-the-writing-room-phase-3).
@@ -70,8 +70,12 @@ Phase 4 (Publish) is built; see [Publishing](#publishing-phase-4). Changing a
 post that is already live still opens the classic editor.
 
 Phase 5 (Blogs and starting a blog) is built; see
-[Blogs and starting a blog](#blogs-and-starting-a-blog-phase-5). Autopilot and
-a blog's other settings still open the classic settings page.
+[Blogs and starting a blog](#blogs-and-starting-a-blog-phase-5).
+
+Phase 6 (Autopilot and Voice) is built; see
+[Autopilot and Voice](#autopilot-and-voice-phase-6). A blog's other settings
+(address, domain, feeds, comments, delete) still open the classic settings
+page until Phase 7.
 
 Phase 2 (backend) adds what the new screens need. Each change is additive, so
 classic keeps working unchanged. Endpoint details are in
@@ -284,7 +288,7 @@ Home checklist and the Publish dialog's "Start a blog" card).
 - `/v2/blogs/:id`: the blog's page. Opening it makes that blog the scope;
   switching scope there goes to the new scope's page. It shows the address
   (copy, Visit once the site is ready), the live preview, the eight looks and
-  links to Voice, Autopilot and Settings (classic settings until Phase 6).
+  links to Voice, Autopilot and Settings (classic settings until Phase 7).
   Clicking a look previews it and shows a "Trying X · Cancel · Use this look"
   bar, announced to screen readers; "Use this look" saves `templateId` (the
   looks are locked while it saves), and Cancel or Escape goes back. While an EmDash site is being set
@@ -360,4 +364,96 @@ nothing else has taken it since.
 
 Not built: the prototype's "See a real blog" screenshots (no screenshots in
 the app yet).
+
+## Autopilot and Voice (Phase 6)
+
+No backend changes: both pages use endpoints that already existed, plus
+`PATCH /api/me` for the account default voice (`updateCurrentUser` in
+`src/lib/api.ts`).
+
+### Autopilot (`/v2/blogs/:id/autopilot`)
+
+`pages/blogs/AutopilotPage.tsx`, with the pure mapping in
+`pages/blogs/autopilot.ts`. Home's "Turn on Autopilot", the setup checklist
+and the blog page all link here. Opening it makes that blog the scope
+(`useBlogScope`, shared with the blog page); switching scope goes to the other
+blog's Autopilot, or to the blogs list for All blogs.
+
+The page is one sentence the writer taps to change:
+
+> **Every day** at **8:00 AM**, look for ideas about **AI tools +1** and
+> **write a draft for my review**, **up to 3 a week**.
+
+| Token | Stored as | Notes |
+| --- | --- | --- |
+| How often | `scoutSchedule` | Every day → `{type:'daily',hour}`; Every 2–6 days / Every week → `{type:'every_n_days',days,hour}`; Twice a day … 6 times a day → `{type:'times_per_day',count}`. There are no weekday schedules on the server, so none are offered. A shape classic stored that isn't listed (every 10 days) keeps its own label. |
+| At | the schedule's `hour` | Hidden for several-times-a-day. Changing frequency keeps the hour; coming back from several-a-day uses 8:00. |
+| About | the blog's topics | A panel (Popover `kind="dialog"`) toggles `isActive` on existing topics, adds suggestions and the writer's own (`createTopic`, quota errors shown as a toast). With none active the token reads "pick topics" and a warning shows. |
+| Then | `autoPublishMode` | "suggest them to me" (`ideas-only`), "write a draft for my review" (`draft`), "write and publish them" (`full-auto`). |
+| How many | `cadencePostsPerWeek` | Only for `draft` and `full-auto`. Options go up to the plan's `postsPerWeekPerPublication` (unlimited shows 14, as in classic). |
+
+Plan limits come from `getTierLimits` (`@hotmetal/shared`): on Creator,
+several-times-a-day options are shown but locked ("Comes with Growth"), as the
+server rejects them (`timesPerDayScheduleAllowed`).
+
+Every change shows at once (`V2Context.upsertPub`) and is saved in order,
+one request at a time, so the server ends in the same state as the page even
+after quick taps. A failed save puts back what the server last confirmed,
+drops the changes queued behind it (they were made on top of it), and shows a
+toast (plan-limit errors include the upgrade email). The page is keyed by blog
+ID, so topics and saves in flight never carry over to another blog.
+
+Below the sentence: the safety line ("Nothing is published without your
+review", or a warning for `full-auto`), then "Next look …" and "Times are in
+<blog's time zone>". Times are the blog's `timezone`, and "Next look"
+(`upcomingAt(nextScoutAt, now, zone)` in `lib/time.ts`) counts days in that
+zone. When it differs from the browser's zone, "Use <browser zone>" saves the
+browser's zone. The On/Off switch sets `scoutEnabled`.
+
+**Lately** (`lately()` in `autopilot.ts`) is built from what the app already
+has: drafts waiting for review (`readyAt`) and new ideas, one entry per day,
+newest first. There is no record of runs, so a run that found nothing doesn't
+show. "Look now" calls `triggerScout`, which runs the whole Autopilot: in
+`draft` it also writes a draft and in `full-auto` it publishes, so the toast
+says so and `full-auto` asks first ("Look and publish now?"). The server skips
+a look while Autopilot is off or has no active topic, so the button is blocked
+then, with the reason beside it.
+
+### Voice (`/v2/voice`)
+
+`pages/voice/VoicePage.tsx`, helpers in `pages/voice/voice.ts`.
+
+- **All blogs scope** sets the account default (`defaultStyleId`, used for
+  new stories) and updates `userStore$.user`.
+- **One blog** sets that blog's `styleId`. A note says whether the blog has
+  its own voice ("Use my default instead" clears it), uses the default, or
+  has none.
+
+**Learn my voice.** The writer pastes a blog address (`blogUrl()` adds
+`https://` and needs a dot in the host). `analyzeStyleUrl` reads it, which can
+take minutes, so the card shows an indeterminate bar and "Try another
+address". The result shows a few traits and the sample rewrite; "Use this
+voice" saves it with `createStyle` (named "My voice (host)") and makes it the
+voice here. Only the latest request counts. Plans: Creator has no custom
+voices (the card explains and gives the upgrade email); at the plan's limit it
+points to Styles in classic. `analyze-url` doesn't check the quota, so the
+limit is checked here before analysing and again by `POST /styles`.
+
+The writer's own voices come first (newest first), then the built-in ones
+(oldest first), each with a quoted first sentence or two of its sample
+(`sampleQuote()`). Renaming or removing a voice is still in classic Styles.
+
+### Shared pieces
+
+- `shell/Popover.tsx` has `kind: 'menu' | 'dialog'`. Menus use arrow keys;
+  a dialog panel (the topics panel) starts focus on its first control and
+  closes when Tab leaves either end, focusing the token again.
+- Controls that would lose focus while saving use `aria-disabled` /
+  `aria-busy` with a guard instead of `disabled`. When a control goes away
+  (the learn card changing state, "Use this voice"), focus moves to what
+  replaces it (the next button, the address field after an error, the new
+  voice's card).
+
+Tests: `test/v2-autopilot-voice.spec.ts` (schedule mapping, topics label,
+Lately, `upcomingAt` across zones, the voice helpers).
 

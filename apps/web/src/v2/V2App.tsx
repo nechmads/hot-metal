@@ -6,6 +6,7 @@
 import { matchPath, Navigate, Route, Routes, useLocation } from 'react-router'
 import { useValue } from '@legendapp/state/react'
 import { userStore$ } from '@/stores/user-store'
+import { AutopilotPage } from './pages/blogs/AutopilotPage'
 import { BlogPage } from './pages/blogs/BlogPage'
 import { BlogsPage } from './pages/blogs/BlogsPage'
 import { StartBlogFlow } from './pages/blogs/StartBlogFlow'
@@ -13,6 +14,7 @@ import { backgroundOf } from './pages/blogs/useStartBlog'
 import { HomePage } from './pages/HomePage'
 import { SoonPage } from './pages/SoonPage'
 import { StoriesPage } from './pages/StoriesPage'
+import { VoicePage } from './pages/voice/VoicePage'
 import { WritingRoom } from './pages/write/WritingRoom'
 import { Rail } from './shell/Rail'
 import { V2Provider } from './shell/V2Context'
@@ -44,10 +46,8 @@ export default function V2App() {
               <Route path="blogs" element={<BlogsPage />} />
               <Route path="blogs/new" element={<StartBlogFlow />} />
               <Route path="blogs/:id" element={<BlogPage />} />
-              <Route
-                path="voice"
-                element={<SoonPage title="Your voice" classicTo="/styles" classicLabel="Open Styles in classic" />}
-              />
+              <Route path="blogs/:id/autopilot" element={<AutopilotPage />} />
+              <Route path="voice" element={<VoicePage />} />
               <Route
                 path="settings"
                 element={<SoonPage title="Settings" classicTo="/settings" classicLabel="Open Settings in classic" />}

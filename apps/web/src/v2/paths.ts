@@ -40,7 +40,8 @@ export const destinations = {
     return v2Path(`/blogs/new${query ? `?${query}` : ''}`)
   },
   voice: () => v2Path('/voice'),
-  // Phase 6 moves Autopilot and the blog's other settings into v2.
+  autopilot: (publicationId: string) => v2Path(`/blogs/${publicationId}/autopilot`),
+  // Phase 7 moves the blog's other settings into v2.
   blogSettings: (publicationId: string) => `/publications/${publicationId}/settings`,
   // Phase 6 (settings): LinkedIn and X connections.
   connections: () => '/settings',

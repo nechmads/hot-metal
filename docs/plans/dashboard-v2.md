@@ -260,7 +260,7 @@ classic editor. Deploy: web only.
 Status (2026-12-05): built on branch `feat/dashboard-v2-blogs` (stacked on
 the Phase 4 branch); see
 [../dashboard-v2.md](../dashboard-v2.md#blogs-and-starting-a-blog-phase-5).
-Autopilot and blog settings still link to the classic settings page (Phase 6).
+Autopilot and blog settings linked to the classic settings page until Phase 6.
 No backend changes. Deploy: web only.
 
 - All blogs, and one blog with a live preview. The eight Look previews are
@@ -275,6 +275,13 @@ No backend changes. Deploy: web only.
   on), so no server-side checklist state is needed.
 
 ### Phase 6 — Autopilot and Voice
+
+Status (2026-12-05): built on branch `feat/dashboard-v2-autopilot-voice`
+(stacked on the Phase 5 branch); see
+[../dashboard-v2.md](../dashboard-v2.md#autopilot-and-voice-phase-6).
+No backend changes. Deploy: web only. Weekday schedules are not offered (the
+server has none). Blog settings other than Autopilot still open classic until
+Phase 7.
 
 - Autopilot inside a blog: the tappable sentence mapped onto the real schedule
   shapes and modes, the on/off switch, the safety line for `full-auto`, and the

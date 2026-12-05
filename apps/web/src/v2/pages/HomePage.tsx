@@ -94,7 +94,7 @@ function IdeasEmpty() {
     }
     return (
       <div className="empty-line">
-        No ideas waiting. <Link to={destinations.blogSettings(scopedPub.id)}>Turn on Autopilot</Link> to get some
+        No ideas waiting. <Link to={destinations.autopilot(scopedPub.id)}>Turn on Autopilot</Link> to get some
         every morning.
       </div>
     )

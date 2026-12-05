@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useV2 } from './V2Context'
 
@@ -7,6 +7,14 @@ interface PopoverProps {
   onClose: () => void
   label: string
   children: ReactNode
+  /**
+   * `menu` (the default): a list of items moved through with the arrow keys;
+   * Tab closes it. `dialog`: a small panel with its own controls (a field,
+   * toggles) that Tab moves through; it closes when Tab leaves either end or
+   * focus moves somewhere else on the page.
+   */
+  kind?: 'menu' | 'dialog'
+  className?: string
 }
 
 const ITEM = '[role=menuitem],[role=menuitemradio]'
@@ -17,7 +25,7 @@ const ITEM = '[role=menuitem],[role=menuitemradio]'
  * closes on an outside click, Escape or Tab (focus returns to the button),
  * scroll or resize; the arrow keys move between items.
  */
-export function Popover({ anchorRef, onClose, label, children }: PopoverProps) {
+export function Popover({ anchorRef, onClose, label, children, kind = 'menu', className }: PopoverProps) {
   const { layer } = useV2()
   const ref = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null)
@@ -38,10 +46,11 @@ export function Popover({ anchorRef, onClose, label, children }: PopoverProps) {
   useEffect(() => {
     if (!placed) return
     const pop = ref.current
+    const first = kind === 'dialog' ? 'button:not(:disabled), input:not(:disabled)' : ITEM
     const item =
-      pop?.querySelector<HTMLElement>(`${ITEM}[aria-checked=true]`) ?? pop?.querySelector<HTMLElement>(ITEM)
+      pop?.querySelector<HTMLElement>(`${ITEM}[aria-checked=true]`) ?? pop?.querySelector<HTMLElement>(first)
     item?.focus({ preventScroll: true })
-  }, [placed])
+  }, [placed, kind])
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
@@ -75,6 +84,17 @@ export function Popover({ anchorRef, onClose, label, children }: PopoverProps) {
 
   // Only keys pressed inside the menu move focus, so the rest of the page keeps its arrows.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (kind === 'dialog') {
+      // Tab moves through the panel; past either end it closes, back to its button.
+      if (e.key !== 'Tab') return
+      const all = [...(ref.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)') ?? [])]
+      const edge = e.shiftKey ? all[0] : all[all.length - 1]
+      if (document.activeElement !== edge) return
+      e.preventDefault()
+      onClose()
+      anchorRef.current?.focus()
+      return
+    }
     if (e.key === 'Tab') {
       // The menu lives at the end of the page; send focus back to its button.
       e.preventDefault()
@@ -96,14 +116,25 @@ export function Popover({ anchorRef, onClose, label, children }: PopoverProps) {
     items[next].focus()
   }
 
+  // A dialog panel closes when focus goes elsewhere on the page (a screen
+  // reader moving on, a click on another control). Focus that goes nowhere (a
+  // control inside it going away) leaves it open.
+  const onBlur = (e: FocusEvent<HTMLDivElement>) => {
+    if (kind !== 'dialog') return
+    const to = e.relatedTarget as Node | null
+    if (!to || ref.current?.contains(to) || anchorRef.current?.contains(to)) return
+    onClose()
+  }
+
   if (!layer) return null
   return createPortal(
     <div
       ref={ref}
-      className="pop"
-      role="menu"
+      className={className ? `pop ${className}` : 'pop'}
+      role={kind}
       aria-label={label}
       onKeyDown={onKeyDown}
+      onBlur={onBlur}
       style={position ? { left: position.left, top: position.top } : { visibility: 'hidden', left: 0, top: 0 }}
     >
       {children}
