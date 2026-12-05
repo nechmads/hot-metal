@@ -292,6 +292,14 @@ Phase 7.
 
 ### Phase 7 — Everything else gets a v2 home
 
+Status (2026-12-05): built on branch `feat/dashboard-v2-settings` (stacked on
+the Phase 6 branch); see
+[../dashboard-v2.md](../dashboard-v2.md#settings-phase-7). Deploy: web only
+(it includes a fix to `PATCH /api/notifications/preferences`). LinkedIn and X
+still return through classic `/settings`, which forwards to v2. Left in
+classic: changing a post that is already live, and renaming or removing a
+voice.
+
 - Blog settings (address and custom domain, feeds, comments, delete), comment
   moderation, and account settings (billing, connections, MCP, API keys, email
   preferences).

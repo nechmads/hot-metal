@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { useValue } from '@legendapp/state/react'
 import { getTierLimits } from '@hotmetal/shared'
-import { createTopic, fetchTopics, QuotaExceededError, triggerScout, updatePublication, updateTopic } from '@/lib/api'
+import { createTopic, fetchTopics, QuotaExceededError, triggerScout, updateTopic } from '@/lib/api'
 import type { PublicationConfig, Topic } from '@/lib/types'
 import { userStore$ } from '@/stores/user-store'
 import { useStoriesData } from '../../data/useStoriesData'
@@ -30,6 +30,7 @@ import {
   withFrequency,
   withHour,
 } from './autopilot'
+import { usePubSave } from './usePubSave'
 import { useBlogScope } from './useBlogScope'
 
 type Changes = Partial<Pick<PublicationConfig, 'scoutEnabled' | 'scoutSchedule' | 'autoPublishMode' | 'cadencePostsPerWeek' | 'timezone'>>
@@ -354,7 +355,7 @@ export function AutopilotPage() {
 }
 
 function AutopilotFor({ id }: { id: string }) {
-  const { pubs, pubsError, reloadPubs, upsertPub, toast } = useV2()
+  const { pubs, pubsError, reloadPubs } = useV2()
   const pub = pubs?.find((p) => p.id === id) ?? null
   useBlogScope(pub, destinations.autopilot)
   const user = useValue(userStore$.user)
@@ -387,49 +388,8 @@ function AutopilotFor({ id }: { id: string }) {
   }, [id, attempt])
   const setTopics = useCallback((update: (ts: Topic[]) => Topic[]) => setTopicsState((ts) => (ts ? update(ts) : ts)), [])
 
-  // Each change shows at once and is saved in order, one request at a time,
-  // so the server ends where the page does. A failed save puts back what the
-  // server last confirmed, and changes queued behind it (made on top of it)
-  // are dropped.
-  const shown = useRef(pub)
-  useLayoutEffect(() => {
-    shown.current = pub
-  }, [pub])
-  const confirmed = useRef<PublicationConfig | null>(null)
-  const queue = useRef<Promise<void>>(Promise.resolve())
-  const pending = useRef(0)
-  const round = useRef(0)
-  const save = (changes: Changes, success?: string) => {
-    const current = shown.current
-    if (!current) return
-    if (pending.current === 0) confirmed.current = current
-    pending.current += 1
-    const next = { ...current, ...changes }
-    shown.current = next
-    upsertPub(next)
-    const mine = round.current
-    queue.current = queue.current.then(async () => {
-      try {
-        if (mine !== round.current) return
-        const saved = await updatePublication(current.id, changes)
-        confirmed.current = saved
-        if (success) toast(success)
-      } catch (err) {
-        round.current += 1
-        if (confirmed.current) upsertPub(confirmed.current)
-        toast(
-          err instanceof QuotaExceededError
-            ? `${err.message}. Write to ${err.upgradeEmail} to get more.`
-            : errorText(err, 'Couldn’t save that. Try again.'),
-          'error',
-        )
-      } finally {
-        pending.current -= 1
-        // Settled: show exactly what the server has.
-        if (pending.current === 0 && confirmed.current) upsertPub(confirmed.current)
-      }
-    })
-  }
+  const { save: saveChanges } = usePubSave(pub)
+  const save = (changes: Changes, success?: string) => void saveChanges(changes, success)
 
   if (!pub) {
     return (

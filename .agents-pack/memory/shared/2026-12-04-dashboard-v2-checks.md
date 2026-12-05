@@ -88,6 +88,20 @@ superseded_by: null
   confirmed and drop the saves queued behind a failure; "only the latest
   answer counts" leaves the page and the server disagreeing.
 
+- v2 has its own short class names too: grep `v2.css` before adding one.
+  A new `.srow` collided with the Stories row, and a `.danger` wrapper also
+  matched every `.vbtn.danger` button (48px margin, so a two-tap Delete moved
+  away from the cursor).
+- Harness mocks must return copies (`db.pubs.map(p => ({ ...p }))`). Handing
+  React the objects the mock later mutates hides bugs where the page
+  compares old and new values (the domain going live didn't re-render).
+- When a dialog closes and its opener unmounts, the Dialog's cleanup gives
+  focus to `<main>`. A `requestAnimationFrame` refocus can run before that
+  unmount and lose. Use `shell/useRefocus.ts`, which runs after the commit.
+- LinkedIn/X OAuth always comes back to classic `/settings`; v2 uses the
+  `lib/oauth-return.ts` sessionStorage hop. The harness routes `/settings` to
+  a stub that does the same forward.
+
 ## Evidence
 
 - Phase 1 commit on `feat/dashboard-v2-shell`; `docs/dashboard-v2.md`.
@@ -103,3 +117,7 @@ superseded_by: null
   Autopilot saves could leave the switch On while the server had Off; fixed
   with the save queue. Harness flags added: `?tier=growth`, `?default=<id>`,
   `?fail=save|topics|topicquota|toggle|scout|styles|analyze|stylequota|me`.
+- Phase 7 on `feat/dashboard-v2-settings`: the `.srow` and `.danger` clashes
+  above. Harness flags added: `?domain`, `?domainok`, `?domainfail`,
+  `?plan=growth|canceled|past_due`, `?nosocial`, `?expired`,
+  `?fail=comments|approve|cdelete|delete|domain|portal|cancel|conns|disconnect|oauth|prefs|pref|keys|newkey|revoke|mcp|narrow`.

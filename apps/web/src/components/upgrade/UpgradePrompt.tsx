@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { Modal } from '@/components/modal/Modal'
 import { usePaddle } from '@/hooks/usePaddle'
 import { PADDLE_PRICE_IDS } from '@/lib/paddle-config'
+import { GROWTH_BENEFITS, fetchGrowthPrices } from '@/lib/growth-plan'
 import { pollForTierChange } from '@/stores/user-store'
 
 interface UpgradePromptProps {
@@ -12,14 +13,6 @@ interface UpgradePromptProps {
   onClose: () => void
   message?: string
 }
-
-const GROWTH_BENEFITS = [
-  '5 publications',
-  'Unlimited topics',
-  '10 auto-published posts/week',
-  'Up to 5 custom writing styles',
-  'Priority support',
-]
 
 function usePricePreview() {
   const [prices, setPrices] = useState<{ monthly: string | null; yearly: string | null; yearlyPerMonth: string | null; savingsPercent: number }>({
@@ -43,35 +36,8 @@ function usePricePreview() {
         const paddle = await initializePaddle({ token, environment })
         if (!paddle) return
 
-        const preview = await paddle.PricePreview({
-          items: [
-            { priceId: PADDLE_PRICE_IDS.growthMonthly, quantity: 1 },
-            { priceId: PADDLE_PRICE_IDS.growthYearly, quantity: 1 },
-          ],
-        })
-
-        const monthlyLine = preview.data.details.lineItems.find(
-          (item) => item.price.id === PADDLE_PRICE_IDS.growthMonthly,
-        )
-        const yearlyLine = preview.data.details.lineItems.find(
-          (item) => item.price.id === PADDLE_PRICE_IDS.growthYearly,
-        )
-
-        if (monthlyLine && yearlyLine) {
-          const monthlyAmount = Number(monthlyLine.formattedTotals.subtotal.replace(/[^\d.]/g, ''))
-          const yearlyAmount = Number(yearlyLine.formattedTotals.subtotal.replace(/[^\d.]/g, ''))
-          const yearlyPerMonth = yearlyAmount / 12
-          const currencyMatch = monthlyLine.formattedTotals.subtotal.match(/^[^\d]+/)
-          const currencySymbol = currencyMatch ? currencyMatch[0] : '$'
-          const savings = Math.round((1 - yearlyPerMonth / monthlyAmount) * 100)
-
-          setPrices({
-            monthly: monthlyLine.formattedTotals.subtotal,
-            yearly: yearlyLine.formattedTotals.subtotal,
-            yearlyPerMonth: `${currencySymbol}${yearlyPerMonth.toFixed(2)}`,
-            savingsPercent: savings,
-          })
-        }
+        const growth = await fetchGrowthPrices(paddle)
+        if (growth) setPrices(growth)
       } catch {
         // Silently fail — prices just won't show
       }

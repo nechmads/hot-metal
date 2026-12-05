@@ -302,10 +302,22 @@ export function BlogPage() {
             </span>
             <span className="grow">
               <b>Settings</b>
-              <small>Address, comments, feeds and more</small>
+              <small>{pub.customDomain && pub.domainStatus === 'active' ? pub.customDomain : 'Name, address, feeds, comments'}</small>
             </span>
             <Icon name="arrow" small className="arr" />
           </Link>
+          {pub.commentsEnabled && (
+            <Link className="linkrow" to={destinations.comments(pub.id)}>
+              <span className="ic">
+                <Icon name="chat" />
+              </span>
+              <span className="grow">
+                <b>Comments</b>
+                <small>Approve or remove what readers write</small>
+              </span>
+              <Icon name="arrow" small className="arr" />
+            </Link>
+          )}
         </div>
       </div>
 

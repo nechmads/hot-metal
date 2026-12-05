@@ -243,6 +243,112 @@
               "body": "{\n  \"error\": \"Missing authentication token\"\n}"
             }
           ]
+        },
+        {
+          "name": "Get Email Preferences",
+          "description": "Which emails Hot Metal sends the signed-in user. The first call creates the preferences with every email on.\n\n### Response\n\n| Field | Type | The email |\n|-------|------|-----------|\n| `newIdeas` | boolean | Autopilot found new ideas for one of the user's blogs. |\n| `draftReady` | boolean | Autopilot wrote a draft waiting for review. |\n| `postPublished` | boolean | Autopilot published a post on its own. |\n| `newComment` | boolean | A reader commented on one of the user's posts. |\n\nDashboard-only Clerk auth.",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLERK_JWT_TOKEN}}",
+                "description": "Required Clerk JWT for the signed-in user."
+              }
+            ],
+            "url": {
+              "raw": "{{WEB_BASE_URL}}/api/notifications/preferences",
+              "host": [
+                "{{WEB_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "preferences"
+              ]
+            },
+            "description": "Which emails Hot Metal sends the signed-in user. The first call creates the preferences with every email on.\n\n### Response\n\n| Field | Type | The email |\n|-------|------|-----------|\n| `newIdeas` | boolean | Autopilot found new ideas for one of the user's blogs. |\n| `draftReady` | boolean | Autopilot wrote a draft waiting for review. |\n| `postPublished` | boolean | Autopilot published a post on its own. |\n| `newComment` | boolean | A reader commented on one of the user's posts. |\n\nDashboard-only Clerk auth."
+          },
+          "response": [
+            {
+              "name": "200 \u2014 Preferences",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"newIdeas\": true,\n  \"draftReady\": true,\n  \"postPublished\": false,\n  \"newComment\": true\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Email Preferences",
+          "description": "Turn emails on or off. Send at least one field; only the fields sent change. Returns all four.\n\n### Request Body\n\n| Field | Type | Description |\n|-------|------|-----------|\n| `newIdeas` | boolean | Autopilot found new ideas for one of the user's blogs. |\n| `draftReady` | boolean | Autopilot wrote a draft waiting for review. |\n| `postPublished` | boolean | Autopilot published a post on its own. |\n| `newComment` | boolean | A reader commented on one of the user's posts. |\n\nAll fields are optional booleans; unknown fields are ignored.\n\n### Errors\n\n- 400 `Body must be a JSON object`\n- 400 `<field> must be a boolean`\n- 400 `No valid fields provided`\n- 401 missing or invalid token",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLERK_JWT_TOKEN}}",
+                "description": "Required Clerk JWT for the signed-in user."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "Required for JSON bodies."
+              }
+            ],
+            "url": {
+              "raw": "{{WEB_BASE_URL}}/api/notifications/preferences",
+              "host": [
+                "{{WEB_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "preferences"
+              ]
+            },
+            "description": "Turn emails on or off. Send at least one field; only the fields sent change. Returns all four.\n\n### Request Body\n\n| Field | Type | Description |\n|-------|------|-----------|\n| `newIdeas` | boolean | Autopilot found new ideas for one of the user's blogs. |\n| `draftReady` | boolean | Autopilot wrote a draft waiting for review. |\n| `postPublished` | boolean | Autopilot published a post on its own. |\n| `newComment` | boolean | A reader commented on one of the user's posts. |\n\nAll fields are optional booleans; unknown fields are ignored.\n\n### Errors\n\n- 400 `Body must be a JSON object`\n- 400 `<field> must be a boolean`\n- 400 `No valid fields provided`\n- 401 missing or invalid token",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newComment\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 \u2014 Updated",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"newIdeas\": true,\n  \"draftReady\": true,\n  \"postPublished\": false,\n  \"newComment\": false\n}"
+            },
+            {
+              "name": "400 \u2014 Not a boolean",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"newComment must be a boolean\"\n}"
+            }
+          ]
         }
       ]
     },

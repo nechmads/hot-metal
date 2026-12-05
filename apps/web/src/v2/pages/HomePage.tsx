@@ -236,9 +236,14 @@ export function HomePage() {
     <>
       <div className="top">
         <ScopeSwitcher />
-        <Link className="classic-sm" to="/dashboard">
-          <Icon name="left" small /> Classic
-        </Link>
+        <span className="top-sm">
+          <Link className="classic-sm" to={destinations.settings()}>
+            <Icon name="sliders" small /> Settings
+          </Link>
+          <Link className="classic-sm" to="/dashboard">
+            <Icon name="left" small /> Classic
+          </Link>
+        </span>
       </div>
       <div className="page enter">
         <div className="narrow">

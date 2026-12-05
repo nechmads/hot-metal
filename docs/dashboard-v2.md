@@ -60,8 +60,7 @@ Locally, add the same key to `apps/web/.dev.vars`.
 ## Status
 
 Phase 1 (shell) is built: the rail with the sliding pill, the scope switcher,
-and Home with real data. Settings is still a placeholder that links to the
-classic pages (Voice became a real page in Phase 6).
+and Home with real data.
 
 Phase 3 (Stories and the writing room) is built; see
 [Stories and the writing room](#stories-and-the-writing-room-phase-3).
@@ -73,9 +72,11 @@ Phase 5 (Blogs and starting a blog) is built; see
 [Blogs and starting a blog](#blogs-and-starting-a-blog-phase-5).
 
 Phase 6 (Autopilot and Voice) is built; see
-[Autopilot and Voice](#autopilot-and-voice-phase-6). A blog's other settings
-(address, domain, feeds, comments, delete) still open the classic settings
-page until Phase 7.
+[Autopilot and Voice](#autopilot-and-voice-phase-6).
+
+Phase 7 (settings) is built; see [Settings](#settings-phase-7). Every classic
+screen now has a v2 home except changing a post that is already live (the
+classic editor), and renaming or removing a voice (classic Styles).
 
 Phase 2 (backend) adds what the new screens need. Each change is additive, so
 classic keeps working unchanged. Endpoint details are in
@@ -457,3 +458,101 @@ The writer's own voices come first (newest first), then the built-in ones
 Tests: `test/v2-autopilot-voice.spec.ts` (schedule mapping, topics label,
 Lately, `upcomingAt` across zones, the voice helpers).
 
+## Settings (Phase 7)
+
+### A blog's settings (`/v2/blogs/:id/settings`)
+
+- **About**: name, line (tagline), about (description), author and the tone
+  for Autopilot. It saves as the writer types (800 ms after the last key, on
+  blur, and when the page closes) through `usePubSave`. Only changed fields are
+  sent (`aboutChanges()` in `pages/blogs/settings.ts`). A blog always keeps a
+  name and an author, so those are skipped while empty. A failed save goes back
+  to what the server last confirmed (`lastConfirmed()`), so the next edit
+  sends everything that is still unsaved.
+- **Address**: `{slug}.hotmetalapp.com` with a copy button, and the custom
+  domain card (`DomainCard.tsx`). The card connects, shows the DNS records to
+  add (plus the certificate record when Cloudflare asks for one), checks every
+  10 seconds for 3 minutes, and removes the domain. Checks that started before a
+  connect or remove are ignored (a generation counter), so a slow answer can't
+  bring a removed domain back. `domainInput()` takes a pasted URL down to the
+  domain and accepts what the server's `DOMAIN_PATTERN` accepts.
+- **Feeds**: the excerpt and full feeds, each with its RSS and Atom addresses.
+- **Comments**: on or off, and whether new comments wait for approval. A link
+  to the blog's comments page (with how many are waiting) stays there when
+  comments are off, so old comments can still be managed.
+- **Delete**: the writer types the blog's name. The server takes the EmDash
+  site offline first. Stories stay; topics and ideas go.
+
+`usePubSave(pub)` (shared with Autopilot) shows each change at once and saves
+them one at a time, in order. A failed save puts back what the server
+confirmed and drops the saves queued behind it.
+
+### Comments (`/v2/blogs/:id/comments`)
+
+Waiting, Approved and All, newest first (`commentsIn()` in
+`pages/blogs/comments.ts`). The page starts on Waiting, or on All when nothing
+is waiting. Approve is one tap. Delete asks once: the button turns into
+"Delete it?". After a card leaves, focus moves to the next card, or to the
+tabs.
+
+### Account settings (`/v2/settings`)
+
+Reached from Settings in the rail (and in the phone header on Home). Sections
+can be linked with a hash: `destinations.settings('sharing' | 'emails' |
+'assistants' | 'api-keys')`. `destinations.connections()` is
+`/v2/settings#sharing`.
+
+- **Plan** (`PlanCard.tsx`): the plan and its state from `planSummary()`
+  (renews on, ends on, payment failed, trial, paused). Upgrade opens a dialog
+  with the Growth prices (`fetchGrowthPrices()` in `lib/growth-plan.ts`, shared
+  with classic `UpgradePrompt`), then Paddle's checkout. After checkout it
+  polls until the plan changes (`pollForTierChange`). Manage billing opens
+  Paddle's portal; Paddle has no return address, so the writer comes back on
+  their own. Cancel (only on an active plan, as in classic) ends the plan at
+  the end of the period. If the subscription can't be read, the card shows
+  the account's own tier rather than offer a paid account an upgrade.
+- **Sharing** (`SharingCard.tsx`): LinkedIn and X, each with Disconnect. A
+  LinkedIn sign-in that runs out within a week (or did) says so and adds
+  Connect again. X's expiry is ignored: its sign-in lasts about two hours and
+  the publisher renews it when it posts. See the OAuth note below.
+- **Emails** (`EmailsCard.tsx`): the four email switches. Each saves on its own
+  and ignores taps until its save is back; a failure flips it back.
+- **Assistants** (`AssistantsCard.tsx`): the MCP address and setup prompt, the
+  connected assistants, Change (only ever less access) and Disconnect. Change
+  keeps classic's rules (`account.ts`): Read stays on, sharing needs Publish
+  and goes with it, a connection to some blogs can only drop blogs, at least
+  one blog that still exists must stay ticked, and `expectedPolicyVersion` is
+  sent, so a connection changed elsewhere is refused. Blog names come from the
+  v2 context; until they load (or if they fail) a connection shows how many
+  blogs it reaches, and Change waits.
+- **API keys** (`ApiKeysCard.tsx`): list, create (named, at most 100
+  characters; the key shows once, in the dialog), revoke. The server allows
+  10 keys; New key says so at 10.
+
+**LinkedIn and X return through classic `/settings`.** The publisher always
+redirects to `${WEB_APP_URL}/settings?connected=…` (or `?error=…`), and the
+OAuth state has no return path. Before leaving, v2 stores its own path in
+`sessionStorage` (`rememberOAuthReturn()` in `lib/oauth-return.ts`):
+`/v2/settings#sharing`. Classic `SettingsPage` forwards a result to that path
+when it is fresh (15 minutes) and is a `/v2/` path, keeping the section.
+Connecting from classic forgets it first. The v2 page shows the toast, removes
+the query (keeping the hash) and forgets the path. On switch day `/settings`
+is the v2 page itself, so the hop goes away.
+
+### Shared pieces
+
+- `shell/SwitchRow.tsx`: a setting with a switch (and what shows under it while
+  on). `busy` keeps it focusable but ignores taps.
+- `shell/useRefocus.ts`: for dialogs whose opener goes away (Disconnect turning
+  into Connect, a revoked key). It moves focus after the dialog has unmounted
+  and handed focus back, which a `requestAnimationFrame` can't promise.
+- `lib/copy.ts`: `useCopy()` copies text and says so in a toast.
+
+Backend fix: `PATCH /api/notifications/preferences` ignored `newComment`, so
+turning off comment emails failed (400) whenever it was the only change. It now
+saves it, and answers 400 instead of 500 for a body that isn't a JSON object.
+See [API_GUIDE.md](API_GUIDE.md#email-preferences-get--patch-apinotificationspreferences).
+
+Tests: `test/v2-settings.spec.ts` (about changes, comments filter, domain
+input, OAuth return, plan summary, connection line, assistant access rules)
+and `test/notification-preferences-http.spec.ts`.

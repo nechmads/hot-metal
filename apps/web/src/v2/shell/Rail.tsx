@@ -24,6 +24,7 @@ export function railKeyFor(pathname: string): string | null {
 export function Rail() {
   const { pathname } = useLocation()
   const active = railKeyFor(pathname)
+  const settingsOpen = pathname.startsWith(v2Path('/settings'))
   const nav = useRef<HTMLDivElement>(null)
   const [pill, setPill] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
   const [instant, setInstant] = useState(true)
@@ -72,6 +73,10 @@ export function Rail() {
         ))}
       </div>
       <div className="rail-foot">
+        <Link className="classic" to={v2Path('/settings')} aria-current={settingsOpen ? 'page' : undefined}>
+          <Icon name="sliders" small />
+          Settings
+        </Link>
         <Link className="classic" to="/dashboard" title="Back to the classic dashboard">
           <Icon name="left" small />
           Classic

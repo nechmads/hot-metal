@@ -41,8 +41,9 @@ export const destinations = {
   },
   voice: () => v2Path('/voice'),
   autopilot: (publicationId: string) => v2Path(`/blogs/${publicationId}/autopilot`),
-  // Phase 7 moves the blog's other settings into v2.
-  blogSettings: (publicationId: string) => `/publications/${publicationId}/settings`,
-  // Phase 6 (settings): LinkedIn and X connections.
-  connections: () => '/settings',
+  blogSettings: (publicationId: string) => v2Path(`/blogs/${publicationId}/settings`),
+  comments: (publicationId: string) => v2Path(`/blogs/${publicationId}/comments`),
+  settings: (section?: 'sharing' | 'emails' | 'assistants' | 'api-keys') => v2Path(section ? `/settings#${section}` : '/settings'),
+  /** Where LinkedIn and X get connected. */
+  connections: () => v2Path('/settings#sharing'),
 } as const

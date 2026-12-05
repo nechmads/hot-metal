@@ -657,6 +657,44 @@ non-object body, any other field, a non-string value or an unknown style; 403
 for a non-dashboard caller. `defaultStyleId` is not part of the Agents API
 `GET /agents-api/v1/me`.
 
+## Email preferences (`GET` / `PATCH /api/notifications/preferences`)
+
+Which emails Hot Metal sends the signed-in dashboard user. Both calls use the
+Clerk JWT in `Authorization: Bearer <token>`. The first `GET` creates the
+preferences with every email on.
+
+| Field | Type | The email |
+|---|---|---|
+| `newIdeas` | boolean | Autopilot found new ideas for one of the user's blogs. |
+| `draftReady` | boolean | Autopilot wrote a draft that is waiting for review. |
+| `postPublished` | boolean | Autopilot published a post on its own. |
+| `newComment` | boolean | A reader commented on one of the user's posts. |
+
+```sh
+curl 'https://hotmetalapp.com/api/notifications/preferences' -H 'Authorization: Bearer <clerk-jwt>'
+```
+
+Success: HTTP 200
+
+```json
+{ "newIdeas": true, "draftReady": true, "postPublished": false, "newComment": true }
+```
+
+`PATCH` changes only the fields it is sent (at least one) and returns all four:
+
+```sh
+curl -X PATCH 'https://hotmetalapp.com/api/notifications/preferences' \
+  -H 'Authorization: Bearer <clerk-jwt>' \
+  -H 'Content-Type: application/json' \
+  -d '{"newComment":false}'
+```
+
+Success: HTTP 200 with the same body as `GET`. Errors: 400 when the body is not
+a JSON object, a field is not a boolean, or no field is sent; 401 for a missing
+or invalid token. Unknown fields are ignored. (Until 2026-12-05 the `PATCH`
+ignored `newComment`, so a request carrying only that field was refused with
+400.)
+
 ## Dashboard v2 endpoints
 
 Added for the new dashboard (see [dashboard-v2.md](dashboard-v2.md)); classic

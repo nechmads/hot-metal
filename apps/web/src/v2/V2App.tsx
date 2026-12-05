@@ -7,12 +7,14 @@ import { matchPath, Navigate, Route, Routes, useLocation } from 'react-router'
 import { useValue } from '@legendapp/state/react'
 import { userStore$ } from '@/stores/user-store'
 import { AutopilotPage } from './pages/blogs/AutopilotPage'
+import { BlogSettingsPage } from './pages/blogs/BlogSettingsPage'
+import { CommentsPage } from './pages/blogs/CommentsPage'
 import { BlogPage } from './pages/blogs/BlogPage'
 import { BlogsPage } from './pages/blogs/BlogsPage'
 import { StartBlogFlow } from './pages/blogs/StartBlogFlow'
 import { backgroundOf } from './pages/blogs/useStartBlog'
 import { HomePage } from './pages/HomePage'
-import { SoonPage } from './pages/SoonPage'
+import { SettingsPage } from './pages/settings/SettingsPage'
 import { StoriesPage } from './pages/StoriesPage'
 import { VoicePage } from './pages/voice/VoicePage'
 import { WritingRoom } from './pages/write/WritingRoom'
@@ -47,11 +49,10 @@ export default function V2App() {
               <Route path="blogs/new" element={<StartBlogFlow />} />
               <Route path="blogs/:id" element={<BlogPage />} />
               <Route path="blogs/:id/autopilot" element={<AutopilotPage />} />
+              <Route path="blogs/:id/settings" element={<BlogSettingsPage />} />
+              <Route path="blogs/:id/comments" element={<CommentsPage />} />
               <Route path="voice" element={<VoicePage />} />
-              <Route
-                path="settings"
-                element={<SoonPage title="Settings" classicTo="/settings" classicLabel="Open Settings in classic" />}
-              />
+              <Route path="settings" element={<SettingsPage />} />
               <Route path="*" element={<Navigate to={v2Path()} replace />} />
             </Routes>
             {bg && (
