@@ -17,11 +17,12 @@ export function v2Path(path = '/'): string {
 export const destinations = {
   story: (sessionId: string) => v2Path(`/stories/${sessionId}`),
   stories: (show?: string) => v2Path(show ? `/stories?show=${show}` : '/stories'),
-  // Publishing moves into the writing room in Phase 4; until then it opens
-  // the classic writing page, which has the publish dialog.
-  publishStory: (sessionId: string) => `/writing/${sessionId}`,
+  // Changing a post that is already live stays in the classic editor for now.
+  updateLivePost: (sessionId: string) => `/writing/${sessionId}`,
   // Phase 5 (blogs) moves this to v2Path(`/blogs/${id}`).
   blog: (publicationId: string) => `/publications/${publicationId}`,
   // Phase 5 (start-a-blog flow).
   newBlog: () => '/publications',
+  // Phase 6 (settings): LinkedIn and X connections.
+  connections: () => '/settings',
 } as const

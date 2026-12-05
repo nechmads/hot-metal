@@ -1,4 +1,4 @@
-import { Fragment, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { fetchSession, updateSession } from '@/lib/api'
 import type { Session } from '@/lib/types'
@@ -9,7 +9,11 @@ import { destinations } from '../../paths'
 import { useV2 } from '../../shell/V2Context'
 import { ChatPane } from './ChatPane'
 import { DraftDoc } from './DraftDoc'
+import type { PublishedPost } from './PublishDialog'
 import { useDraft } from './useDraft'
+
+// Loaded on first use: it brings the Markdown-to-HTML converter for "take it elsewhere".
+const PublishDialog = lazy(() => import('./PublishDialog'))
 
 /** Below this width the conversation is a bottom sheet instead of a side panel. */
 const SHEET_MAX = 900
@@ -55,9 +59,32 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
 
   const published =
     sessionStage(session) === 'published' || !!agent?.cmsPostId || agent?.writingPhase === 'published'
+
+  const [publishOpen, setPublishOpen] = useState(false)
+  // Kept across openings: a publish that may have gone live must not be retried blindly.
+  const [unconfirmed, setUnconfirmed] = useState(false)
+  const onUnconfirmed = useCallback(() => setUnconfirmed(true), [])
+  const openPublish = async () => {
+    // Hand edits go out with the post, so they must be saved first.
+    if (draft.editing && !(await draft.stopEditing())) {
+      toast('Your edits haven’t saved yet. Try again in a moment.', 'error')
+      return
+    }
+    setPublishOpen(true)
+  }
+  const { refresh } = draft
+  const onPublished = useCallback(
+    (post: PublishedPost) => {
+      setSession((s) => ({ ...s, status: 'completed', cmsPostId: post.postId || s.cmsPostId, publicationId: post.publicationId }))
+      // Publishing keeps only version 1 and the published one: reload the list.
+      void refresh()
+    },
+    [refresh],
+  )
+  const latest = draft.drafts?.length ? draft.drafts[draft.drafts.length - 1].version : 0
+  const shown = draft.content && draft.content.version === draft.selected ? draft.content : null
   const stage: Stage = published ? 'published' : sessionStage(session)
 
-  const { refresh } = draft
   const pull = useCallback(async () => {
     const notice = await refresh()
     if (!notice) return
@@ -73,9 +100,15 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
   const onStateUpdate = useCallback(
     (state: WriterAgentState) => {
       setAgent(state)
+      // Published from the chat (or another tab): the session row says so too.
+      if (state.cmsPostId)
+        setSession((s) => (s.cmsPostId ? s : { ...s, status: 'completed', cmsPostId: state.cmsPostId }))
       if (state.currentDraftVersion > seen.current) {
         seen.current = state.currentDraftVersion
         void pull()
+      } else if (state.currentDraftVersion < seen.current) {
+        // Publishing removed later versions; numbers count up from here again.
+        seen.current = state.currentDraftVersion
       }
     },
     [pull],
@@ -97,7 +130,7 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
   useEffect(() => {
     if (!chatOpen) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && window.innerWidth <= SHEET_MAX && !document.querySelector('.v2 .pop')) closeChat()
+      if (e.key === 'Escape' && window.innerWidth <= SHEET_MAX && !document.querySelector('.v2 .pop, .v2 .scrim')) closeChat()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -123,16 +156,27 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
           >
             <Icon name="chat" />
           </button>
-          {!published &&
-            (hasDraft ? (
-              <Link className="vbtn amber" to={destinations.publishStory(session.id)} title="Opens the classic editor to publish">
-                Publish
-              </Link>
-            ) : (
-              <button type="button" className="vbtn amber" disabled title="Publish once there’s a draft">
-                Publish
-              </button>
-            ))}
+          {published ? (
+            <button
+              type="button"
+              className="vbtn line"
+              aria-label="Share"
+              onClick={() => void openPublish()}
+              disabled={!hasDraft}
+            >
+              <Icon name="ext" small /> <span className="hide-sm">Share</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="vbtn amber"
+              disabled={!hasDraft}
+              title={hasDraft ? undefined : 'Publish once there’s a draft'}
+              onClick={() => void openPublish()}
+            >
+              Publish
+            </button>
+          )}
         </div>
       </header>
       <div className={`wbody ${chatOpen ? 'chat-open' : 'nochat'}`}>
@@ -170,6 +214,23 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
           />
         </Suspense>
       </div>
+      {publishOpen && draft.selected !== null && (
+        <Suspense fallback={null}>
+          <PublishDialog
+            session={session}
+            title={shown?.title?.trim() || session.title?.trim() || 'Untitled story'}
+            body={shown?.content ?? null}
+            version={draft.selected}
+            latest={latest}
+            live={published}
+            partnerWriting={!!agent?.isGenerating}
+            unconfirmed={unconfirmed}
+            onUnconfirmed={onUnconfirmed}
+            onPublished={onPublished}
+            onClose={() => setPublishOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }

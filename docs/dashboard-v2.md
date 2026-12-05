@@ -65,8 +65,10 @@ previews arrive (Phase 5). Blog, Voice and Settings are placeholders that link
 to the classic pages.
 
 Phase 3 (Stories and the writing room) is built; see
-[Stories and the writing room](#stories-and-the-writing-room-phase-3). Publish
-still opens the classic editor until Phase 4.
+[Stories and the writing room](#stories-and-the-writing-room-phase-3).
+
+Phase 4 (Publish) is built; see [Publishing](#publishing-phase-4). Changing a
+post that is already live still opens the classic editor.
 
 Phase 2 (backend) adds what the new screens need. Each change is additive, so
 classic keeps working unchanged. Endpoint details are in
@@ -139,9 +141,9 @@ Stories.
 **The writing room** (`/v2/stories/:id`, `pages/write/`):
 
 - `WritingRoom.tsx` loads the session and clears `readyAt`. The top bar has
-  the stage stepper, the conversation toggle and Publish. Publish links to the
-  classic editor (`destinations.publishStory`) until Phase 4, and is disabled
-  until there is a draft.
+  the stage stepper, the conversation toggle and Publish (Share once the story
+  is live). Publish is disabled until there is a draft; see
+  [Publishing](#publishing-phase-4).
 - `DraftDoc.tsx` shows the latest draft, a version menu, word count, sources
   and Edit. The tag above the title is the move picker (`MovePicker.tsx`,
   G1): pick another blog, no blog, or start a new one. A published story shows
@@ -181,3 +183,76 @@ Decisions and why:
   `data-streamdown` attributes and expects Tailwind classes, which the `.v2`
   styles don't use. `.vprose` styles them directly, and v2 uses `.vprose`
   rather than `.prose`, which the classic stylesheet styles globally.
+
+## Publishing (Phase 4)
+
+Publish in the writing room opens `pages/write/PublishDialog.tsx`, loaded
+lazily so `marked` and the dialog stay out of the main v2 chunk. If the writer
+is editing, the room saves first and stays put if the save fails.
+
+**Publish** (a story that isn't live):
+
+- The blog: the story's blog, else the scoped blog, else the first one. With
+  more than one blog it is a menu. Picking another blog moves the story there
+  on publish, and the dialog says so. With no blogs it shows a "Start a blog"
+  card (the classic page until Phase 5).
+- An EmDash blog that is still being set up shows "still being set up" and
+  Publish stays off. The dialog asks for that blog every 5 seconds
+  (`fetchPublication`) and turns Publish on once it is ready. A failed setup
+  links to the blog. The server refuses unready EmDash blogs with a 409 anyway.
+- "Post details" (closed by default, opens itself if the address is invalid)
+  holds the address, hook, summary and tags. The hook, summary and tags are
+  written by `generateSeo` as the dialog opens; anything the writer types
+  wins. Publish waits up to 12 seconds for them, then goes without.
+- "Also share on" LinkedIn and X. Turning one on writes the post from the hook
+  (`generateTweet`, `generateLinkedInPost` in link mode); the writer can edit
+  it. The X box counts down from 256 because the server adds the link and
+  counts it as 24 characters. A network that isn't connected links to Settings.
+- It publishes the version that was on screen when the dialog opened
+  (`draftVersion`), even if the writing partner saves a newer one meanwhile.
+  Publish waits while the partner is writing. Publishing keeps only version 1
+  and the published version (the agent's `finalizeDraft`), so when an older
+  version is chosen the dialog says which later versions will be deleted, and
+  the room reloads the version list afterwards. The post goes to `https://<host>/<slug>`, where the host is
+  the active custom domain or `<slug>.hotmetalapp.com` (`lib/blog-url.ts`).
+- If the server answers that the post went out but couldn't be recorded
+  (`PUBLISH_UNKNOWN`), Publish stays off and the dialog points to the blog, so
+  a retry can't post it twice.
+- Success shows the live link, how each share went, and Done (to Stories).
+  Analytics events match classic: `PublishModalOpened`, `PostPublished`,
+  `LinkedInPostPublished`, `TwitterPostPublished`, `PublishFailed`.
+
+**Share** (a story that is already live, including one the partner published
+from the chat): the live link, LinkedIn and X posts
+(sent without a `publicationId`, so the server shares the live post), and a
+link to the classic editor for changing the post itself.
+
+**Take it elsewhere** (both): copies the story as Markdown, HTML (rich text
+plus plain text on the clipboard), a LinkedIn post, or an X thread
+(`lib/export.ts`, tested in `test/v2-export.spec.ts`). The thread splits by
+paragraph, then sentence, then word, counts links as 23 characters, numbers
+the posts and puts the link in the last one.
+
+`shell/Dialog.tsx` is the shared modal: it renders into the v2 layer, keeps
+Tab inside, closes on Escape or the backdrop (not while publishing), locks page
+scroll and gives focus back to the button that opened it. Its keys are handled
+on the document, because a focused button that turns disabled (Publish while
+publishing) drops focus to the page, where the dialog would never hear them. On phones it is a
+bottom sheet.
+
+Decisions and why:
+
+- **Scheduling is left out.** The plan asked for "publish now"; a schedule
+  needs a server-side queue v2 doesn't have yet.
+- **LinkedIn posts are link posts.** Classic also offers a text-only post; one
+  mode keeps the dialog short, and a link post brings readers to the blog.
+- **Updating a live post stays in classic.** Changing what readers already
+  see deserves its own flow (what changed, which version goes out); the dialog
+  only shares and copies a live post for now.
+- **The not-ready state polls one blog.** Reloading the whole blog list blanks
+  it while it loads, which would empty the picker every 5 seconds.
+- **The hidden chat pane widened the page on phones.** Its screen-reader label
+  was absolutely positioned against the page, not the pane, which made the
+  page 28px wider than the screen and pushed the dialog off the edge. `.chat`
+  is now its own positioning context.
+

@@ -49,6 +49,27 @@ const PATHS = {
       <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
     </>
   ),
+  md: (
+    <>
+      <rect x="2.5" y="6" width="19" height="12" rx="2.5" />
+      <path d="M6 15V9l2.5 3L11 9v6M16 9v6M14 13l2 2 2-2" />
+    </>
+  ),
+  code: <path d="M8 7l-5 5 5 5M16 7l5 5-5 5" />,
+  linkedin: (
+    <>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="3" />
+      <path d="M7.5 10.5v6M7.5 7.5v.01M11 16.5v-6M11 13c0-1.7 1-2.6 2.4-2.6s2.4.9 2.4 2.6v3.5" />
+    </>
+  ),
+  thread: (
+    <>
+      <rect x="4" y="3.5" width="16" height="5" rx="2" />
+      <rect x="4" y="10" width="16" height="5" rx="2" />
+      <path d="M8 17.5v3" />
+    </>
+  ),
+  xlogo: <path d="M4.5 4h4.2l10.8 16h-4.2zM19.2 4l-6 6.8M10.8 13.2L4.8 20" />,
 } as const
 
 export type IconName = keyof typeof PATHS

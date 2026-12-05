@@ -41,10 +41,23 @@ superseded_by: null
   `agents/react`, `@cloudflare/ai-chat/react` and `@hotmetal/analytics` to
   in-memory mocks, so chat, drafts and failures (`?fail=save`) can be driven
   without a Worker. Set `publicDir` to `apps/web/public` or the fonts 404. It
-  lives in node_modules, so a fresh install deletes it.
+  lives in node_modules, so a fresh install deletes it. The alias replaces the
+  whole module: every `@/lib/api` function v2 imports needs a mock, or the room
+  fails to load. Vite pre-bundles the mocks, so after editing one, stop the
+  server and delete `apps/web/node_modules/.vite` before starting it again.
+- A screen-reader-only (`.sr`, absolutely positioned) label inside a hidden or
+  zero-width pane escapes it unless the pane is `position: relative`; on
+  phones it made the page wider than the screen and pushed fixed overlays off
+  the edge. Check `document.documentElement.scrollWidth` at 375px.
+- `reloadPubs()` sets `pubs` to null while it loads; poll one blog with
+  `fetchPublication` instead of reloading the list under an open menu.
+- In the harness, a scripted `.click()` doesn't focus the button, so focus
+  return can't be checked that way; use a real click.
 
 ## Evidence
 
 - Phase 1 commit on `feat/dashboard-v2-shell`; `docs/dashboard-v2.md`.
 - Phase 3 on `feat/dashboard-v2-stories`: bold and links rendered unstyled in
   the room until `v2.css` targeted the `data-streamdown` selectors.
+- Phase 4 on `feat/dashboard-v2-publish`: the chat box's `.sr` label made the
+  page 403px wide at 375px until `.chat` got `position: relative`.

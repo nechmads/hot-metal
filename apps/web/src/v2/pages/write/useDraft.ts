@@ -260,10 +260,12 @@ export function useDraft(sessionId: string) {
     setEditing(true)
   }, [])
 
-  /** Save and leave edit mode; stays in edit mode if the save failed. */
-  const stopEditing = useCallback(async () => {
+  /** Save and leave edit mode; stays in edit mode (and resolves false) if the save failed. */
+  const stopEditing = useCallback(async (): Promise<boolean> => {
     retries.current = 0
-    if (await flush()) setEditing(false)
+    const saved = await flush()
+    if (saved) setEditing(false)
+    return saved
   }, [flush])
 
   // Save what's left when the room closes (once, no retries), and warn before a reload loses it.

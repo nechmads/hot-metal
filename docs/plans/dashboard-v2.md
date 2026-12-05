@@ -244,6 +244,12 @@ Publish links to the classic editor until Phase 4. Deploy: data-layer (the
 
 ### Phase 4 — Publish
 
+Status (2026-12-05): built on branch `feat/dashboard-v2-publish` (stacked on
+the Phase 3 branch); see
+[../dashboard-v2.md](../dashboard-v2.md#publishing-phase-4). Publish now only
+(no scheduling); LinkedIn link posts only; changing a live post stays in the
+classic editor. Deploy: web only.
+
 - The publish dialog: pick a blog (or start one), publish now, and post to
   LinkedIn/X. "Take it elsewhere" copies it out as Markdown, HTML, LinkedIn or X.
 - If the blog's EmDash site is not ready yet, say so plainly (the API already
