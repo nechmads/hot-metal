@@ -24,6 +24,8 @@ export interface GenerationSession {
   seedContext?: string | null
   cmsPostId: string | null
   currentDraftVersion: number
+  /** When a draft written for the writer started waiting for review. */
+  readyAt?: number | null
   createdAt: number
   updatedAt: number
 }
@@ -119,9 +121,11 @@ export interface GenerationDependencies extends AuthorizationDependencies {
     update(
       id: string,
       input: {
+        title?: string | null
         status?: 'active' | 'completed' | 'archived'
         cmsPostId?: string
-        publicationId?: string
+        publicationId?: string | null
+        readyAt?: number | null
       },
     ): Promise<unknown>
     countCompletedForWeek(
@@ -417,6 +421,80 @@ export async function createWritingSession(
     ...(connection ? { mcpConnectionId: connection.id } : {}),
   })
 }
+const SESSION_STATUSES = ['active', 'completed', 'archived'] as const
+/**
+ * The writer edits a story's details: title, status, which blog it belongs to
+ * (`publicationId`, or null for none), and clearing "ready for review"
+ * (`readyAt: null`; only the server sets it).
+ */
+export async function updateWritingSession(
+  caller: AuthenticatedCaller,
+  id: string,
+  input: unknown,
+  d: GenerationDependencies,
+): Promise<unknown> {
+  if (input === null || typeof input !== 'object' || Array.isArray(input))
+    throw new BusinessValidationError('Request body must be a JSON object')
+  const body = input as {
+    title?: unknown
+    status?: unknown
+    publicationId?: unknown
+    readyAt?: unknown
+  }
+  const record = await authorizeWritingSession(caller, id, 'write', d)
+  if (
+    body.title !== undefined &&
+    body.title !== null &&
+    typeof body.title !== 'string'
+  )
+    throw new BusinessValidationError('title must be a string')
+  if (
+    body.status !== undefined &&
+    !SESSION_STATUSES.includes(body.status as (typeof SESSION_STATUSES)[number])
+  )
+    throw new BusinessValidationError(
+      `Invalid status. Must be one of: ${SESSION_STATUSES.join(', ')}`,
+    )
+  if (body.readyAt !== undefined && body.readyAt !== null)
+    throw new BusinessValidationError('readyAt can only be cleared (null)')
+
+  let publicationId: string | null | undefined
+  if (
+    body.publicationId !== undefined &&
+    body.publicationId !== record.publicationId
+  ) {
+    if (body.publicationId !== null && typeof body.publicationId !== 'string')
+      throw new BusinessValidationError(
+        'publicationId must be a string or null',
+      )
+    // A published story's post lives in its blog's CMS; moving the record would orphan it.
+    if (record.status === 'completed' || record.cmsPostId)
+      throw new BusinessError(
+        'A published story cannot move to another blog',
+        'CONFLICT',
+      )
+    // An Agents API job still writing (and maybe auto-publishing) it is bound to its blog.
+    const job = await d.jobs?.get(id)
+    if (job && (job.state === 'queued' || job.state === 'running'))
+      throw new BusinessError(
+        'This story is still being written; move it when the draft is ready',
+        'CONFLICT',
+      )
+    if (body.publicationId !== null)
+      await authorizePublication(caller, body.publicationId, 'write', d)
+    publicationId = body.publicationId
+  }
+
+  return d.sessions.update(id, {
+    title: body.title as string | null | undefined,
+    status: body.status as (typeof SESSION_STATUSES)[number] | undefined,
+    publicationId,
+    // Clearing an already-clear flag would only bump updated_at.
+    ...(body.readyAt === null && record.readyAt != null
+      ? { readyAt: null }
+      : {}),
+  })
+}
 export async function autoWriteSession(
   caller: AuthenticatedCaller,
   id: string,
@@ -431,6 +509,13 @@ export async function autoWriteSession(
       'GENERATION_FAILED',
       id,
     )
+  // The draft was written for the writer, not with them: flag it for review.
+  // A failed flag must not fail a draft that was written.
+  try {
+    await d.sessions.update(id, { readyAt: d.now() })
+  } catch {
+    d.log('Could not mark draft ready for review', { sessionId: id })
+  }
   return result
 }
 export async function generateDraft(
@@ -663,6 +748,8 @@ export async function publishDraft(
           status: 'completed',
           cmsPostId: published.postId,
           publicationId: pubId,
+          // Only touch ready_at when it is set, so publishing never depends on it.
+          ...(record.readyAt != null ? { readyAt: null } : {}),
         })
       } catch {
         throw new GenerationFailure(

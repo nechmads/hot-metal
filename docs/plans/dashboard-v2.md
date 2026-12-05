@@ -213,6 +213,12 @@ Phase 5, and the composer shows a toast until Phase 3.
 
 ### Phase 2 — Backend gaps G1–G7
 
+Status (2026-12-05): built on branch `feat/dashboard-v2-backend` (stacked on
+the Phase 1 branch); see [../dashboard-v2.md](../dashboard-v2.md#backend-support-phase-2).
+`ready_at` is set by the web Worker's `autoWriteSession`, so content-scout needs
+no change. Deploy: `pnpm dal:migrate:remote` (0025), then data-layer, then web.
+G7 needed no API.
+
 - Additive migrations and endpoints with tests: DAL tests on real SQLite, and
   API contract tests in `apps/web/test`.
 - Update the API guide, Postman collection and OpenAPI file.

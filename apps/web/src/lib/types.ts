@@ -10,6 +10,8 @@ export interface Session {
   seedContext: string | null
   featuredImageUrl: string | null
   styleId: string | null
+  /** When a draft written for the writer started waiting for review (epoch seconds); null when nothing is new. */
+  readyAt?: number | null
   chatToken: string | null
   createdAt: number
   updatedAt: number

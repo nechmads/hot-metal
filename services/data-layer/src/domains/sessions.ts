@@ -19,6 +19,7 @@ interface SessionRow {
 	seed_context: string | null
 	featured_image_url: string | null
 	style_id: string | null
+	ready_at: number | null
 	created_at: number
 	updated_at: number
 }
@@ -37,6 +38,7 @@ function mapRow(row: SessionRow): Session {
 		seedContext: row.seed_context,
 		featuredImageUrl: row.featured_image_url,
 		styleId: row.style_id ?? null,
+		readyAt: row.ready_at ?? null,
 		createdAt: row.created_at,
 		updatedAt: row.updated_at,
 	}
@@ -90,6 +92,7 @@ export async function createSession(db: D1Database, data: CreateSessionInput): P
 		seedContext: data.seedContext ?? null,
 		featuredImageUrl: null,
 		styleId: data.styleId ?? null,
+		readyAt: null,
 		createdAt: now,
 		updatedAt: now,
 	}
@@ -177,6 +180,10 @@ export async function updateSession(
 	if (data.styleId !== undefined) {
 		sets.push('style_id = ?')
 		bindings.push(data.styleId)
+	}
+	if (data.readyAt !== undefined) {
+		sets.push('ready_at = ?')
+		bindings.push(data.readyAt)
 	}
 
 	if (sets.length === 0) return getSessionById(db, id)

@@ -3,6 +3,7 @@ import type { AppEnv } from '../server'
 import {
   listPublications,
   getPublication,
+  checkSlugAvailability,
   listPosts,
   createPublication,
   updatePublication,
@@ -38,6 +39,11 @@ publications.post('/publications/:id/provision', async (c) => {
 publications.get('/publications', async (c) => {
   const { caller, deps } = context(c)
   return c.json({ data: await listPublications(caller, deps) })
+})
+// Registered before /publications/:id, which would otherwise capture it.
+publications.get('/publications/slug-available', async (c) => {
+  const { caller, deps } = context(c)
+  return c.json(await checkSlugAvailability(caller, c.req.query('slug'), deps))
 })
 publications.get('/publications/:id', async (c) => {
   const { caller, deps } = context(c)

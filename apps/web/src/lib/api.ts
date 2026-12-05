@@ -95,6 +95,8 @@ export interface CurrentUser {
   email: string
   name: string
   tier: string
+  /** The account's default voice (writing style ID), or null. */
+  defaultStyleId?: string | null
   /** Allow-listed for the new dashboard at /v2 (until switch day). */
   dashboardV2?: boolean
 }

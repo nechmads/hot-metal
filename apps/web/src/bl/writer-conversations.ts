@@ -170,7 +170,12 @@ export async function authorizeWriterExecution(
   const pub = record.publicationId
     ? await d.publications.getById(record.publicationId)
     : null
-  const styleId = record.styleId ?? pub?.styleId
+  // Story voice, then the blog's, then the account default.
+  const accountDefault =
+    record.styleId || pub?.styleId
+      ? null
+      : ((await d.users.getById(caller.userId))?.defaultStyleId ?? null)
+  const styleId = record.styleId ?? pub?.styleId ?? accountDefault
   let stylePrompt: string | undefined
   if (styleId) {
     const style = await d.styles.getById(styleId)
@@ -179,7 +184,8 @@ export async function authorizeWriterExecution(
     if (
       caller.credentialKind === 'mcp' &&
       !style.isPrebuilt &&
-      pub?.styleId !== style.id
+      pub?.styleId !== style.id &&
+      accountDefault !== style.id
     )
       throw new BusinessError(
         'Writing style is outside the authorized publication context',

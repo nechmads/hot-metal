@@ -149,6 +149,25 @@ export async function listIdeasByPublication(
 	return (result.results ?? []).map(mapRow)
 }
 
+/** Ideas across several blogs (the caller's), newest first. */
+export async function listIdeasByPublications(
+	db: D1Database,
+	publicationIds: string[],
+	filters?: ListIdeasFilters
+): Promise<Idea[]> {
+	if (publicationIds.length === 0) return []
+	// One JSON-bound list keeps the bind count fixed (D1 caps bound parameters).
+	let query = 'SELECT * FROM ideas WHERE publication_id IN (SELECT value FROM json_each(?))'
+	const bindings: string[] = [JSON.stringify(publicationIds)]
+	if (filters?.status) {
+		query += ' AND status = ?'
+		bindings.push(filters.status)
+	}
+	query += ' ORDER BY created_at DESC, id ASC'
+	const result = await db.prepare(query).bind(...bindings).all<IdeaRow>()
+	return (result.results ?? []).map(mapRow)
+}
+
 export async function updateIdeaStatus(db: D1Database, id: string, status: IdeaStatus): Promise<Idea | null> {
 	const now = Math.floor(Date.now() / 1000)
 	await db

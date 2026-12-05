@@ -9,7 +9,12 @@ import { BusinessForbiddenError, ResourceNotFoundError } from './errors'
 
 export interface AuthorizationDependencies {
   users: {
-    getById(userId: string): Promise<{ id: string; tier: string } | null>
+    getById(userId: string): Promise<{
+      id: string
+      tier: string
+      /** The account-wide default voice, when the caller loads it. */
+      defaultStyleId?: string | null
+    } | null>
   }
   publications: {
     getById(

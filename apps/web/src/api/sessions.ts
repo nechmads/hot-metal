@@ -4,7 +4,7 @@ import type { SessionStatus } from '@hotmetal/data-layer'
 import { getCmsClient } from '@hotmetal/shared'
 import { verifyPublicationOwnership } from '../middleware/ownership'
 import { computeChatToken } from '../lib/chat-token'
-import { createWritingSession } from '../bl/generation'
+import { createWritingSession, updateWritingSession } from '../bl/generation'
 import { createGenerationDependencies } from '../infrastructure/generation-dependencies'
 import { readTopicBody } from '../http/topics'
 
@@ -74,32 +74,17 @@ sessions.get('/sessions/:id', async (c) => {
   return c.json({ ...session, chatToken })
 })
 
-/** Update session metadata. */
+/** Update a story: title, status, its blog (move), or clear "ready for review". */
 sessions.patch('/sessions/:id', async (c) => {
-  const existing = await c.env.DAL.getSessionById(c.req.param('id'))
-  if (!existing) return c.json({ error: 'Session not found' }, 404)
-  if (existing.userId !== c.get('userId')) {
-    return c.json({ error: 'Session not found' }, 404)
-  }
-
-  const body = await c.req.json<{
-    title?: string
-    status?: string
-  }>()
-
-  if (body.status !== undefined && !isValidStatus(body.status)) {
-    return c.json(
-      { error: `Invalid status. Must be one of: ${VALID_STATUSES.join(', ')}` },
-      400,
-    )
-  }
-
-  const updated = await c.env.DAL.updateSession(c.req.param('id'), {
-    title: body.title,
-    status: body.status as SessionStatus | undefined,
-  })
-
-  return c.json(updated)
+  const body: unknown = await c.req.json()
+  return c.json(
+    await updateWritingSession(
+      { userId: c.get('userId'), credentialKind: 'clerk' },
+      c.req.param('id'),
+      body,
+      createGenerationDependencies(c.env),
+    ),
+  )
 })
 
 /** Get the CMS post linked to a session (for pre-filling edit modal). */

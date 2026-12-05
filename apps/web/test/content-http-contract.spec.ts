@@ -85,6 +85,7 @@ describe.each(surfaces)('$name content HTTP contracts', (surface) => {
           email: 'clerk@example.com',
           name: 'Clerk Ada',
           tier: 'creator',
+          defaultStyleId: null,
           dashboardV2: false,
         }
     expect(await response.json()).toEqual(

@@ -285,6 +285,7 @@ export async function deleteWritingStyle(db: D1Database, id: string): Promise<vo
 	await db.batch([
 		db.prepare('UPDATE publications SET style_id = NULL WHERE style_id = ?').bind(id),
 		db.prepare('UPDATE sessions SET style_id = NULL WHERE style_id = ?').bind(id),
+		db.prepare('UPDATE users SET default_style_id = NULL WHERE default_style_id = ?').bind(id),
 		db.prepare('DELETE FROM writing_styles WHERE id = ? AND is_prebuilt = 0').bind(id),
 	])
 }
