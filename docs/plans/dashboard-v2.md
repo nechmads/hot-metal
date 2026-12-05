@@ -257,6 +257,12 @@ classic editor. Deploy: web only.
 
 ### Phase 5 — Blogs and starting a blog
 
+Status (2026-12-05): built on branch `feat/dashboard-v2-blogs` (stacked on
+the Phase 4 branch); see
+[../dashboard-v2.md](../dashboard-v2.md#blogs-and-starting-a-blog-phase-5).
+Autopilot and blog settings still link to the classic settings page (Phase 6).
+No backend changes. Deploy: web only.
+
 - All blogs, and one blog with a live preview. The eight Look previews are
   ported from the prototype's CSS mock-ups and show the writer's own name and
   story titles. Changing the look uses `templateId`.

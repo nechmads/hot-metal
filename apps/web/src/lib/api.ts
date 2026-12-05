@@ -296,12 +296,21 @@ export async function createPublication(data: {
   cadencePostsPerWeek?: number
   scoutSchedule?: ScoutSchedule
   timezone?: string
+  templateId?: string
+  tagline?: string
 }): Promise<PublicationConfig> {
   return request<PublicationConfig>('/api/publications', {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify(data),
   })
+}
+
+/** Whether a blog address (slug) can be used: well formed, not reserved, not taken. */
+export async function checkSlugAvailable(
+  slug: string,
+): Promise<{ slug: string; available: boolean; reason?: 'invalid' | 'reserved' | 'taken' }> {
+  return request(`/api/publications/slug-available?slug=${encodeURIComponent(slug)}`)
 }
 
 /** Retry provisioning an EmDash instance that failed or got stuck. */
@@ -324,6 +333,7 @@ export async function updatePublication(
     scoutEnabled: boolean
     styleId: string | null
     templateId: string
+    tagline: string | null
     feedFullEnabled: boolean
     feedPartialEnabled: boolean
     commentsEnabled: boolean

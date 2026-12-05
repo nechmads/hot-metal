@@ -1,13 +1,12 @@
 import { useCallback, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
 import { updateSession } from '@/lib/api'
 import type { Session } from '@/lib/types'
 import { Icon } from '../../icons'
 import { errorText } from '../../lib/errors'
-import { destinations } from '../../paths'
 import { Popover } from '../../shell/Popover'
 import { BlogAvatar } from '../../shell/ScopeSwitcher'
 import { useV2 } from '../../shell/V2Context'
+import { useStartBlog } from '../blogs/useStartBlog'
 
 /**
  * The blog tag above the title, which moves the story to another blog or to
@@ -19,7 +18,7 @@ export function MovePicker({ session, onMoved }: { session: Session; onMoved: (s
   const [open, setOpen] = useState(false)
   const [moving, setMoving] = useState(false)
   const close = useCallback(() => setOpen(false), [])
-  const navigate = useNavigate()
+  const startBlog = useStartBlog()
   const current = pubs?.find((p) => p.id === session.publicationId) ?? null
 
   const choose = async (publicationId: string | null) => {
@@ -95,7 +94,14 @@ export function MovePicker({ session, onMoved }: { session: Session; onMoved: (s
             </button>
           ))}
           <div className="sep" role="separator" />
-          <button type="button" role="menuitem" onClick={() => navigate(destinations.newBlog())}>
+          <button type="button" role="menuitem" onClick={() => {
+              // The menu closes first: left open, it would sit over the flow and hold
+              // its keys. Focus goes back to its button, for the flow to return to.
+              setOpen(false)
+              anchor.current?.focus()
+              startBlog({ story: session.id, move: true })
+            }}
+          >
             <span className="av blank">
               <Icon name="plus" small />
             </span>

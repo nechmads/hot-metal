@@ -13,6 +13,19 @@ const PATHS = {
       <path d="M3 9h18M9 20V9" />
     </>
   ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.5-3.5-8.5s1-6 3.5-8.5z" />
+    </>
+  ),
+  sliders: (
+    <>
+      <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="10" cy="17" r="2" />
+    </>
+  ),
   wave: <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2" />,
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
   up: <path d="M12 19V5M6 11l6-6 6 6" />,

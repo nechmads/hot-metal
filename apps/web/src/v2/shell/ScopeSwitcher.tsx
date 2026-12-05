@@ -1,8 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
 import type { PublicationConfig } from '@/lib/types'
 import { Icon } from '../icons'
-import { destinations } from '../paths'
+import { useStartBlog } from '../pages/blogs/useStartBlog'
 import { Popover } from './Popover'
 import { useV2 } from './V2Context'
 
@@ -37,7 +36,7 @@ function Tick({ on }: { on: boolean }) {
 /** "All blogs" or one blog. Everything on the page follows this choice. */
 export function ScopeSwitcher() {
   const { pubs, scope, setScope, scopedPub } = useV2()
-  const navigate = useNavigate()
+  const startBlog = useStartBlog()
   const anchor = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
@@ -45,7 +44,7 @@ export function ScopeSwitcher() {
   if (pubs === null) return <span />
   if (pubs.length === 0) {
     return (
-      <button type="button" className="switcher dashed" onClick={() => navigate(destinations.newBlog())}>
+      <button type="button" className="switcher dashed" onClick={() => startBlog()}>
         <span className="av">
           <Icon name="plus" small />
         </span>
@@ -57,7 +56,7 @@ export function ScopeSwitcher() {
   const choose = (next: string) => {
     setOpen(false)
     anchor.current?.focus()
-    if (next === 'new') navigate(destinations.newBlog())
+    if (next === 'new') startBlog()
     else setScope(next)
   }
 

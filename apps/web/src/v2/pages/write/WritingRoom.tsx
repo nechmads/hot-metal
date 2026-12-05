@@ -40,8 +40,18 @@ function Stepper({ stage }: { stage: Stage }) {
 }
 
 function Room({ initial }: { initial: Session & { chatToken: string } }) {
-  const { toast } = useV2()
+  const { toast, storyMoved } = useV2()
   const [session, setSession] = useState<Session>(initial)
+  // The start-a-blog flow (open over this room) moved this story into the new
+  // blog. Only a move made while the room is open counts: one from before it
+  // opened is already in what it loaded, and may since have been undone.
+  const seenMove = useRef(storyMoved)
+  useEffect(() => {
+    if (storyMoved === seenMove.current) return
+    seenMove.current = storyMoved
+    if (storyMoved?.sessionId === session.id)
+      setSession((s) => (s.publicationId === storyMoved.publicationId ? s : { ...s, publicationId: storyMoved.publicationId }))
+  }, [storyMoved, session.id])
   const [agent, setAgent] = useState<WriterAgentState | null>(null)
   const draft = useDraft(session.id)
   const hasDraft = !!draft.drafts?.length

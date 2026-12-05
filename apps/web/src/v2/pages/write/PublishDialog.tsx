@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useId, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { Link } from 'react-router'
+import { useValue } from '@legendapp/state/react'
 import { AnalyticsEvent, AnalyticsManager } from '@hotmetal/analytics'
 import { fetchCmsPost, fetchPublication, generateSeo, publishDraft, QuotaExceededError } from '@/lib/api'
 import type { PublicationConfig, SeoSuggestion, Session, SocialShareResult } from '@/lib/types'
+import { userStore$ } from '@/stores/user-store'
 import { Icon } from '../../icons'
+import { PLACEHOLDER_TAGLINE } from '../../looks/BlogMock'
+import { LookFan } from '../../looks/LookFan'
 import { blogHost, blogReady, POST_SLUG, postUrl, slugify } from '../../lib/blog-url'
 import { confetti } from '../../lib/confetti'
 import { errorText } from '../../lib/errors'
@@ -12,6 +16,7 @@ import { Dialog } from '../../shell/Dialog'
 import { Popover } from '../../shell/Popover'
 import { BlogAvatar } from '../../shell/ScopeSwitcher'
 import { useV2 } from '../../shell/V2Context'
+import { useStartBlog } from '../blogs/useStartBlog'
 import { ExportTiles } from './ExportTiles'
 import { SocialShare, useSocialShare, type SocialShareState } from './SocialShare'
 
@@ -44,7 +49,6 @@ interface PublishDialogProps {
 const SEO_WAIT_MS = 12000
 /** The server's message when the post went out but recording it failed (PUBLISH_UNKNOWN). */
 const UNKNOWN_OUTCOME = /published but bookkeeping failed/i
-const POLL_MS = 5000
 
 type Field = keyof SeoSuggestion
 const NONE: SeoSuggestion = { hook: '', excerpt: '', tags: '' }
@@ -206,12 +210,10 @@ function PublishBody({
   busy,
   setBusy,
 }: BodyProps) {
-  const { pubs, scopedPub, layer } = useV2()
+  const { pubs: list, scopedPub, layer, upsertPub, watchSetup } = useV2()
   const mounted = useMounted()
-
-  // Fresher copies of blogs that were still being set up.
-  const [fresh, setFresh] = useState<Record<string, PublicationConfig>>({})
-  const list = pubs?.map((p) => fresh[p.id] ?? p) ?? null
+  const startBlog = useStartBlog()
+  const userName = useValue(userStore$.user)?.name?.trim()
   const [pubId, setPubId] = useState<string | null>(null)
   const preferred =
     list?.find((p) => p.id === session.publicationId) ?? list?.find((p) => p.id === scopedPub?.id) ?? list?.[0] ?? null
@@ -219,18 +221,11 @@ function PublishBody({
   const ready = !!pub && blogReady(pub)
   const setupFailed = pub?.cmsProvisioningStatus === 'failed'
 
-  // While the blog is being set up, check on it so Publish opens up by itself.
+  // While the blog is being set up, keep checking on it so Publish opens up by itself.
+  const settingUp = pub && !ready && !setupFailed ? pub.id : null
   useEffect(() => {
-    if (!pub || ready || setupFailed) return
-    const id = pub.id
-    const timer = window.setInterval(() => {
-      fetchPublication(id).then(
-        (p) => mounted.current && setFresh((f) => ({ ...f, [id]: p })),
-        () => {},
-      )
-    }, POLL_MS)
-    return () => window.clearInterval(timer)
-  }, [pub, ready, setupFailed, mounted])
+    if (settingUp) watchSetup(settingUp)
+  }, [settingUp, watchSetup])
 
   const [slug, setSlug] = useState(() => slugify(title) || `story-${Date.now().toString(36)}`)
   const slugOk = POST_SLUG.test(slug)
@@ -351,10 +346,7 @@ function PublishBody({
         setError({ text })
         AnalyticsManager.track(AnalyticsEvent.PublishFailed, { platform: 'blog', error: text })
         // The blog may have stopped being ready: check on it.
-        fetchPublication(pub.id).then(
-          (p) => mounted.current && setFresh((f) => ({ ...f, [p.id]: p })),
-          () => {},
-        )
+        fetchPublication(pub.id).then(upsertPub, () => {})
       }
     } finally {
       if (mounted.current) setBusy(false)
@@ -420,10 +412,19 @@ function PublishBody({
           <span className="sc">
             <b>Publish it on your own blog</b>
             <small>Pick a look and a name. It takes a minute, then this story can go out.</small>
-            <Link className="vbtn solid sm" to={destinations.newBlog()}>
+            <button
+              type="button"
+              className="vbtn solid sm"
+              onClick={() => {
+                close()
+                startBlog({ story: session.id, move: true })
+              }}
+            >
               Start a blog <Icon name="arrow" small className="arr" />
-            </Link>
+            </button>
           </span>
+          {/* This story, already wearing three of the looks. */}
+          <LookFan content={{ name: userName || 'Your blog', tagline: PLACEHOLDER_TAGLINE, titles: [title] }} />
         </div>
       ) : (
         <>

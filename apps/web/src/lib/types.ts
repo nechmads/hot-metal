@@ -118,6 +118,8 @@ export interface PublicationConfig {
   scoutEnabled: boolean
   styleId: string | null
   templateId: string
+  /** One line about the blog, shown under its name. */
+  tagline?: string | null
   feedFullEnabled: boolean
   feedPartialEnabled: boolean
   commentsEnabled: boolean

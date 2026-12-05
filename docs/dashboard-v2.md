@@ -60,15 +60,18 @@ Locally, add the same key to `apps/web/.dev.vars`.
 ## Status
 
 Phase 1 (shell) is built: the rail with the sliding pill, the scope switcher,
-and Home with real data. Blog cards show a simple sketch until the look
-previews arrive (Phase 5). Blog, Voice and Settings are placeholders that link
-to the classic pages.
+and Home with real data. Voice and Settings are placeholders that link to the
+classic pages.
 
 Phase 3 (Stories and the writing room) is built; see
 [Stories and the writing room](#stories-and-the-writing-room-phase-3).
 
 Phase 4 (Publish) is built; see [Publishing](#publishing-phase-4). Changing a
 post that is already live still opens the classic editor.
+
+Phase 5 (Blogs and starting a blog) is built; see
+[Blogs and starting a blog](#blogs-and-starting-a-blog-phase-5). Autopilot and
+a blog's other settings still open the classic settings page.
 
 Phase 2 (backend) adds what the new screens need. Each change is additive, so
 classic keeps working unchanged. Endpoint details are in
@@ -195,10 +198,12 @@ is editing, the room saves first and stays put if the save fails.
 - The blog: the story's blog, else the scoped blog, else the first one. With
   more than one blog it is a menu. Picking another blog moves the story there
   on publish, and the dialog says so. With no blogs it shows a "Start a blog"
-  card (the classic page until Phase 5).
+  card, which closes the dialog and opens the start-a-blog flow with this
+  story (see Phase 5).
 - An EmDash blog that is still being set up shows "still being set up" and
-  Publish stays off. The dialog asks for that blog every 5 seconds
-  (`fetchPublication`) and turns Publish on once it is ready. A failed setup
+  Publish stays off. The dialog asks the shared setup watcher
+  (`watchSetup`, see Phase 5) to keep checking it, and Publish turns on once
+  it is ready. A failed setup
   links to the blog. The server refuses unready EmDash blogs with a 409 anyway.
 - "Post details" (closed by default, opens itself if the address is invalid)
   holds the address, hook, summary and tags. The hook, summary and tags are
@@ -249,10 +254,110 @@ Decisions and why:
 - **Updating a live post stays in classic.** Changing what readers already
   see deserves its own flow (what changed, which version goes out); the dialog
   only shares and copies a live post for now.
-- **The not-ready state polls one blog.** Reloading the whole blog list blanks
-  it while it loads, which would empty the picker every 5 seconds.
+- **The not-ready state checks one blog.** Reloading the whole blog list
+  blanks it while it loads, which would empty the picker. Since Phase 5 the
+  check is the shared setup watcher, which updates that one blog in place.
 - **The hidden chat pane widened the page on phones.** Its screen-reader label
   was absolutely positioned against the page, not the pane, which made the
   page 28px wider than the screen and pushed the dialog off the edge. `.chat`
   is now its own positioning context.
+
+## Blogs and starting a blog (Phase 5)
+
+**Look previews.** `looks/BlogMock.tsx` draws each of the eight templates
+(`PUBLICATION_TEMPLATES`) as a small CSS sketch, ported from the Calm
+prototype. One structure per look, sized in container units, so the same
+markup is a thumbnail and the big preview. It takes `MockContent` (name, line,
+newest three titles) and pads missing titles with placeholders. A blog shows
+its real post titles (`fetchPublishedPosts`) once its site can be asked, else
+the stories published from Hot Metal. Before a blog exists, previews use the
+writer's own name and story titles. `looks/Stage.tsx` crossfades the big
+preview when the look changes; `looks/LookFan.tsx` fans three looks out (the
+Home checklist and the Publish dialog's "Start a blog" card).
+
+**Routes** (`V2App.tsx`):
+
+- `/v2/blogs`: before the first blog, an invitation that cycles through the
+  looks (picking one stops it, and "Start your blog" starts on that look).
+  With the scope on "All blogs", every blog as a card. With the scope on one
+  blog, it goes to that blog's page.
+- `/v2/blogs/:id`: the blog's page. Opening it makes that blog the scope;
+  switching scope there goes to the new scope's page. It shows the address
+  (copy, Visit once the site is ready), the live preview, the eight looks and
+  links to Voice, Autopilot and Settings (classic settings until Phase 6).
+  Clicking a look previews it and shows a "Trying X · Cancel · Use this look"
+  bar, announced to screen readers; "Use this look" saves `templateId` (the
+  looks are locked while it saves), and Cancel or Escape goes back. While an EmDash site is being set
+  up the page says so; a failed setup offers Try again
+  (`reprovisionPublication`).
+- `/v2/blogs/new`: the start-a-blog flow.
+
+**The start-a-blog flow** (`pages/blogs/StartBlogFlow.tsx`) is a full-screen
+modal with a live preview beside it:
+
+1. Name and an optional line. The address is made from the name (or edited
+   with Change), and checked with `GET /api/publications/slug-available` once
+   typing pauses. Next stays off until it is available (or the check itself
+   failed; the server checks again on create).
+2. Look.
+3. Topics (suggestions plus the writer's own) and "Find me ideas every
+   morning" (on by default).
+4. Setting up. `POST /api/publications` with the name, address, line,
+   `templateId`, the writer's name as author, their timezone,
+   `autoPublishMode: 'ideas-only'` and a daily 8:00 schedule. Then, best
+   effort, the topics, `scoutEnabled: false` if the switch was off, and the
+   story move. The steps are real: the address is reserved when the create
+   returns, then the EmDash site is polled until it is ready.
+5. Live: confetti, then back to the story, "Write a story", or the blog.
+
+It opens over the page the writer came from: `useStartBlog()` /
+`StartBlogLink` navigate with `state.bg` (the current location), and
+`V2App` renders the main routes at `bg` plus the flow on top, so the page
+behind stays mounted. Closing goes back (`navigate(-1)`); opened from a
+typed URL, it goes to `/v2/blogs`. `?story=<id>&move=1` (from the Publish
+dialog and the story's blog menu) moves that story into the new blog and
+ends with "Back to <story>". After the move the flow calls
+`V2Context.noteStoryMoved(sessionId, publicationId)`; a writing room open on
+that story behind the flow updates its blog from it, so going back (by any
+route: the button, X, Escape, the browser's Back) shows the new blog without a
+reload. Leaving for the page behind is always `navigate(-1)`, so that page is
+never pushed twice.
+A writer's first blog becomes the scope as the flow closes (not before: the
+page behind would follow the scope to another URL and close the flow).
+
+Closing the flow while the site is still being set up says "Still setting
+up. We'll tell you when it's live." Setting up carries on, and a toast says
+when the blog is live (or that setup didn't finish). That also happens if the
+writer leaves with the browser's Back button, even while the blog is still
+being created.
+
+**Setup watcher.** `V2Context.watchSetup(id, announce?)` checks a blog that
+is being set up every 4 seconds (`fetchPublication`) and updates it in `pubs`
+(`upsertPub`) until it is ready or failed. Each blog has one watcher, however
+many screens ask. Blogs that are still being set up when the list loads are
+watched straight away, so every screen updates by itself.
+
+**Home.** Blog cards draw the blog's look. "A few things to try"
+(`pages/SetupChecklist.tsx`) shows for a writer who has no blog or no
+published story yet, until every step is done or they hide it (per user, in
+`localStorage`). Every step is worked out from real data, so there is no
+server-side checklist state:
+
+| Step | Done when |
+| --- | --- |
+| Write your first story | they have any story |
+| Teach it your voice | `defaultStyleId` is set, or they have a style that isn't prebuilt |
+| Start your blog (optional) | they have a blog |
+| Get ideas every morning (optional) | any blog has Autopilot on |
+
+The kicker says "Welcome to Hot Metal" until the first story.
+
+**Modals.** `shell/useFocusTrap.ts` (Tab wraps, focus that escapes comes
+back, Escape) is shared by `Dialog` and the flow. `shell/scrollLock.ts`
+counts page-scroll locks, so a dialog closing as the flow opens can't leave
+the page locked or unlocked, and it gives focus back to the opener only if
+nothing else has taken it since.
+
+Not built: the prototype's "See a real blog" screenshots (no screenshots in
+the app yet).
 

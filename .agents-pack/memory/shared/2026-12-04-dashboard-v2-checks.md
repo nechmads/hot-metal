@@ -49,10 +49,29 @@ superseded_by: null
   zero-width pane escapes it unless the pane is `position: relative`; on
   phones it made the page wider than the screen and pushed fixed overlays off
   the edge. Check `document.documentElement.scrollWidth` at 375px.
-- `reloadPubs()` sets `pubs` to null while it loads; poll one blog with
-  `fetchPublication` instead of reloading the list under an open menu.
+- `reloadPubs()` sets `pubs` to null while it loads; update one blog with
+  `upsertPub` (and `watchSetup` for one being set up) instead of reloading the
+  list under an open menu.
+- The start-a-blog flow renders over a still-mounted page (`state.bg`). Any
+  state change that makes that page navigate (BlogsPage's `<Navigate>` when
+  the scope becomes one blog) moves the real URL and closes the flow, so the
+  flow sets the scope only as it unmounts.
+- Modals can overlap (the Publish dialog animates out as the flow opens).
+  Use `lockScroll()` / `restoreFocus()` from `shell/scrollLock.ts`; saving and
+  restoring `overflow` per modal left the page locked, and the dialog's focus
+  restore pulled focus out of the flow.
 - In the harness, a scripted `.click()` doesn't focus the button, so focus
   return can't be checked that way; use a real click.
+- The app and the harness run under StrictMode, so mount effects run twice in
+  development. Read a modal's opener on the first render
+  (`useState(() => document.activeElement)`), not in an effect: the second
+  run sees the modal's own field. A ref an unmount cleanup sets (the flow's
+  `gone`) must be reset when the effect mounts again.
+- After editing a component, hot reload can keep old callbacks; reload the
+  page before trusting a focus or keyboard check.
+- A page behind the flow stays mounted, so data the flow changes must reach
+  it through context (`noteStoryMoved`), not a remount key. Ignore an event
+  already in context when the page mounts: what it loaded is newer.
 
 ## Evidence
 
@@ -61,3 +80,7 @@ superseded_by: null
   the room until `v2.css` targeted the `data-streamdown` selectors.
 - Phase 4 on `feat/dashboard-v2-publish`: the chat box's `.sr` label made the
   page 403px wide at 375px until `.chat` got `position: relative`.
+- Phase 5 on `feat/dashboard-v2-blogs`: Publish dialog → "Start a blog" left
+  focus on the flow box instead of the name field until `restoreFocus` skipped
+  restoring when another modal had focus. Harness flags added: `?novoice`,
+  `?setupfail`, `?fail=slug|blog|blogquota|look|topic`.

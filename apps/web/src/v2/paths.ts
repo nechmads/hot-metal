@@ -10,6 +10,16 @@ export function v2Path(path = '/'): string {
   return `${V2_BASE}${suffix}` || '/'
 }
 
+/** What the start-a-blog flow starts from. */
+export interface NewBlogOptions {
+  /** The story the writer came from: the flow ends with a way back to it. */
+  story?: string
+  /** Move that story into the new blog. */
+  move?: boolean
+  /** The look to start on. */
+  look?: string
+}
+
 /**
  * Where each thing opens. A destination that still points at a classic page
  * moves to its v2 page in a later phase; nothing else changes.
@@ -19,10 +29,19 @@ export const destinations = {
   stories: (show?: string) => v2Path(show ? `/stories?show=${show}` : '/stories'),
   // Changing a post that is already live stays in the classic editor for now.
   updateLivePost: (sessionId: string) => `/writing/${sessionId}`,
-  // Phase 5 (blogs) moves this to v2Path(`/blogs/${id}`).
-  blog: (publicationId: string) => `/publications/${publicationId}`,
-  // Phase 5 (start-a-blog flow).
-  newBlog: () => '/publications',
+  blogs: () => v2Path('/blogs'),
+  blog: (publicationId: string) => v2Path(`/blogs/${publicationId}`),
+  newBlog: (options: NewBlogOptions = {}) => {
+    const q = new URLSearchParams()
+    if (options.story) q.set('story', options.story)
+    if (options.move) q.set('move', '1')
+    if (options.look) q.set('look', options.look)
+    const query = q.toString()
+    return v2Path(`/blogs/new${query ? `?${query}` : ''}`)
+  },
+  voice: () => v2Path('/voice'),
+  // Phase 6 moves Autopilot and the blog's other settings into v2.
+  blogSettings: (publicationId: string) => `/publications/${publicationId}/settings`,
   // Phase 6 (settings): LinkedIn and X connections.
   connections: () => '/settings',
 } as const

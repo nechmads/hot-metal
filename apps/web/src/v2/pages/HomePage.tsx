@@ -1,16 +1,20 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
-import type { Idea, PublicationConfig, Session } from '@/lib/types'
+import type { Idea, Session } from '@/lib/types'
 import { Icon, StageDot } from '../icons'
 import { useStoriesData, type StoriesData } from '../data/useStoriesData'
 import { useStoryActions } from '../data/useStoryActions'
 import { stagger } from '../lib/stagger'
 import { sessionStage } from '../lib/stories'
 import { editedAgo, relativeTime, upcomingAt } from '../lib/time'
-import { destinations, v2Path } from '../paths'
+import { destinations } from '../paths'
 import { BlogTag } from '../shell/BlogTag'
 import { BlogAvatar, ScopeSwitcher } from '../shell/ScopeSwitcher'
 import { useV2 } from '../shell/V2Context'
+import { BlogMock } from '../looks/BlogMock'
+import { blogContent, blogStatus } from './blogs/blogData'
+import { StartBlogLink } from './blogs/useStartBlog'
+import { SetupChecklist } from './SetupChecklist'
 import { Composer } from './Composer'
 
 function greeting(now = new Date()) {
@@ -90,7 +94,7 @@ function IdeasEmpty() {
     }
     return (
       <div className="empty-line">
-        No ideas waiting. <Link to={`/publications/${scopedPub.id}/settings`}>Turn on Autopilot</Link> to get some
+        No ideas waiting. <Link to={destinations.blogSettings(scopedPub.id)}>Turn on Autopilot</Link> to get some
         every morning.
       </div>
     )
@@ -98,7 +102,7 @@ function IdeasEmpty() {
   if (pubs?.some((p) => p.scoutEnabled)) return <div className="empty-line">That’s everything for now.</div>
   return (
     <div className="empty-line">
-      No ideas waiting. Turn on Autopilot in a <Link to={v2Path('/blogs')}>blog</Link> to get some every morning.
+      No ideas waiting. Turn on Autopilot in a <Link to={destinations.blogs()}>blog</Link> to get some every morning.
     </div>
   )
 }
@@ -162,30 +166,16 @@ function Ideas({
   )
 }
 
-function blogStatus(pub: PublicationConfig, data: StoriesData) {
-  const stages = data.sessions.filter((s) => s.publicationId === pub.id && s.status !== 'archived').map(sessionStage)
-  const ready = stages.filter((s) => s === 'ready').length
-  const drafting = stages.filter((s) => s === 'drafting').length
-  const ideas = data.ideas.filter((i) => i.publicationId === pub.id).length
-  const parts = [
-    ready ? `${ready} ready` : '',
-    drafting ? `${drafting} drafting` : '',
-    ideas ? `${ideas} idea${ideas === 1 ? '' : 's'}` : '',
-  ]
-  const text = parts.filter(Boolean).join(' · ')
-  return text || (pub.scoutEnabled ? 'Autopilot on' : 'All caught up')
-}
-
 function Blogs({ data, start }: { data: StoriesData; start: number }) {
-  const { pubs, setScope, colorOf } = useV2()
+  const { pubs, setScope } = useV2()
   if (!pubs?.length) return null
   return (
     <>
       <div className="sec st" style={stagger(start)}>
         <h2>Your blogs</h2>
-        <Link to={destinations.newBlog()}>
+        <StartBlogLink>
           <Icon name="plus" small /> New blog
-        </Link>
+        </StartBlogLink>
       </div>
       <div className="blogs st" style={stagger(start + 1)}>
         {pubs.map((pub) => (
@@ -199,21 +189,13 @@ function Blogs({ data, start }: { data: StoriesData; start: number }) {
             }}
           >
             <span className="bthumb">
-              <span className="plate" aria-hidden="true">
-                <i className="pl-bar" style={{ background: colorOf(pub.id) }} />
-                <span className="pl-name">{pub.name}</span>
-                <span className="pl-lines">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              </span>
+              <BlogMock look={pub.templateId} content={blogContent(pub, data.sessions)} />
             </span>
             <span className="bmeta">
               <BlogAvatar pub={pub} small />
               <span className="bt">
                 <b>{pub.name}</b>
-                <small>{blogStatus(pub, data)}</small>
+                <small>{blogStatus(pub, data).text}</small>
               </span>
             </span>
           </button>
@@ -238,6 +220,11 @@ export function HomePage() {
   const drafting = open.filter((s) => sessionStage(s) === 'drafting').sort((a, b) => b.updatedAt - a.updatedAt)
   const waiting = [...ready, ...drafting].slice(0, 2)
   const ideas = (data?.ideas ?? []).filter(inScope)
+  const writeFirst = () => {
+    const box = document.getElementById('v2-composer')
+    box?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    box?.focus({ preventScroll: true })
+  }
   // A leaving idea animates out before the list drops it.
   const dismiss = (idea: Idea) =>
     dismissIdea(
@@ -256,7 +243,7 @@ export function HomePage() {
       <div className="page enter">
         <div className="narrow">
           <div className="hello st" style={stagger(0)}>
-            <div className="kicker">{greeting()}</div>
+            <div className="kicker">{data && !data.sessions.length ? 'Welcome to Hot Metal' : greeting()}</div>
             <h1>What do you want to write about?</h1>
           </div>
           <Composer
@@ -285,6 +272,7 @@ export function HomePage() {
           {data && (
             <>
               <Waiting sessions={waiting} showTags={showTags} start={3} />
+              <SetupChecklist data={data} start={5} onWrite={writeFirst} />
               {hasPubs && (
                 <>
                   <div className="sec st" style={stagger(6)} ref={ideasRef}>

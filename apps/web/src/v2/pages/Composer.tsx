@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation } from 'react-router'
 import { Icon } from '../icons'
 import { stagger } from '../lib/stagger'
-import { destinations } from '../paths'
+import { useStartBlog } from './blogs/useStartBlog'
 import { Popover } from '../shell/Popover'
 import { BlogAvatar } from '../shell/ScopeSwitcher'
 import { useV2 } from '../shell/V2Context'
@@ -138,7 +138,7 @@ interface ComposerProps {
  */
 export function Composer({ onStart, starting, disabled, onIdeas }: ComposerProps) {
   const { pubs, scope } = useV2()
-  const navigate = useNavigate()
+  const startBlog = useStartBlog()
   const location = useLocation()
   const [value, setValue] = useState('')
   const [dest, setDest] = useState('none')
@@ -230,7 +230,7 @@ export function Composer({ onStart, starting, disabled, onIdeas }: ComposerProps
         <button
           type="button"
           className="chip"
-          onClick={() => (noBlogs ? navigate(destinations.newBlog()) : onIdeas())}
+          onClick={() => (noBlogs ? startBlog() : onIdeas())}
         >
           <Icon name="spark" small />
           Give me ideas
