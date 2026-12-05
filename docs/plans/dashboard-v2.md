@@ -226,6 +226,12 @@ G7 needed no API.
 
 ### Phase 3 — Stories and the writing room
 
+Status (2026-12-05): built on branch `feat/dashboard-v2-stories` (stacked on
+the Phase 2 branch); see
+[../dashboard-v2.md](../dashboard-v2.md#stories-and-the-writing-room-phase-3).
+Publish links to the classic editor until Phase 4. Deploy: data-layer (the
+`ready_at` clear no longer touches `updated_at`), then web.
+
 - The Stories list with its sliding filter (ideas, drafting, ready, published).
 - The composer creates a session (with the chosen blog, or none) and sends the
   first message.

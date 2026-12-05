@@ -53,6 +53,12 @@ describe('dashboard v2 persistence (migration 0025)', () => {
     expect((await updateSession(f.db, 'story', { readyAt: null }))?.readyAt).toBeNull()
   })
 
+  it('does not count clearing ready as an edit', async () => {
+    f.sql.exec(`UPDATE sessions SET ready_at = 50, updated_at = 100 WHERE id = 'story'`)
+    expect(await updateSession(f.db, 'story', { readyAt: null })).toMatchObject({ readyAt: null, updatedAt: 100 })
+    expect((await updateSession(f.db, 'story', { readyAt: 60 }))?.updatedAt).toBeGreaterThan(100)
+  })
+
   it('moves a story to another blog or to none', async () => {
     expect((await updateSession(f.db, 'story', { publicationId: 'b' }))?.publicationId).toBe('b')
     expect((await updateSession(f.db, 'story', { publicationId: null }))?.publicationId).toBeNull()

@@ -688,7 +688,8 @@ non-null `readyAt`; 404 for an unknown session or a blog you don't own; 409
 `A published story cannot move to another blog`, or while an Agents API
 generation job is still writing it (`queued`/`running`). A move takes effect on
 the writer's next turn (its voice falls back to the new blog's). Clearing an
-already-clear `readyAt` writes nothing.
+already-clear `readyAt` writes nothing. Clearing it on its own does not change
+`updatedAt` (reading a draft is not editing it).
 
 The first publish from the writer chat (the agent's publish tool) now also
 marks the session `completed` with its `cmsPostId`, like

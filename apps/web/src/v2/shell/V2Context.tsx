@@ -15,7 +15,8 @@ interface V2State {
   setScope: (scope: Scope) => void
   /** The blog the scope points at, or null for "All blogs". */
   scopedPub: PublicationConfig | null
-  toast: (message: string) => void
+  /** A short message at the bottom of the screen; 'error' for things that failed. */
+  toast: (message: string, tone?: 'ok' | 'error') => void
   /** A blog's colour: distinct among this user's blogs, stable over time. */
   colorOf: (publicationId: string) => string
   /**
@@ -68,15 +69,22 @@ export function V2Provider({ userId, children }: { userId: string; children: Rea
     [userId],
   )
 
-  const [toastState, setToastState] = useState<{ id: number; message: string; leaving: boolean } | null>(null)
+  const [toastState, setToastState] = useState<{
+    id: number
+    message: string
+    tone: 'ok' | 'error'
+    leaving: boolean
+  } | null>(null)
   const timers = useRef<number[]>([])
-  const toast = useCallback((message: string) => {
+  const toast = useCallback((message: string, tone: 'ok' | 'error' = 'ok') => {
     timers.current.forEach(clearTimeout)
     const id = Date.now()
-    setToastState({ id, message, leaving: false })
+    setToastState({ id, message, tone, leaving: false })
+    // Errors stay up longer: they usually say what to do next.
+    const shown = tone === 'error' ? 5000 : 2600
     timers.current = [
-      window.setTimeout(() => setToastState((t) => (t?.id === id ? { ...t, leaving: true } : t)), 2600),
-      window.setTimeout(() => setToastState((t) => (t?.id === id ? null : t)), 2900),
+      window.setTimeout(() => setToastState((t) => (t?.id === id ? { ...t, leaving: true } : t)), shown),
+      window.setTimeout(() => setToastState((t) => (t?.id === id ? null : t)), shown + 300),
     ]
   }, [])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
@@ -105,12 +113,15 @@ export function V2Provider({ userId, children }: { userId: string; children: Rea
       {children}
       {/* A live region that is always mounted, so screen readers announce each toast. */}
       <div className="sr" role="status" aria-live="polite">
-        {toastState?.message ?? ''}
+        {toastState?.tone === 'ok' ? toastState.message : ''}
+      </div>
+      <div className="sr" role="alert">
+        {toastState?.tone === 'error' ? toastState.message : ''}
       </div>
       {toastState && (
         <div key={toastState.id} className={`toast${toastState.leaving ? ' out' : ''}`} aria-hidden="true">
-          <span className="ok">
-            <Icon name="check" small />
+          <span className={toastState.tone}>
+            <Icon name={toastState.tone === 'error' ? 'x' : 'check'} small />
           </span>
           {toastState.message}
         </div>

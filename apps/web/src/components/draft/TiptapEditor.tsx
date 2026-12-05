@@ -31,7 +31,8 @@ export const TiptapEditor = React.forwardRef<TiptapEditorHandle, TiptapEditorPro
   function TiptapEditor({ content, onUpdate, onUploadingChange, className, sessionId }, ref) {
     const onUpdateRef = useRef(onUpdate)
     onUpdateRef.current = onUpdate
-    const isFirstUpdate = useRef(true)
+    // The draft as the editor first serialized it; null once the writer has changed it.
+    const loadedMarkdown = useRef<string | null>(null)
     const editorRef = useRef<Editor | null>(null)
     const [uploading, setUploading] = useState(false)
 
@@ -134,16 +135,19 @@ export const TiptapEditor = React.forwardRef<TiptapEditorHandle, TiptapEditorPro
           return true
         },
       },
+      onCreate: ({ editor: ed }) => {
+        loadedMarkdown.current = markdownOf(ed)
+      },
       onUpdate: ({ editor: ed }) => {
-        if (isFirstUpdate.current) {
-          isFirstUpdate.current = false
-          return
-        }
-
-        const storage = ed.storage as unknown as Record<string, { getMarkdown?: () => string }>
-        const md = storage.markdown?.getMarkdown?.() ?? ''
+        const md = markdownOf(ed)
 
         if (!md && ed.getText().length > 0) return
+        // Skip an update that changes nothing (e.g. the editor normalizing the
+        // draft as it loads), but never the writer's first real edit.
+        if (loadedMarkdown.current !== null) {
+          if (md === loadedMarkdown.current) return
+          loadedMarkdown.current = null
+        }
 
         onUpdateRef.current(md)
       },
@@ -218,6 +222,11 @@ export const TiptapEditor = React.forwardRef<TiptapEditorHandle, TiptapEditorPro
     )
   },
 )
+
+function markdownOf(editor: Editor): string {
+  const storage = editor.storage as unknown as Record<string, { getMarkdown?: () => string }>
+  return storage.markdown?.getMarkdown?.() ?? ''
+}
 
 function BubbleButton({
   active,

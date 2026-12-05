@@ -60,12 +60,13 @@ Locally, add the same key to `apps/web/.dev.vars`.
 ## Status
 
 Phase 1 (shell) is built: the rail with the sliding pill, the scope switcher,
-and Home with real data (stories in progress, new ideas per blog, your blogs).
-The composer is visible but does not start stories yet (Phase 3), Home does
-not show "Ready for review" yet (the data arrives in Phase 2; the UI uses it in
-Phase 3), and blog cards show a simple sketch until the look previews arrive
-(Phase 5). Stories,
-Blog, Voice and Settings are placeholders that link to the classic pages.
+and Home with real data. Blog cards show a simple sketch until the look
+previews arrive (Phase 5). Blog, Voice and Settings are placeholders that link
+to the classic pages.
+
+Phase 3 (Stories and the writing room) is built; see
+[Stories and the writing room](#stories-and-the-writing-room-phase-3). Publish
+still opens the classic editor until Phase 4.
 
 Phase 2 (backend) adds what the new screens need. Each change is additive, so
 classic keeps working unchanged. Endpoint details are in
@@ -76,7 +77,7 @@ classic keeps working unchanged. Endpoint details are in
 | Gap | What exists now |
 | --- | --- |
 | G1 Move a story | `PATCH /api/sessions/:id { publicationId }` moves a story to another blog you own, or to none (`null`). Published stories can't move (409): their post lives in the old blog's CMS. |
-| G2 Ready for review | `sessions.ready_at` (migration `0025`). Set when a draft is written *for* the writer: after any successful auto-write (`autoWriteSession`, so Autopilot and the Agents API generate endpoint). Cleared on publish, when the writer chats in the story, and by `PATCH { readyAt: null }` (v2 sends this when the story is opened). |
+| G2 Ready for review | `sessions.ready_at` (migration `0025`). Set when a draft is written *for* the writer: after any successful auto-write (`autoWriteSession`, so Autopilot and the Agents API generate endpoint). Cleared on publish, when the writer chats in the story, and by `PATCH { readyAt: null }` (v2 sends this when the story is opened). Clearing it alone leaves `updated_at` as it was, so opening a story doesn't count as editing it. |
 | G3 Ideas across blogs | `GET /api/ideas?status=`, one query over every blog the caller can read. |
 | G4 Template and tagline | Create stores `templateId` and `tagline`; PATCH accepts `tagline` (≤ 160 characters, empty clears). |
 | G5 Blog address | `GET /api/publications/slug-available?slug=` → `available`, or `reason`: `invalid`, `reserved`, `taken`. Create and rename refuse an unavailable slug with 409, and a unique index on `publications.slug` backs it up. |
@@ -110,3 +111,73 @@ Decisions and why:
 - **The default voice is a dashboard setting.** The Agents API `/me` and MCP
   profile don't show it. MCP writer turns may use it, since it is the writer's
   own voice rather than another blog's.
+
+## Stories and the writing room (Phase 3)
+
+**Stories** (`/v2/stories`, `pages/StoriesPage.tsx`) lists sessions and new
+Autopilot ideas together for the current scope. `lib/stories.ts` decides each
+story's stage:
+
+- *published*: `status = completed` or it has a `cmsPostId`;
+- *ready*: `readyAt` is set (an Autopilot draft waiting for review);
+- *drafting*: any other session that isn't archived;
+- *idea*: an idea with status `new`.
+
+"All" groups the list in the order the writer acts on it: Ready, Drafting,
+Ideas, Published. The sliding filter (`shell/Segmented.tsx`) keeps its choice
+in the URL (`?show=ready`), so Home can link straight to a filter. Ideas offer
+"Write this" (promote, then open the room) and "Not for me" (dismiss).
+
+**Starting a story.** The Home composer creates a session on the chosen blog,
+or on none, titled with the topic's first line (`topicTitle`). It then opens
+the room with the topic in router state; the room sends it as the first
+message once and clears the state, so a reload doesn't send it again. A story
+started from an idea opens with a short message asking the partner to use the
+idea's research. `data/useStoryActions.ts` holds these actions for Home and
+Stories.
+
+**The writing room** (`/v2/stories/:id`, `pages/write/`):
+
+- `WritingRoom.tsx` loads the session and clears `readyAt`. The top bar has
+  the stage stepper, the conversation toggle and Publish. Publish links to the
+  classic editor (`destinations.publishStory`) until Phase 4, and is disabled
+  until there is a draft.
+- `DraftDoc.tsx` shows the latest draft, a version menu, word count, sources
+  and Edit. The tag above the title is the move picker (`MovePicker.tsx`,
+  G1): pick another blog, no blog, or start a new one. A published story shows
+  a plain tag instead, since it can't move.
+- `ChatPane.tsx` reuses `useWriterChat` (the existing WebSocket protocol,
+  unchanged). It stays mounted while hidden, so closing the panel doesn't drop
+  the connection or a running reply. On desktop it is a side panel that starts
+  open. Below 900px it is a bottom sheet that starts closed, and opens by itself
+  only when the story has no draft yet.
+- `useDraft.ts` loads versions and saves hand edits after a 1.5s pause.
+
+Decisions and why:
+
+- **Edits belong to the version they were made in.** When the partner saves a
+  new version mid-edit, the room ends editing, shows the new version, saves the
+  writer's edits to the version they typed in, and says so in a toast. Saving
+  them into the new version would silently overwrite the partner's work.
+  Pending edits are kept per version, so edits to an older version that
+  haven't saved yet survive the writer editing the new one. A failed save keeps
+  the editor open and retries every 5 seconds, up to three times; then Done
+  retries. An emptied draft isn't sent (the server refuses it).
+- **The idea opener waits for the draft list.** Autopilot and the Agents API
+  leave the idea's research on the story but write the draft without a
+  conversation. Sending the opener whenever the chat is empty would start a new
+  turn on a draft the writer only came to review, so the room sends it only
+  when the story has no draft yet.
+- **The agent now mirrors its drafts into D1.** Lists read `sessions` in D1,
+  but the writer agent only kept the draft number and title in its own
+  storage, so every list showed "Untitled" and no draft count. `saveDraft` and
+  renaming the latest draft now update `current_draft_version` and `title`,
+  in order and off the chat turn's path.
+- **TiptapEditor dropped the first edit.** It skipped the first `onUpdate` to
+  ignore the load, but the load doesn't fire one, so the writer's first change
+  was lost. It now skips an update only while the text still matches what it
+  loaded. Classic uses the same editor and gets the fix too.
+- **Markdown is styled in v2's own CSS.** Streamdown marks bold and links with
+  `data-streamdown` attributes and expects Tailwind classes, which the `.v2`
+  styles don't use. `.vprose` styles them directly, and v2 uses `.vprose`
+  rather than `.prose`, which the classic stylesheet styles globally.

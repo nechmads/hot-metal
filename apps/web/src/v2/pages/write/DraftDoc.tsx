@@ -1,0 +1,269 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { MemoizedMarkdown } from '@/components/memoized-markdown'
+import { TiptapEditor } from '@/components/draft/TiptapEditor'
+import type { Session } from '@/lib/types'
+import { Icon } from '../../icons'
+import { Popover } from '../../shell/Popover'
+import { BlogTag } from '../../shell/BlogTag'
+import { useV2 } from '../../shell/V2Context'
+import { MovePicker } from './MovePicker'
+import type { SaveStatus, useDraft } from './useDraft'
+
+type DraftState = ReturnType<typeof useDraft>
+
+interface Citation {
+  url: string
+  title?: string
+}
+
+/** The draft's sources, once each, in the order the partner cited them. */
+export function parseSources(json: string | null): Citation[] {
+  if (!json) return []
+  try {
+    const raw: unknown = JSON.parse(json)
+    if (!Array.isArray(raw)) return []
+    const seen = new Map<string, Citation>()
+    for (const c of raw as Citation[]) {
+      if (!c || typeof c.url !== 'string' || !/^https?:\/\//i.test(c.url)) continue
+      const key = c.url.toLowerCase().replace(/\/+$/, '')
+      if (!seen.has(key)) seen.set(key, c)
+    }
+    return [...seen.values()]
+  } catch {
+    return []
+  }
+}
+
+function host(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+}
+
+const SAVE_TEXT: Record<SaveStatus, string> = {
+  idle: '',
+  unsaved: 'Editing…',
+  saving: 'Saving…',
+  saved: 'Saved',
+  failed: 'Couldn’t save. Retrying…',
+  stuck: 'Couldn’t save. Press Done to try again',
+  empty: 'A draft can’t be empty',
+}
+
+function VersionMenu({ draft }: { draft: DraftState }) {
+  const anchor = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
+  const list = draft.drafts ?? []
+  if (!list.length || draft.selected === null) return null
+  const latest = list[list.length - 1].version
+  if (list.length === 1) return <span className="vers static">Version {draft.selected}</span>
+  return (
+    <>
+      <button
+        ref={anchor}
+        type="button"
+        className="vers"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        Version {draft.selected}
+        {draft.selected !== latest && <span className="old">· older</span>}
+        <Icon name="down" small />
+      </button>
+      {open && (
+        <Popover anchorRef={anchor} onClose={close} label="Versions">
+          <div className="cap" aria-hidden="true">
+            Versions
+          </div>
+          {[...list].reverse().map((d) => (
+            <button
+              key={d.version}
+              type="button"
+              role="menuitemradio"
+              aria-checked={d.version === draft.selected}
+              onClick={() => {
+                setOpen(false)
+                anchor.current?.focus()
+                void draft.select(d.version)
+              }}
+            >
+              <span className="vline">
+                <b>
+                  Version {d.version}
+                  {d.version === latest ? ' · latest' : ''}
+                </b>
+                <small>{d.word_count.toLocaleString()} words</small>
+              </span>
+              {d.version === draft.selected && (
+                <span className="tk">
+                  <Icon name="check" small />
+                </span>
+              )}
+            </button>
+          ))}
+        </Popover>
+      )}
+    </>
+  )
+}
+
+/** The title while editing: a text box that grows with it. */
+function TitleInput({ initial, onChange }: { initial: string; onChange: (title: string) => void }) {
+  const [value, setValue] = useState(initial)
+  const ref = useRef<HTMLTextAreaElement>(null)
+  const fit = () => {
+    const el = ref.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+  }
+  useEffect(fit, [])
+  return (
+    <textarea
+      ref={ref}
+      className="titlein"
+      rows={1}
+      aria-label="Title"
+      value={value}
+      onChange={(e) => {
+        setValue(e.target.value)
+        onChange(e.target.value.replace(/\s*\n\s*/g, ' '))
+        fit()
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.preventDefault()
+      }}
+    />
+  )
+}
+
+interface DraftDocProps {
+  session: Session
+  draft: DraftState
+  published: boolean
+  /** The partner is writing the first draft right now. */
+  writing: boolean
+  onMoved: (session: Session) => void
+}
+
+/** The story itself: where it's going, the title, and the latest draft. */
+export function DraftDoc({ session, draft, published, writing, onMoved }: DraftDocProps) {
+  const { pubs } = useV2()
+  const { content, editing } = draft
+  const title = content?.title?.trim() || session.title?.trim() || 'Untitled story'
+  const sources = editing ? [] : parseSources(content?.citations ?? null)
+  const hasDrafts = !!draft.drafts?.length
+
+  let body
+  if (draft.drafts === null) {
+    body = draft.listFailed ? (
+      <p className="error-line left">
+        Couldn’t load the draft.{' '}
+        <button type="button" className="vbtn ghost sm" onClick={draft.retryList}>
+          Try again
+        </button>
+      </p>
+    ) : null
+  } else if (!hasDrafts) {
+    body = (
+      <>
+        <div className="skel" aria-hidden="true">
+          <i style={{ width: '94%' }} />
+          <i style={{ width: '88%' }} />
+          <i style={{ width: '97%' }} />
+          <i style={{ width: '62%' }} />
+        </div>
+        <p className="skel-cap">
+          {writing ? 'Writing the first draft…' : 'Your draft shows up here once we’ve talked it through.'}
+        </p>
+      </>
+    )
+  } else if (draft.contentFailed) {
+    body = (
+      <p className="error-line left">
+        Couldn’t load this version.{' '}
+        <button type="button" className="vbtn ghost sm" onClick={draft.retryContent}>
+          Try again
+        </button>
+      </p>
+    )
+  } else if (content) {
+    body = editing ? (
+      <div className="vprose editing">
+        <TiptapEditor sessionId={session.id} content={draft.editorSeed} onUpdate={draft.edit} />
+      </div>
+    ) : (
+      <div className={`vprose${draft.loadingContent ? ' switching' : ''}`}>
+        <MemoizedMarkdown content={content.content} id={`v2-draft-${content.version}`} />
+      </div>
+    )
+  }
+
+  return (
+    <article className="doc st" aria-busy={draft.loadingContent}>
+      {hasDrafts && content && (
+        <div className="docmeta">
+          <VersionMenu draft={draft} />
+          <span className="words">{content.word_count.toLocaleString()} words</span>
+          <span className="grow" />
+          {draft.listFailed && (
+            <button type="button" className="vbtn ghost sm" onClick={draft.retryList}>
+              Couldn’t check for new versions · Try again
+            </button>
+          )}
+          {(editing || ['failed', 'stuck'].includes(draft.saveStatus)) && (
+            <span className={`savest ${draft.saveStatus}`} role="status">
+              {editing || draft.saveStatus !== 'stuck' ? SAVE_TEXT[draft.saveStatus] : 'Couldn’t save your last edits'}
+            </span>
+          )}
+          {/* Done stays even if the story is published mid-edit, so editing can end. */}
+          {editing ? (
+            <button type="button" className="vbtn line sm" onClick={() => void draft.stopEditing()}>
+              <Icon name="check" small /> Done
+            </button>
+          ) : (
+            !published && (
+              <button type="button" className="vbtn ghost sm" onClick={draft.startEditing} disabled={!draft.canEdit}>
+                <Icon name="pen" small /> Edit
+              </button>
+            )
+          )}
+        </div>
+      )}
+      <div className="where">
+        {published ? (
+          <BlogTag pub={pubs?.find((p) => p.id === session.publicationId)} />
+        ) : (
+          <MovePicker session={session} onMoved={onMoved} />
+        )}
+      </div>
+      {editing && content ? (
+        <TitleInput key={content.version} initial={draft.titleSeed || session.title || ''} onChange={draft.rename} />
+      ) : (
+        <h1 className={title === 'Untitled story' ? 'untitled' : undefined}>{title}</h1>
+      )}
+      {body}
+      {sources.length > 0 && (
+        <details className="sources">
+          <summary>
+            {sources.length} source{sources.length === 1 ? '' : 's'}
+          </summary>
+          <ol>
+            {sources.map((s) => (
+              <li key={s.url}>
+                <a href={s.url} target="_blank" rel="noopener noreferrer">
+                  {s.title?.trim() || host(s.url)}
+                </a>
+                <span className="faint"> · {host(s.url)}</span>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+    </article>
+  )
+}

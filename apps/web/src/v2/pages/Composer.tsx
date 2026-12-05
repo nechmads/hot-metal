@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { Icon } from '../icons'
 import { stagger } from '../lib/stagger'
 import { destinations } from '../paths'
@@ -121,13 +121,25 @@ function DestinationButton({ dest, onChange }: { dest: string; onChange: (dest: 
   )
 }
 
+interface ComposerProps {
+  /** Start a story about the topic, on a blog or none. */
+  onStart: (topic: string, publicationId: string | null) => void
+  /** This composer's story is being created. */
+  starting: boolean
+  /** Something else is starting; don't start a second story. */
+  disabled: boolean
+  onIdeas: () => void
+}
+
 /**
- * "What do you want to write about?" Phase 1 shows the composer but does not
- * start stories yet: that arrives with the writing room in Phase 3.
+ * "What do you want to write about?" Sending creates a story (on the chosen
+ * blog, or none) and opens the writing room, where the topic becomes the
+ * first message to the writing partner.
  */
-export function Composer({ onIdeas }: { onIdeas: () => void }) {
-  const { pubs, scope, toast } = useV2()
+export function Composer({ onStart, starting, disabled, onIdeas }: ComposerProps) {
+  const { pubs, scope } = useV2()
   const navigate = useNavigate()
+  const location = useLocation()
   const [value, setValue] = useState('')
   const [dest, setDest] = useState('none')
   const input = useRef<HTMLTextAreaElement>(null)
@@ -138,10 +150,17 @@ export function Composer({ onIdeas }: { onIdeas: () => void }) {
   // "All blogs" starts new stories with no blog; one blog starts them there.
   useEffect(() => setDest(scope === 'all' ? 'none' : scope), [scope])
 
+  // "New story" elsewhere sends the writer here with the composer focused.
+  const compose = (location.state as { compose?: boolean } | null)?.compose
+  useEffect(() => {
+    if (compose) input.current?.focus()
+  }, [compose])
+
   const submit = (e?: FormEvent) => {
     e?.preventDefault()
-    if (!value.trim()) return
-    toast('Starting a story from Home arrives in the next update.')
+    if (!value.trim() || disabled) return
+    const pub = pubs?.find((p) => p.id === dest)
+    onStart(value, pub ? pub.id : null)
   }
 
   const prefill = (text: string) => {
@@ -156,7 +175,13 @@ export function Composer({ onIdeas }: { onIdeas: () => void }) {
 
   return (
     <>
-      <form className="composer st" style={stagger(1)} autoComplete="off" onSubmit={submit}>
+      <form
+        className={`composer st${starting ? ' starting' : ''}`}
+        style={stagger(1)}
+        autoComplete="off"
+        onSubmit={submit}
+        aria-busy={starting}
+      >
         <span className="typer" aria-hidden="true">
           {typed}
         </span>
@@ -183,7 +208,12 @@ export function Composer({ onIdeas }: { onIdeas: () => void }) {
           ) : (
             <span />
           )}
-          <button className={`send${value.trim() ? ' ready' : ''}`} type="submit" aria-label="Start writing">
+          <button
+            className={`send${value.trim() ? ' ready' : ''}${starting ? ' busy' : ''}`}
+            type="submit"
+            aria-label={starting ? 'Starting your story' : 'Start writing'}
+            disabled={disabled}
+          >
             <Icon name="up" />
           </button>
         </div>

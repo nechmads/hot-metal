@@ -837,7 +837,7 @@
         },
         {
           "name": "Update Session \u2014 Mark Reviewed",
-          "description": "Clear \"ready for review\". `readyAt` is set by the server when a draft is written for you (Autopilot or the Agents API generate endpoint) and cleared when it is published, when you chat in the story, or by this request. Only `null` is accepted.",
+          "description": "Clear \"ready for review\". `readyAt` is set by the server when a draft is written for you (Autopilot or the Agents API generate endpoint) and cleared when it is published, when you chat in the story, or by this request. Only `null` is accepted. Clearing it on its own leaves `updatedAt` unchanged.",
           "request": {
             "method": "PATCH",
             "header": [
@@ -863,7 +863,7 @@
                 "{{sessionId}}"
               ]
             },
-            "description": "Clear \"ready for review\". `readyAt` is set by the server when a draft is written for you (Autopilot or the Agents API generate endpoint) and cleared when it is published, when you chat in the story, or by this request. Only `null` is accepted.",
+            "description": "Clear \"ready for review\". `readyAt` is set by the server when a draft is written for you (Autopilot or the Agents API generate endpoint) and cleared when it is published, when you chat in the story, or by this request. Only `null` is accepted. Clearing it on its own leaves `updatedAt` unchanged.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"readyAt\": null\n}",

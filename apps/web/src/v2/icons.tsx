@@ -40,6 +40,15 @@ const PATHS = {
     </>
   ),
   spark: <path d="M12 3.5l1.9 5 5.1 1.9-5.1 1.9-1.9 5-1.9-5L5 10.4l5.1-1.9z" />,
+  x: <path d="M6 6l12 12M18 6L6 18" />,
+  pen: <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" />,
+  stop: <rect x="7" y="7" width="10" height="10" rx="2" />,
+  ext: (
+    <>
+      <path d="M14 4h6v6M20 4l-9 9" />
+      <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+    </>
+  ),
 } as const
 
 export type IconName = keyof typeof PATHS
@@ -53,16 +62,30 @@ export function Icon({ name, small, className }: { name: IconName; small?: boole
   )
 }
 
-/** The story stage dot: dashed ring for an idea, half-filled while drafting. */
-export function StageDot({ stage }: { stage: 'idea' | 'drafting' }) {
+/** The story stage dot: dashed ring for an idea, half-filled while drafting, amber when ready, green check once published. */
+export function StageDot({ stage }: { stage: 'idea' | 'drafting' | 'ready' | 'published' }) {
   return (
     <svg className="sd" viewBox="0 0 15 15" aria-hidden="true">
       {stage === 'idea' ? (
         <circle cx="7.5" cy="7.5" r="5.6" fill="none" stroke="#B4AEA7" strokeWidth="1.5" strokeDasharray="2.2 2" />
-      ) : (
+      ) : stage === 'drafting' ? (
         <>
           <circle cx="7.5" cy="7.5" r="5.6" fill="none" stroke="#57534E" strokeWidth="1.5" />
           <path d="M7.5 1.9a5.6 5.6 0 0 1 0 11.2z" fill="#57534E" />
+        </>
+      ) : stage === 'ready' ? (
+        <circle cx="7.5" cy="7.5" r="6.3" fill="#D97706" />
+      ) : (
+        <>
+          <circle cx="7.5" cy="7.5" r="6.3" fill="#16A34A" />
+          <path
+            d="M4.8 7.7l1.8 1.8 3.6-3.8"
+            fill="none"
+            stroke="#fff"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </>
       )}
     </svg>

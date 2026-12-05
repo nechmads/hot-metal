@@ -188,9 +188,13 @@ export async function updateSession(
 
 	if (sets.length === 0) return getSessionById(db, id)
 
-	const now = Math.floor(Date.now() / 1000)
-	sets.push('updated_at = ?')
-	bindings.push(now)
+	// Opening a ready draft clears ready_at. That is reading, not writing, so it
+	// must not move the story up the list or into the weekly count.
+	const onlyClearsReady = sets.length === 1 && data.readyAt === null
+	if (!onlyClearsReady) {
+		sets.push('updated_at = ?')
+		bindings.push(Math.floor(Date.now() / 1000))
+	}
 	bindings.push(id)
 
 	await db

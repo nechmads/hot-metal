@@ -55,16 +55,21 @@ export function Popover({ anchorRef, onClose, label, children }: PopoverProps) {
       onClose()
       anchorRef.current?.focus()
     }
-    const onMove = () => onClose()
+    const onResize = () => onClose()
+    // Close only when something that moves the button scrolls, not a list inside the menu.
+    const onScroll = (e: Event) => {
+      if (e.target instanceof Node && anchorRef.current && !e.target.contains(anchorRef.current)) return
+      onClose()
+    }
     document.addEventListener('mousedown', onDown)
     document.addEventListener('keydown', onEscape)
-    window.addEventListener('resize', onMove)
-    window.addEventListener('scroll', onMove, true)
+    window.addEventListener('resize', onResize)
+    window.addEventListener('scroll', onScroll, true)
     return () => {
       document.removeEventListener('mousedown', onDown)
       document.removeEventListener('keydown', onEscape)
-      window.removeEventListener('resize', onMove)
-      window.removeEventListener('scroll', onMove, true)
+      window.removeEventListener('resize', onResize)
+      window.removeEventListener('scroll', onScroll, true)
     }
   }, [anchorRef, onClose])
 

@@ -11,14 +11,15 @@ export function v2Path(path = '/'): string {
 }
 
 /**
- * Where a story, an idea or a blog opens until its v2 screen exists. Each
- * later phase points one of these at its new v2 page; nothing else changes.
+ * Where each thing opens. A destination that still points at a classic page
+ * moves to its v2 page in a later phase; nothing else changes.
  */
 export const destinations = {
-  // Phase 3 (writing room) moves this to v2Path(`/stories/${id}`).
-  story: (sessionId: string) => `/writing/${sessionId}`,
-  // Phase 3 (stories list) replaces the classic idea page.
-  idea: (ideaId: string) => `/ideas/${ideaId}`,
+  story: (sessionId: string) => v2Path(`/stories/${sessionId}`),
+  stories: (show?: string) => v2Path(show ? `/stories?show=${show}` : '/stories'),
+  // Publishing moves into the writing room in Phase 4; until then it opens
+  // the classic writing page, which has the publish dialog.
+  publishStory: (sessionId: string) => `/writing/${sessionId}`,
   // Phase 5 (blogs) moves this to v2Path(`/blogs/${id}`).
   blog: (publicationId: string) => `/publications/${publicationId}`,
   // Phase 5 (start-a-blog flow).

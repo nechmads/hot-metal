@@ -1410,6 +1410,7 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
       title: title ?? this.state.title,
       writingPhase: "revising",
     });
+    this.recordDraftOnSession({ currentDraftVersion: version, ...(title ? { title } : {}) });
 
     return {
       id,
@@ -1442,7 +1443,36 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
     this
       .sql`UPDATE drafts SET content = ${content}, title = ${newTitle}, word_count = ${wordCount} WHERE version = ${draft.version}`;
 
+    // Renaming the latest draft renames the story.
+    if (newTitle && newTitle !== draft.title && draft.version === this.state.currentDraftVersion) {
+      this.setState({ ...this.state, title: newTitle });
+      this.recordDraftOnSession({ title: newTitle });
+    }
+
     return { ...draft, content, title: newTitle, word_count: wordCount };
+  }
+
+  /** Session writes in the order they were made, so an older title can't land after a newer one. */
+  private sessionWrites: Promise<void> = Promise.resolve();
+
+  /**
+   * Story lists read the session row in D1, not this agent, so mirror the
+   * latest draft's number and title there. Best-effort and off the turn's
+   * path: a failed write only leaves the list a draft behind.
+   */
+  private recordDraftOnSession(input: { currentDraftVersion?: number; title?: string }): void {
+    const write = this.sessionWrites.then(() =>
+      this.env.DAL.updateSession(this.name, input).then(
+        () => undefined,
+        () => {
+          logger("web").warn("Could not record the draft on the session", {
+            sessionId: this.name,
+          });
+        },
+      ),
+    );
+    this.sessionWrites = write;
+    this.ctx.waitUntil(write);
   }
 
   getDraftByVersion(version: number): DraftRow | null {

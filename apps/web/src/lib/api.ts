@@ -133,7 +133,14 @@ export async function fetchSession(id: string): Promise<Session> {
 
 export async function updateSession(
   id: string,
-  updates: { title?: string; status?: string }
+  updates: {
+    title?: string
+    status?: string
+    /** Move the story to another blog, or to none (null). */
+    publicationId?: string | null
+    /** Only null: marks an Autopilot draft as reviewed. */
+    readyAt?: null
+  }
 ): Promise<Session> {
   return request<Session>(`/api/sessions/${id}`, {
     method: 'PATCH',
@@ -425,6 +432,13 @@ export async function fetchRecentIdeas(limit = 8): Promise<Idea[]> {
 export async function fetchIdeas(pubId: string, status?: IdeaStatus): Promise<Idea[]> {
   const params = status ? `?status=${status}` : ''
   const result = await request<{ data: Idea[] }>(`/api/publications/${pubId}/ideas${params}`)
+  return result.data
+}
+
+/** Ideas from every blog the writer owns, newest first. */
+export async function fetchAllIdeas(status?: IdeaStatus): Promise<Idea[]> {
+  const params = status ? `?status=${status}` : ''
+  const result = await request<{ data: Idea[] }>(`/api/ideas${params}`)
   return result.data
 }
 
