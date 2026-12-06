@@ -234,6 +234,11 @@
 .v2 .list { margin-top: 22px }
 .v2 .group-h { font-size: 12.5px; font-weight: 500; color: var(--ink-3); margin: 26px 14px 6px }
 .v2 .list section:first-child .group-h { margin-top: 8px }
+.v2 .group-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 18px 4px 0 0 }
+.v2 .group-row .group-h { margin-top: 8px }
+.v2 .list section:first-child .group-row { margin-top: 0 }
+.v2 .group-row.only { justify-content: flex-end; margin: 0 4px 4px 0 }
+.v2 .ideatools { color: var(--ink-3) }
 .v2 .srow { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 14px; transition: background .2s, box-shadow .2s; position: relative; min-height: 56px }
 .v2 .srow:hover, .v2 .srow:focus-within { background: var(--surface); box-shadow: var(--sh), 0 0 0 1px var(--line) }
 .v2 .srow .t { flex: 1; min-width: 0; font: 500 16px/1.4 var(--serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
@@ -900,6 +905,12 @@
 .v2 .pop.topics .tg button:hover:not(:disabled) {border-color:var(--line-2)}
 .v2 .pop.topics .tg button[aria-pressed=true] {background:var(--amber-soft);border-color:var(--amber-line);color:var(--amber-2)}
 .v2 .pop.topics .tg button[aria-busy=true] {opacity:.6}
+.v2 .pop.topics .tg .chip {display:inline-flex;align-items:center;position:relative}
+.v2 .pop.topics .tg .chip[aria-busy=true] {opacity:.6}
+.v2 .pop.topics .tg .chip > button[aria-pressed] {padding-right:28px}
+.v2 .pop.topics .tg .chip .rm {position:absolute;right:3px;top:50%;translate:0 -50%;width:22px;height:22px;padding:0;justify-content:center;border:0;border-radius:50%;color:inherit;opacity:.6;transition:opacity .15s,background .15s}
+.v2 .pop.topics .tg .chip:hover .rm, .v2 .pop.topics .tg .chip .rm:focus-visible {opacity:1}
+.v2 .pop.topics .tg .chip .rm:hover {background:var(--line);color:var(--ink)}
 .v2 .pop.topics form {padding:0 6px 6px}
 .v2 .pop.topics input {width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 12px;outline:0;font-size:13.5px;background:var(--surface)}
 .v2 .pop.topics input:focus {border-color:var(--amber-line)}

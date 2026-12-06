@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { Link, useParams } from 'react-router'
 import { useValue } from '@legendapp/state/react'
 import { getTierLimits } from '@hotmetal/shared'
-import { createTopic, fetchTopics, QuotaExceededError, triggerScout, updateTopic } from '@/lib/api'
+import { AnalyticsEvent, AnalyticsManager } from '@hotmetal/analytics'
+import { createTopic, deleteTopic, fetchTopics, QuotaExceededError, triggerScout, updateTopic } from '@/lib/api'
 import type { PublicationConfig, Topic } from '@/lib/types'
 import { userStore$ } from '@/stores/user-store'
 import { useStoriesData } from '../../data/useStoriesData'
@@ -148,6 +149,26 @@ function TopicsChoice({
     }
   }
 
+  // Removing takes the topic off the blog for good; the ideas it found stay.
+  const remove = async (topic: Topic, chip: HTMLElement | null) => {
+    if (busy) return
+    setBusy(topic.id)
+    // Focus moves to a neighbouring chip, or the field, as this one goes.
+    const sibling = chip?.nextElementSibling ?? chip?.previousElementSibling
+    const next = sibling instanceof HTMLButtonElement ? sibling : sibling?.querySelector<HTMLElement>('button')
+    try {
+      await deleteTopic(topic.id)
+      setTopics((ts) => ts.filter((t) => t.id !== topic.id))
+      AnalyticsManager.track(AnalyticsEvent.TopicDeleted, { publicationId: pub.id })
+      toast(`Removed “${topic.name}”.`)
+      window.requestAnimationFrame(() => (next?.isConnected ? next : document.querySelector<HTMLElement>('.v2 .pop.topics input'))?.focus())
+    } catch (err) {
+      toast(errorText(err, 'Couldn’t remove that topic. Try again.'), 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
   const add = async (raw: string) => {
     const name = raw.trim().slice(0, TOPIC_MAX)
     if (!name || busy) return
@@ -203,16 +224,20 @@ function TopicsChoice({
         <Popover anchorRef={anchor} onClose={close} label="Topics" kind="dialog" className="topics">
           <div className="tg">
             {topics.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                data-topic={t.id}
-                aria-pressed={t.isActive}
-                aria-busy={busy === t.id || undefined}
-                onClick={() => void toggle(t)}
-              >
-                {t.name}
-              </button>
+              <span key={t.id} className="chip" aria-busy={busy === t.id || undefined}>
+                <button type="button" data-topic={t.id} aria-pressed={t.isActive} onClick={() => void toggle(t)}>
+                  {t.name}
+                </button>
+                <button
+                  type="button"
+                  className="rm"
+                  aria-label={`Remove ${t.name}`}
+                  title="Remove topic"
+                  onClick={(e) => void remove(t, e.currentTarget.parentElement)}
+                >
+                  <Icon name="x" small />
+                </button>
+              </span>
             ))}
             {suggestions.map((s) => (
               <button key={s} type="button" aria-pressed={false} aria-busy={busy === s || undefined} onClick={() => void add(s)}>

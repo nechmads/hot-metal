@@ -20,6 +20,7 @@ import { BlogTag } from '../shell/BlogTag'
 import { BlogFilter, ScopeSwitcher } from '../shell/ScopeSwitcher'
 import { Segmented, type SegmentOption } from '../shell/Segmented'
 import { useV2 } from '../shell/V2Context'
+import { IdeaTools } from './IdeaTools'
 import { DeleteStoryDialog } from './write/DeleteStoryDialog'
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -138,7 +139,7 @@ function Empty({ title, body }: { title: string; body: string }) {
 /** Every story in one list: ideas, drafting, ready for review and published. */
 export function StoriesPage() {
   const { pubs, scope, scopedPub } = useV2()
-  const { data, error, retry, removeIdea, removeSession } = useStoriesData()
+  const { data, error, retry, removeIdea, removeIdeas, removeSession } = useStoriesData()
   const { busy, writeIdea, dismissIdea } = useStoryActions(removeIdea)
   const [params, setParams] = useSearchParams()
   const filter = parseFilter(params.get('show'))
@@ -205,6 +206,11 @@ export function StoriesPage() {
     </div>
   )
 
+  // Clearing ideas works on the blog in scope, or on every blog.
+  const ideaTools = counts.idea > 0 && (
+    <IdeaTools count={counts.idea} publicationId={scopedPub?.id ?? null} onCleared={() => removeIdeas(scopedPub?.id ?? null)} />
+  )
+
   const subtitle = !pubs?.length
     ? 'Everything you’re writing.'
     : scopedPub
@@ -218,11 +224,25 @@ export function StoriesPage() {
     list = <Empty title={`Nothing for ${scopedPub?.name ?? 'this blog'} yet`} body="Start a story and it shows up here." />
   } else if (data && filter !== 'all') {
     const shown = items.filter((i) => i.stage === filter)
-    list = shown.length ? shown.map(row) : <div className="empty-line">Nothing here right now.</div>
+    list = shown.length ? (
+      <>
+        {filter === 'idea' && <div className="group-row only">{ideaTools}</div>}
+        {shown.map(row)}
+      </>
+    ) : (
+      <div className="empty-line">Nothing here right now.</div>
+    )
   } else if (data) {
     list = groupStories(items).map((g) => (
       <section key={g.stage} aria-label={STAGE_NAME[g.stage]}>
-        <h2 className="group-h">{STAGE_NAME[g.stage]}</h2>
+        {g.stage === 'idea' ? (
+          <div className="group-row">
+            <h2 className="group-h">{STAGE_NAME[g.stage]}</h2>
+            {ideaTools}
+          </div>
+        ) : (
+          <h2 className="group-h">{STAGE_NAME[g.stage]}</h2>
+        )}
         {g.items.map(row)}
       </section>
     ))
