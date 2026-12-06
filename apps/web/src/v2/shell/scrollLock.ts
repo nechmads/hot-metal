@@ -1,22 +1,29 @@
 let locks = 0
-let saved = ''
+let saved = { overflow: '', paddingRight: '' }
 
 /**
  * Stops the page behind a modal from scrolling. Modals can overlap (a dialog
  * closing as the start-a-blog flow opens), so the page scrolls again only
- * once every lock is released. Returns the release function.
+ * once every lock is released. Where scrollbars always show, the scrollbar's
+ * width is kept as padding so the page doesn't shift sideways. Returns the
+ * release function.
  */
 export function lockScroll(): () => void {
   const root = document.documentElement
   if (locks++ === 0) {
-    saved = root.style.overflow
+    saved = { overflow: root.style.overflow, paddingRight: root.style.paddingRight }
+    const scrollbar = window.innerWidth - root.clientWidth
     root.style.overflow = 'hidden'
+    if (scrollbar > 0) root.style.paddingRight = `${scrollbar}px`
   }
   let released = false
   return () => {
     if (released) return
     released = true
-    if (--locks === 0) root.style.overflow = saved
+    if (--locks === 0) {
+      root.style.overflow = saved.overflow
+      root.style.paddingRight = saved.paddingRight
+    }
   }
 }
 

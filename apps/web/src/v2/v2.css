@@ -582,7 +582,6 @@
 .v2 .linkrow .ic {width:38px;height:38px;border-radius:12px;background:var(--sunk);display:grid;place-items:center;color:var(--ink-2);flex:none}
 .v2 .linkrow b {font-weight:500;display:block}
 .v2 .linkrow small {color:var(--ink-3);font-size:13px}
-.v2 .prevcap {display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:12.5px;color:var(--ink-3);min-height:22px}
 /* one blog: header and ways in beside a small preview, then looks, then latest posts and comments */
 .v2 .bhero {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:40px;align-items:start;margin:8px 0 0}
 .v2 .bhead h1 {font:500 30px/1.15 var(--sans);letter-spacing:-.02em;margin:0;overflow-wrap:anywhere}
@@ -594,6 +593,20 @@
 .v2 .rows.tight .linkrow {padding:11px 14px;border-radius:14px}
 .v2 .rows.tight .linkrow .ic {width:34px;height:34px;border-radius:10px}
 .v2 .bprev .browser {box-shadow:var(--sh)}
+/* the blog's preview grows into a large window when clicked */
+.v2 .zoomable {position:relative;border-radius:16px;transition:transform .3s var(--ease)}
+.v2 .zoomable .browser {transition:box-shadow .3s var(--ease)}
+.v2 .zoomable:hover {transform:translateY(-2px)}
+.v2 .zoomable:hover .browser {box-shadow:var(--sh-lg)}
+.v2 .zoomable.lifted {visibility:hidden}
+.v2 .zoomhit {position:absolute;inset:0;border-radius:16px;cursor:zoom-in}
+.v2 .zoomhit:focus-visible {border-radius:16px}
+.v2 .zoomview {position:fixed;inset:0;z-index:70;cursor:zoom-out}
+.v2 .zoomshade {position:absolute;inset:0;background:rgba(28,25,23,.34);backdrop-filter:blur(3px);animation:v2-fadein .3s var(--ease)}
+.v2 .zoomshade.out {animation:v2-fadeout .3s var(--ease) forwards}
+.v2 .zoombox {position:fixed;outline:none}
+.v2 .zoombox .browser {box-shadow:0 30px 80px rgba(28,25,23,.35)}
+.v2 .zoomx {position:absolute;top:5px;right:8px;width:28px;height:28px;cursor:pointer}
 .v2 .widgets {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:52px}
 .v2 .widget {padding:18px 20px}
 .v2 .widget .wh {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
