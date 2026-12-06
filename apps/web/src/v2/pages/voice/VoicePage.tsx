@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useValue } from '@legendapp/state/react'
 import { getTierLimits, isUnlimited, UPGRADE_EMAIL } from '@hotmetal/shared'
-import { analyzeStyleUrl, createStyle, fetchStyles, QuotaExceededError, updateCurrentUser, updatePublication } from '@/lib/api'
+import { analyzeStyleUrl, createStyle, duplicateStyle, fetchStyles, QuotaExceededError, updateCurrentUser, updatePublication } from '@/lib/api'
 import { extractToneGuideFields } from '@/lib/tone-guide'
 import type { AnalyzeUrlResponse, WritingStyle } from '@/lib/types'
 import { userStore$ } from '@/stores/user-store'
@@ -10,9 +10,11 @@ import { Icon } from '../../icons'
 import { errorText } from '../../lib/errors'
 import { stagger } from '../../lib/stagger'
 import { destinations } from '../../paths'
+import { Popover } from '../../shell/Popover'
 import { ScopeSwitcher } from '../../shell/ScopeSwitcher'
 import { useV2 } from '../../shell/V2Context'
 import { blogUrl, hostOf, sampleQuote, splitStyles, traitsOf } from './voice'
+import { RemoveVoiceDialog, voiceError, VoiceEditDialog } from './VoiceDialogs'
 
 type ToneGuide = NonNullable<AnalyzeUrlResponse['tone_guide']>
 type Learn =
@@ -116,8 +118,8 @@ function LearnCard({
   } else if (!isUnlimited(max) && own.length >= max && learn.state === 'idle') {
     body = (
       <p className="small">
-        You’ve learned {own.length} voices, as many as your plan allows. Pick one below, or remove one in{' '}
-        <Link to="/styles">Styles in classic</Link>.
+        You have {own.length} voices of your own, as many as your plan allows. Pick one below, or remove one of yours to
+        learn another.
       </p>
     )
   } else if (learn.state === 'learning') {
@@ -215,35 +217,89 @@ function focusVoice(styleId: string | null) {
   })
 }
 
+type VoiceAction = 'edit' | 'copy' | 'remove'
+
+/** Edit, copy or remove a voice (a built-in voice can only be copied, to edit the copy). */
+function VoiceMenu({ style, onAction }: { style: WritingStyle; onAction: (action: VoiceAction) => void }) {
+  const anchor = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
+  const act = (action: VoiceAction) => {
+    setOpen(false)
+    onAction(action)
+  }
+  return (
+    <>
+      <button
+        ref={anchor}
+        type="button"
+        className="ib vmore"
+        aria-label={`More for ${style.name}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <Icon name="more" small />
+      </button>
+      {open && (
+        <Popover anchorRef={anchor} onClose={close} label={style.name}>
+          {style.isPrebuilt ? (
+            <button type="button" role="menuitem" onClick={() => act('copy')}>
+              <Icon name="copy" small /> Copy to edit
+            </button>
+          ) : (
+            <>
+              <button type="button" role="menuitem" onClick={() => act('edit')}>
+                <Icon name="pen" small /> Edit
+              </button>
+              <button type="button" role="menuitem" onClick={() => act('copy')}>
+                <Icon name="copy" small /> Make a copy
+              </button>
+              <button type="button" role="menuitem" className="danger" onClick={() => act('remove')}>
+                <Icon name="trash" small /> Remove
+              </button>
+            </>
+          )}
+        </Popover>
+      )}
+    </>
+  )
+}
+
 function VoiceCard({
   style,
   pressed,
   isDefault,
   busy,
   onPick,
+  onAction,
 }: {
   style: WritingStyle
   pressed: boolean
   isDefault: boolean
   busy: boolean
   onPick: () => void
+  onAction: (action: VoiceAction) => void
 }) {
   const quote = sampleQuote(style.sampleText)
   const host = hostOf(style.sourceUrl)
   return (
-    <button type="button" className="card lift vcard" data-style={style.id} aria-pressed={pressed} aria-busy={busy || undefined} onClick={onPick}>
-      {pressed && (
-        <span className="chk">
-          <Icon name="check" small />
-        </span>
-      )}
-      <b>
-        {style.name}
-        {isDefault && <span className="vtag">Your default</span>}
-      </b>
-      {quote && <q>{quote}</q>}
-      <small>{style.description?.trim() || (host ? `Learned from ${host}` : 'Your voice')}</small>
-    </button>
+    <div className="vwrap">
+      <button type="button" className="card lift vcard" data-style={style.id} aria-pressed={pressed} aria-busy={busy || undefined} onClick={onPick}>
+        {pressed && (
+          <span className="chk">
+            <Icon name="check" small />
+          </span>
+        )}
+        <b>
+          {style.name}
+          {isDefault && <span className="vtag">Your default</span>}
+        </b>
+        {quote && <q>{quote}</q>}
+        <small>{style.description?.trim() || (host ? `Learned from ${host}` : 'Your voice')}</small>
+      </button>
+      <VoiceMenu style={style} onAction={onAction} />
+    </div>
   )
 }
 
@@ -323,6 +379,41 @@ export function VoicePage() {
     await run(style.id, 'your voice')
   }
 
+  // Editing (a style, or 'new' for one written by hand) and removing.
+  const [editing, setEditing] = useState<WritingStyle | 'new' | null>(null)
+  const [removing, setRemoving] = useState<WritingStyle | null>(null)
+
+  const saved = (style: WritingStyle) => {
+    focusNew.current = style.id
+    setStyles((s) => (s?.some((x) => x.id === style.id) ? s.map((x) => (x.id === style.id ? style : x)) : [style, ...(s ?? [])]))
+  }
+
+  const act = async (style: WritingStyle, action: VoiceAction) => {
+    if (action === 'edit') return setEditing(style)
+    if (action === 'remove') return setRemoving(style)
+    try {
+      const copy = await duplicateStyle(style.id)
+      saved(copy)
+      // A copy is made to be changed: open it.
+      setEditing(copy)
+    } catch (err) {
+      toast(voiceError(err, 'Couldn’t copy the voice. Try again.'), 'error')
+    }
+  }
+
+  // The server points whatever used a removed voice back at the default.
+  const removed = (style: WritingStyle) => {
+    setStyles((s) => s?.filter((x) => x.id !== style.id) ?? s)
+    for (const p of pubs ?? []) if (p.styleId === style.id) upsertPub({ ...p, styleId: null })
+    const latest = userStore$.user.peek()
+    if (latest?.defaultStyleId === style.id) userStore$.user.set({ ...latest, defaultStyleId: null })
+    focusVoice(null)
+  }
+
+  const limits = getTierLimits(user?.tier ?? 'creator')
+  const canWriteOwn =
+    limits.customWritingStylesLimit !== 0 && (isUnlimited(limits.customWritingStylesLimit) || own.length < limits.customWritingStylesLimit)
+
   const subtitle = pub
     ? `How ${pub.name} sounds.`
     : pubs?.length
@@ -392,6 +483,7 @@ export function VoicePage() {
                         isDefault={!!pub && accountDefault === s.id}
                         busy={busy === s.id}
                         onPick={() => current !== s.id && void choose(s.id, s.name)}
+                        onAction={(a) => void act(s, a)}
                       />
                     ))}
                   </div>
@@ -409,17 +501,32 @@ export function VoicePage() {
                     isDefault={!!pub && accountDefault === s.id}
                     busy={busy === s.id}
                     onPick={() => current !== s.id && void choose(s.id, s.name)}
+                    onAction={(a) => void act(s, a)}
                   />
                 ))}
               </div>
-              <p className="small faint vfoot st" style={stagger(6)}>
-                To rename or remove a voice, use{' '}
-                <Link to="/styles">Styles in classic</Link>.
-              </p>
+              {canWriteOwn && (
+                <p className="small faint vfoot st" style={stagger(6)}>
+                  Rather set the rules yourself?{' '}
+                  <button type="button" className="linkbtn" onClick={() => setEditing('new')}>
+                    Describe a voice
+                  </button>
+                </p>
+              )}
             </>
           )}
         </div>
       </div>
+      {editing && <VoiceEditDialog style={editing === 'new' ? null : editing} onSaved={saved} onClose={() => setEditing(null)} />}
+      {removing && (
+        <RemoveVoiceDialog
+          style={removing}
+          usedBy={(pubs ?? []).filter((p) => p.styleId === removing.id).map((p) => p.name)}
+          isDefault={accountDefault === removing.id}
+          onRemoved={() => removed(removing)}
+          onClose={() => setRemoving(null)}
+        />
+      )}
     </>
   )
 }

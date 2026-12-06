@@ -932,6 +932,12 @@
 .v2 .vcard[aria-pressed=true] {border-color:var(--amber);box-shadow:0 0 0 1px var(--amber),var(--sh-lg)}
 .v2 .vcard[aria-busy=true] {opacity:.7}
 .v2 .vcard .chk {position:absolute;top:14px;right:14px;width:22px;height:22px;border-radius:50%;background:var(--amber);color:#fff;display:grid;place-items:center;animation:v2-pop .4s var(--spring)}
+.v2 .vwrap {position:relative;display:grid}
+.v2 .vwrap .vcard small {padding-right:30px}
+.v2 .vmore {position:absolute;right:10px;bottom:10px;width:30px;height:30px;color:var(--ink-3);opacity:0;transition:opacity .2s,background .2s,color .2s}
+.v2 .vwrap:hover .vmore, .v2 .vwrap:focus-within .vmore, .v2 .vmore[aria-expanded=true] {opacity:1}
+@media (hover: none) { .v2 .vmore {opacity:1} }
+.v2 .voicedlg textarea.tf {font-size:14.5px;min-height:180px}
 .v2 .vtag {font-size:11.5px;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--sunk);color:var(--ink-2)}
 .v2 .vnote {margin:-14px 0 22px;font-size:14px;color:var(--ink-2)}
 .v2 .vfoot {margin:28px 0 0;font-size:13px;color:var(--ink-3)}
