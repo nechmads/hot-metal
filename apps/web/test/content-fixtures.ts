@@ -184,6 +184,7 @@ export function fixture() {
       provision: vi.fn(async () => {}),
       deprovision: vi.fn(async () => {}),
     },
+    customDomains: { remove: vi.fn(async () => {}) },
     feeds: { regenerate: vi.fn() },
     renderMarkdown: vi.fn(async (markdown: string) => `<p>${markdown}</p>`),
     warn: vi.fn(),

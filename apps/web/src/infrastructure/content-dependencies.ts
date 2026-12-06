@@ -1,7 +1,13 @@
 import { getAgentByName } from 'agents'
 import type { WriterAgent } from '../agent/writer-agent'
 import { marked } from 'marked'
-import { CmsApiError, getCmsClient, logger } from '@hotmetal/shared'
+import {
+  CloudflareHostnamesError,
+  CmsApiError,
+  createCloudflareHostnamesClient,
+  getCmsClient,
+  logger,
+} from '@hotmetal/shared'
 import {
   triggerEmdashProvision,
   triggerEmdashDeprovision,
@@ -19,6 +25,8 @@ type ContentEnvironment = Pick<
   | 'PROVISIONER'
   | 'DEFAULT_CMS_PROVIDER'
   | 'WRITER_AGENT'
+  | 'CF_ZONE_ID'
+  | 'CF_API_TOKEN'
 > & { PROVISIONER_API_KEY?: string; MCP_ENABLED?: string }
 
 /** Runtime wiring for shared content operations, independent of either public protocol. */
@@ -94,6 +102,24 @@ export function createContentDependencies(
       provision: (id, retry) =>
         triggerEmdashProvision(env, id, retry ? 'retry' : 'create'),
       deprovision: (id) => triggerEmdashDeprovision(env, id),
+    },
+    customDomains: {
+      remove: async (cfHostnameId) => {
+        const cf = createCloudflareHostnamesClient({
+          zoneId: env.CF_ZONE_ID,
+          apiToken: env.CF_API_TOKEN,
+        })
+        try {
+          await cf.delete(cfHostnameId)
+        } catch (error) {
+          if (
+            error instanceof CloudflareHostnamesError &&
+            error.statusCode === 404
+          )
+            return
+          throw error
+        }
+      },
     },
     feeds: {
       regenerate: (slug) => {

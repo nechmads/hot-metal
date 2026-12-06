@@ -481,7 +481,8 @@ Lately, `upcomingAt` across zones, the voice helpers).
   to the blog's comments page (with how many are waiting) stays there when
   comments are off, so old comments can still be managed.
 - **Delete**: the writer types the blog's name. The server takes the EmDash
-  site offline first. Stories stay; topics and ideas go.
+  site offline first, then releases the custom domain in Cloudflare so it can
+  be connected to another blog later. Stories stay; topics and ideas go.
 
 `usePubSave(pub)` (shared with Autopilot) shows each change at once and saves
 them one at a time, in order. A failed save puts back what the server

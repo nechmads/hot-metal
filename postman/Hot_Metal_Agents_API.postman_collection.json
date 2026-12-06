@@ -389,7 +389,7 @@
                 "{{publicationId}}"
               ]
             },
-            "description": "Delete a publication"
+            "description": "Delete the publication with its topics and ideas; writing sessions stay. A dedicated EmDash instance is torn down first, and a connected custom domain is released so it can be connected to another publication."
           },
           "response": [
             {

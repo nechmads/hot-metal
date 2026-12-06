@@ -277,7 +277,7 @@ EmDash instance — see `docs/emdash-integration-guide.md` for that split.
 | `POST` | `/publications` | Create one. Metered by `publicationsPerUser`. Accepts `templateId` and `tagline`. `409` when the slug is taken or reserved. |
 | `GET` | `/publications/{id}` | One publication, with its topics. |
 | `PATCH` | `/publications/{id}` | Update name, slug, template, `tagline`, schedule, auto-publish mode. `409` when a new slug is taken or reserved. |
-| `DELETE` | `/publications/{id}` | Delete it and its topics/ideas, preserving writing sessions (deprovisions a dedicated EmDash instance). |
+| `DELETE` | `/publications/{id}` | Delete it and its topics/ideas, preserving writing sessions (deprovisions a dedicated EmDash instance and releases its custom domain). |
 | `GET` | `/publications/{pubId}/topics` | List topics. |
 | `POST` | `/publications/{pubId}/topics` | Create one. Metered by `topicsPerPublication`. |
 | `PATCH` / `DELETE` | `/topics/{id}` | Update or delete a topic. |
@@ -545,6 +545,12 @@ their publication/idea links are cleared as needed in the same database batch.
 A database failure rolls back those link changes. The dashboard displays failures
 inside its confirmation dialog and allows retry. EmDash infrastructure teardown
 precedes the database batch and cannot be rolled back by it.
+
+A connected custom domain is unregistered from Cloudflare before the database
+batch, so the same domain can later be connected to another publication. A
+Cloudflare failure there does not block the delete; it is logged
+(`Failed to remove custom hostname of deleted publication`, with `cfHostnameId`)
+for manual cleanup.
 
 
 ## Dashboard bulk idea management

@@ -262,6 +262,8 @@ export const openapiSpec = {
 			delete: {
 				operationId: 'deletePublication',
 				summary: 'Delete a publication',
+				description:
+					'Deletes the publication with its topics and ideas; writing sessions stay. A dedicated EmDash instance is torn down first, and a connected custom domain is released so it can be connected to another publication.',
 				tags: ['Publications'],
 				parameters: [{ $ref: '#/components/parameters/PublicationId' }],
 				responses: {

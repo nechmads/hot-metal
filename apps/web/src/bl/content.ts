@@ -56,6 +56,9 @@ export interface ContentPublication {
   cmsProvisioningStatus: 'none' | 'provisioning' | 'ready' | 'failed' | null
   cmsInstanceMeta?: string | null
   cmsBaseUrl?: string | null
+  customDomain?: string | null
+  /** Cloudflare for SaaS custom-hostname id of `customDomain`. */
+  cfHostnameId?: string | null
   autoPublishMode: AutoPublishMode
   cadencePostsPerWeek: number
   scoutSchedule: ScoutSchedule
@@ -184,6 +187,10 @@ export interface ContentDependencies extends AuthorizationDependencies {
   provisioning: {
     provision(id: string, retry?: boolean): Promise<void>
     deprovision(id: string): Promise<void>
+  }
+  customDomains: {
+    /** Unregisters a custom hostname from Cloudflare. One that is already gone counts as removed. */
+    remove(cfHostnameId: string): Promise<void>
   }
   feeds: { regenerate(slug: string): void }
   renderMarkdown(markdown: string): Promise<string>
@@ -1288,6 +1295,25 @@ export async function deletePublication(
         'DEPROVISION_FAILED',
         'Failed to tear down the EmDash instance. Publication not deleted — please try again.',
       )
+    }
+  }
+  // Free the custom domain so it can be connected to another blog later; left
+  // registered, Cloudflare refuses it as taken. It goes before the row so
+  // nothing is stranded if the Worker stops in between: should the row delete
+  // fail instead, the blog's domain check finds the hostname gone and clears
+  // it, and a retry deletes cleanly. A Cloudflare failure doesn't block the
+  // delete (the domain stops reaching us once its owner moves the DNS); it's
+  // logged so the hostname can be removed by hand.
+  if (pub.cfHostnameId) {
+    try {
+      await deps.customDomains.remove(pub.cfHostnameId)
+    } catch (error) {
+      deps.warn('Failed to remove custom hostname of deleted publication', {
+        publicationId: pub.id,
+        customDomain: pub.customDomain ?? null,
+        cfHostnameId: pub.cfHostnameId,
+        error: error instanceof Error ? error.message : String(error),
+      })
     }
   }
   await deps.publications.delete(pub.id)

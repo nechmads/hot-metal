@@ -356,12 +356,69 @@ describe('shared content BL', () => {
     deps.publications.getById.mockResolvedValue({
       ...publication,
       cmsProvider: 'emdash',
+      customDomain: 'blog.example.com',
+      cfHostnameId: 'cfh_1',
     })
     deps.provisioning.deprovision.mockRejectedValue(new Error('down'))
     await expect(deletePublication(owner, 'pub', deps)).rejects.toMatchObject({
       code: 'DEPROVISION_FAILED',
     })
     expect(deps.publications.delete).not.toHaveBeenCalled()
+    expect(deps.customDomains.remove).not.toHaveBeenCalled()
+  })
+  it("frees a deleted blog's custom domain before deleting the row", async () => {
+    const { deps } = fixture()
+    deps.publications.getById.mockResolvedValue({
+      ...publication,
+      customDomain: 'blog.example.com',
+      cfHostnameId: 'cfh_1',
+    })
+    const order: string[] = []
+    deps.customDomains.remove.mockImplementation(async () => {
+      order.push('domain')
+    })
+    deps.publications.delete.mockImplementation(async () => {
+      order.push('row')
+    })
+    await deletePublication(owner, 'pub', deps)
+    expect(deps.customDomains.remove).toHaveBeenCalledWith('cfh_1')
+    expect(order).toEqual(['domain', 'row'])
+  })
+  it("still deletes the blog when Cloudflare won't free its domain", async () => {
+    const { deps } = fixture()
+    deps.publications.getById.mockResolvedValue({
+      ...publication,
+      customDomain: 'blog.example.com',
+      cfHostnameId: 'cfh_1',
+    })
+    deps.customDomains.remove.mockRejectedValue(new Error('cf down'))
+    await deletePublication(owner, 'pub', deps)
+    expect(deps.publications.delete).toHaveBeenCalledWith('pub')
+    expect(deps.warn).toHaveBeenCalledWith(
+      expect.stringContaining('custom hostname'),
+      expect.objectContaining({ cfHostnameId: 'cfh_1', error: 'cf down' }),
+    )
+  })
+  it('a failed row delete after freeing the domain still fails, and a retry is clean', async () => {
+    const { deps } = fixture()
+    deps.publications.getById.mockResolvedValue({
+      ...publication,
+      customDomain: 'blog.example.com',
+      cfHostnameId: 'cfh_1',
+    })
+    deps.publications.delete.mockRejectedValueOnce(new Error('d1 down'))
+    await expect(deletePublication(owner, 'pub', deps)).rejects.toThrow(
+      'd1 down',
+    )
+    expect(deps.customDomains.remove).toHaveBeenCalledWith('cfh_1')
+    await deletePublication(owner, 'pub', deps)
+    expect(deps.publications.delete).toHaveBeenCalledTimes(2)
+  })
+  it('leaves Cloudflare alone for a blog without a custom domain', async () => {
+    const { deps } = fixture()
+    await deletePublication(owner, 'pub', deps)
+    expect(deps.customDomains.remove).not.toHaveBeenCalled()
+    expect(deps.publications.delete).toHaveBeenCalledWith('pub')
   })
   it('validates idea filter status before querying ideas', async () => {
     const { deps } = fixture()
