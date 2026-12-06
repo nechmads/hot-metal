@@ -39,6 +39,10 @@ export function useWriterChat({ sessionId, chatToken, onStateUpdate }: UseWriter
   return {
     messages: chat.messages,
     status: chat.status as ChatStatus,
+    /** The server is streaming a turn this tab didn't start (another tab, Autopilot, an assistant). */
+    isServerStreaming: chat.isServerStreaming,
+    /** A turn cut off by a deploy or a stalled stream is being picked up again. */
+    isRecovering: chat.isRecovering,
     error: chat.error,
     sendMessage: chat.sendMessage,
     stop: chat.stop,

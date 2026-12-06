@@ -7,6 +7,7 @@ import { useWriterChat } from '@/hooks/useWriterChat'
 import type { WriterAgentState } from '@/hooks/useWriterState'
 import type { Session } from '@/lib/types'
 import { Icon } from '../../icons'
+import { liveReplyId, toolLine } from './tool-line'
 import type { RoomState } from '../../data/useStoryActions'
 
 const CRAFT = ['Questions', 'Research', 'Draft', 'Polish'] as const
@@ -29,30 +30,12 @@ function craftStep(phase: WriterAgentState['writingPhase'] | undefined, hasDraft
   }
 }
 
-/** What each tool is doing, then what it did. */
-const TOOL_TEXT: Record<string, [string, string]> = {
-  research_topic: ['Researching', 'Researched the topic'],
-  search_web: ['Searching the web', 'Searched the web'],
-  search_news: ['Searching the news', 'Searched the news'],
-  crawl_url: ['Reading the page', 'Read the page'],
-  ask_question: ['Looking it up', 'Looked it up'],
-  save_draft: ['Writing the draft', 'Saved a new version'],
-  get_current_draft: ['Reading the draft', 'Read the draft'],
-  get_draft: ['Reading the draft', 'Read the draft'],
-  list_drafts: ['Looking at the versions', 'Looked at the versions'],
-  proofread_draft: ['Proofreading', 'Proofread the draft'],
-  generate_title: ['Thinking of a title', 'Picked a title'],
-  publish_to_cms: ['Publishing', 'Published'],
-}
-
-function ToolLine({ name, state }: { name: string; state: string }) {
-  const [doing, done] = TOOL_TEXT[name] ?? [name.replace(/_/g, ' '), name.replace(/_/g, ' ')]
-  const finished = state === 'output-available'
-  const failed = state === 'output-error'
+function ToolLine({ name, state, live }: { name: string; state: string; live: boolean }) {
+  const { text, tone } = toolLine(name, state, live)
   return (
-    <div className={`tool${finished ? ' done' : failed ? ' failed' : ''}`}>
-      {finished ? <Icon name="check" small /> : failed ? <Icon name="x" small /> : <span className="spin" aria-hidden="true" />}
-      {failed ? `${doing} didn’t work` : finished ? done : `${doing}…`}
+    <div className={`tool ${tone}`}>
+      {tone === 'running' ? <span className="spin" aria-hidden="true" /> : <Icon name={tone === 'done' ? 'check' : 'x'} small />}
+      {text}
     </div>
   )
 }
@@ -79,7 +62,8 @@ function Message({ message, streaming }: { message: UIMessage; streaming: boolea
         }
         if (part.type === 'dynamic-tool' || part.type.startsWith('tool-')) {
           const tool = part as { type: string; toolName?: string; toolCallId: string; state: string }
-          return <ToolLine key={tool.toolCallId} name={tool.toolName ?? part.type.replace(/^tool-/, '')} state={tool.state} />
+          const name = tool.toolName ?? part.type.replace(/^tool-/, '')
+          return <ToolLine key={tool.toolCallId} name={name} state={tool.state} live={streaming} />
         }
         return null
       })}
@@ -114,7 +98,7 @@ interface ChatPaneProps {
  * any running turn survive closing the panel.
  */
 export function ChatPane({ session, chatToken, open, focusRequest, onClose, phase, hasDraft, draftCount, onStateUpdate, onTurnDone }: ChatPaneProps) {
-  const { messages, status, error, sendMessage, stop } = useWriterChat({
+  const { messages, status, isServerStreaming, isRecovering, error, sendMessage, stop } = useWriterChat({
     sessionId: session.id,
     chatToken,
     onStateUpdate,
@@ -127,6 +111,8 @@ export function ChatPane({ session, chatToken, open, focusRequest, onClose, phas
   const stuck = useRef(true)
   const opened = useRef(false)
   const pending = status === 'submitted' || status === 'streaming'
+  // The reply whose turn is still going, wherever it started: its unfinished steps are running, not stopped.
+  const liveId = liveReplyId(messages, { status, serverStreaming: isServerStreaming, recovering: isRecovering })
 
   // Open the conversation once: with the composer's topic, or from the idea's research.
   // Autopilot and the Agents API also leave research on the story but write the
@@ -231,8 +217,8 @@ export function ChatPane({ session, chatToken, open, focusRequest, onClose, phas
               : 'Tell me what this story is about. I’ll ask a few questions, look things up, then draft it with you.'}
           </div>
         )}
-        {messages.map((m, i) => (
-          <Message key={m.id} message={m} streaming={pending && m.role === 'assistant' && i === messages.length - 1} />
+        {messages.map((m) => (
+          <Message key={m.id} message={m} streaming={m.id === liveId} />
         ))}
         {typing && (
           <div className="typing" role="status" aria-label="Your writing partner is replying">
