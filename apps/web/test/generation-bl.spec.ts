@@ -13,6 +13,7 @@ import type { AuthenticatedCaller } from '../src/bl/caller'
 import {
   deliverGenerationCallback,
   executeGenerationJob,
+  GenerationQuotaError,
   generateDraft,
   getDraftVersion,
   getGenerationJob,
@@ -317,6 +318,19 @@ describe('generation business layer', () => {
     expect(d.writer.publish).not.toHaveBeenCalled()
     expect(d.sessions.update).not.toHaveBeenCalled()
   })
+  it('refuses a first publish when the week is full', async () => {
+    const { d } = fixture()
+    vi.mocked(d.sessions.countCompletedForWeek).mockResolvedValue(3)
+    await expect(publishDraft(caller, { sessionId: 'session', slug: 'title' }, d)).rejects.toBeInstanceOf(GenerationQuotaError)
+    expect(d.writer.publish).not.toHaveBeenCalled()
+  })
+  it('does not meter an update of a post that is already live', async () => {
+    const { d, sessions } = fixture()
+    Object.assign(sessions.get('session')!, { status: 'completed', cmsPostId: 'post' })
+    vi.mocked(d.sessions.countCompletedForWeek).mockResolvedValue(3)
+    await expect(publishDraft(caller, { sessionId: 'session', slug: 'title' }, d)).resolves.toMatchObject({ success: true })
+    expect(d.sessions.countCompletedForWeek).not.toHaveBeenCalled()
+  })
   it('returns partial social outcomes without repeating the successful blog write', async () => {
     const { d } = fixture()
     vi.mocked(d.social.share).mockResolvedValue({
@@ -533,7 +547,7 @@ describe('generation business layer', () => {
     d.now = () => Math.floor(Date.now() / 1000)
     try {
       f.sql.exec(
-        "CREATE TABLE users(id TEXT PRIMARY KEY);CREATE TABLE publications(id TEXT PRIMARY KEY,user_id TEXT);CREATE TABLE sessions(id TEXT PRIMARY KEY,publication_id TEXT,status TEXT,updated_at INTEGER);INSERT INTO users VALUES('user');INSERT INTO publications VALUES('pub','user');",
+        "CREATE TABLE users(id TEXT PRIMARY KEY);CREATE TABLE publications(id TEXT PRIMARY KEY,user_id TEXT);CREATE TABLE sessions(id TEXT PRIMARY KEY,publication_id TEXT,status TEXT,published_at INTEGER);INSERT INTO users VALUES('user');INSERT INTO publications VALUES('pub','user');",
       )
       f.sql.exec(
         readFileSync(
@@ -549,16 +563,19 @@ describe('generation business layer', () => {
       d.sessions.create = async (input) => {
         const value = await create(input)
         f.sql
-          .prepare('INSERT INTO sessions VALUES(?,?,?,?)')
-          .run(value.id, value.publicationId, value.status, d.now())
+          .prepare('INSERT INTO sessions VALUES(?,?,?,NULL)')
+          .run(value.id, value.publicationId, value.status)
         return value
       }
       d.sessions.update = async (id, input) => {
         const value = await update(id, input)
+        // Mirrors the DAL: the first post link stamps published_at once.
         if (input.status)
           f.sql
-            .prepare('UPDATE sessions SET status=?,updated_at=? WHERE id=?')
-            .run(input.status, d.now(), id)
+            .prepare(
+              'UPDATE sessions SET status=?,published_at=CASE WHEN ? IS NOT NULL THEN COALESCE(published_at,?) ELSE published_at END WHERE id=?',
+            )
+            .run(input.status, input.cmsPostId ?? null, d.now(), id)
         return value
       }
       d.jobs = {

@@ -67,6 +67,8 @@ export interface Session {
 	styleId: string | null
 	/** When a draft written for the writer started waiting for review; null when there is nothing new. */
 	readyAt: number | null
+	/** When the story first went live from Hot Metal; never changes after. Null if it never did. */
+	publishedAt: number | null
 	createdAt: number
 	updatedAt: number
 }

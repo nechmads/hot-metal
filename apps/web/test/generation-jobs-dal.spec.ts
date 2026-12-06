@@ -13,7 +13,7 @@ import {
 function fixture() {
   const value = createSqliteD1()
   value.sql.exec(
-    `CREATE TABLE users(id TEXT PRIMARY KEY);CREATE TABLE publications(id TEXT PRIMARY KEY,user_id TEXT);CREATE TABLE sessions(id TEXT PRIMARY KEY,publication_id TEXT,status TEXT,updated_at INTEGER);INSERT INTO users VALUES('owner');INSERT INTO publications VALUES('pub','owner');`,
+    `CREATE TABLE users(id TEXT PRIMARY KEY);CREATE TABLE publications(id TEXT PRIMARY KEY,user_id TEXT);CREATE TABLE sessions(id TEXT PRIMARY KEY,publication_id TEXT,status TEXT,published_at INTEGER);INSERT INTO users VALUES('owner');INSERT INTO publications VALUES('pub','owner');`,
   )
   value.sql.exec(
     readFileSync(
@@ -134,6 +134,18 @@ describe('durable generation job SQL', () => {
     expect(await getMcpGenerationJob(f.db, 'job')).toMatchObject({
       state: 'published',
     })
+  })
+  it('counts a story in the week it went live, not when it was last edited or deleted', async () => {
+    const weekStart = 1_000
+    const reserve = (id: string) =>
+      reserveMcpGenerationJob(f.db, { ...input, id, requestKey: id, quotaLimit: 1, weekStart })
+    // Published last week, edited (status re-set) this week: no slot used.
+    f.sql.prepare("INSERT INTO sessions VALUES('old','pub','completed',?)").run(weekStart - 1)
+    expect(await reserve('first')).toMatchObject({ created: true })
+    await updateMcpGenerationJob(f.db, 'first', { state: 'failed' })
+    // Published this week, then deleted: the slot stays used.
+    f.sql.prepare("INSERT INTO sessions VALUES('gone','pub','archived',?)").run(weekStart)
+    await expect(reserve('second')).rejects.toThrow('GENERATION_QUOTA_EXCEEDED')
   })
   it('counts a completed session once even if job reconciliation was unavailable', async () => {
     await reserveMcpGenerationJob(f.db, input)

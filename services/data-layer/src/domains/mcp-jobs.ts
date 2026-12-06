@@ -87,10 +87,10 @@ export async function reserveMcpGenerationJob(
     (id,user_id,connection_id,publication_id,request_key,fingerprint,caller_json,command_json,state,created_at,updated_at)
     SELECT ?,?,?,?,?,?,?,?,'queued',?,?
     WHERE ? < 0 OR (
-      (SELECT COUNT(*) FROM sessions WHERE publication_id = ? AND status = 'completed' AND updated_at >= ?) +
+      (SELECT COUNT(*) FROM sessions WHERE publication_id = ? AND published_at >= ?) +
       (SELECT COUNT(*) FROM mcp_generation_jobs WHERE publication_id = ? AND created_at >= ?
         AND state IN ('queued','running','draft_ready','publish_unknown')
-        AND NOT EXISTS (SELECT 1 FROM sessions completed WHERE completed.id = mcp_generation_jobs.id AND completed.status = 'completed'))
+        AND NOT EXISTS (SELECT 1 FROM sessions published WHERE published.id = mcp_generation_jobs.id AND published.published_at IS NOT NULL))
     ) < ?
     ON CONFLICT(request_key) DO NOTHING RETURNING *`,
     )
