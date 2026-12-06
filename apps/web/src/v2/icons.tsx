@@ -67,6 +67,16 @@ const PATHS = {
   spark: <path d="M12 3.5l1.9 5 5.1 1.9-5.1 1.9-1.9 5-1.9-5L5 10.4l5.1-1.9z" />,
   x: <path d="M6 6l12 12M18 6L6 18" />,
   pen: <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" />,
+  image: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+      <circle cx="9" cy="10" r="1.6" />
+      <path d="M20.5 16l-4.6-4.6L7 19.5" />
+    </>
+  ),
+  upload: <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15" />,
+  refresh: <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4h-4" />,
+  trash: <path d="M5 7h14M10 7V5h4v2M7 7l1 12.5h8L17 7" />,
   stop: <rect x="7" y="7" width="10" height="10" rx="2" />,
   ext: (
     <>

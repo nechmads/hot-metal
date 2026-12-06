@@ -76,9 +76,6 @@
     },
   ],
 
-  // Workers AI binding (for image generation)
-  "ai": { "binding": "AI" },
-
   // R2 bucket for generated images
   "r2_buckets": [
     {

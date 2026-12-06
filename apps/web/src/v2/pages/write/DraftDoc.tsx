@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { MemoizedMarkdown } from '@/components/memoized-markdown'
-import { TiptapEditor } from '@/components/draft/TiptapEditor'
+import { TiptapEditor, type TiptapEditorHandle } from '@/components/draft/TiptapEditor'
 import type { Session } from '@/lib/types'
 import { Icon } from '../../icons'
 import { Popover } from '../../shell/Popover'
 import { BlogTag } from '../../shell/BlogTag'
 import { useV2 } from '../../shell/V2Context'
+import { CoverImage } from './CoverImage'
 import { MovePicker } from './MovePicker'
 import type { SaveStatus, useDraft } from './useDraft'
 
@@ -148,11 +149,51 @@ interface DraftDocProps {
   /** The partner is writing the first draft right now. */
   writing: boolean
   onMoved: (session: Session) => void
+  /** The featured image was set or removed. */
+  onCover: (url: string | null) => void
+}
+
+/** While editing: puts an image into the draft where the cursor is. */
+function InlineImageButton({ editor }: { editor: RefObject<TiptapEditorHandle | null> }) {
+  const input = useRef<HTMLInputElement>(null)
+  const [uploading, setUploading] = useState(false)
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        hidden
+        onChange={async (e) => {
+          const file = e.target.files?.[0]
+          e.target.value = ''
+          if (!file || !editor.current) return
+          setUploading(true)
+          try {
+            await editor.current.uploadImage(file)
+          } finally {
+            setUploading(false)
+          }
+        }}
+      />
+      <button
+        type="button"
+        className="vbtn ghost sm"
+        aria-busy={uploading || undefined}
+        aria-disabled={uploading || undefined}
+        title="Add an image here. You can also paste or drop one."
+        onClick={() => !uploading && input.current?.click()}
+      >
+        <Icon name="image" small /> {uploading ? 'Adding…' : 'Image'}
+      </button>
+    </>
+  )
 }
 
 /** The story itself: where it's going, the title, and the latest draft. */
-export function DraftDoc({ session, draft, published, writing, onMoved }: DraftDocProps) {
+export function DraftDoc({ session, draft, published, writing, onMoved, onCover }: DraftDocProps) {
   const { pubs } = useV2()
+  const editor = useRef<TiptapEditorHandle>(null)
   const { content, editing } = draft
   const title = content?.title?.trim() || session.title?.trim() || 'Untitled story'
   const sources = editing ? [] : parseSources(content?.citations ?? null)
@@ -194,7 +235,7 @@ export function DraftDoc({ session, draft, published, writing, onMoved }: DraftD
   } else if (content) {
     body = editing ? (
       <div className="vprose editing">
-        <TiptapEditor sessionId={session.id} content={draft.editorSeed} onUpdate={draft.edit} />
+        <TiptapEditor ref={editor} sessionId={session.id} content={draft.editorSeed} onUpdate={draft.edit} />
       </div>
     ) : (
       <div className={`vprose${draft.loadingContent ? ' switching' : ''}`}>
@@ -220,6 +261,7 @@ export function DraftDoc({ session, draft, published, writing, onMoved }: DraftD
               {editing || draft.saveStatus !== 'stuck' ? SAVE_TEXT[draft.saveStatus] : 'Couldn’t save your last edits'}
             </span>
           )}
+          {editing && content && !draft.loadingContent && <InlineImageButton editor={editor} />}
           {/* Done stays even if the story is published mid-edit, so editing can end. */}
           {editing ? (
             <button type="button" className="vbtn line sm" onClick={() => void draft.stopEditing()}>
@@ -241,6 +283,7 @@ export function DraftDoc({ session, draft, published, writing, onMoved }: DraftD
           <MovePicker session={session} onMoved={onMoved} />
         )}
       </div>
+      <CoverImage sessionId={session.id} url={session.featuredImageUrl} hasDraft={hasDrafts} published={published} onChange={onCover} />
       {editing && content ? (
         <TitleInput key={content.version} initial={draft.titleSeed || session.title || ''} onChange={draft.rename} />
       ) : (

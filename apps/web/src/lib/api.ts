@@ -276,8 +276,9 @@ export async function uploadInlineImage(
   })
 }
 
-export async function selectFeaturedImage(sessionId: string, imageUrl: string): Promise<{ featuredImageUrl: string }> {
-  return request<{ featuredImageUrl: string }>(`/api/sessions/${sessionId}/select-image`, {
+/** Sets the story's featured image, or clears it with null. */
+export async function selectFeaturedImage(sessionId: string, imageUrl: string | null): Promise<{ featuredImageUrl: string | null }> {
+  return request<{ featuredImageUrl: string | null }>(`/api/sessions/${sessionId}/select-image`, {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify({ imageUrl }),

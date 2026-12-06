@@ -197,6 +197,7 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
             published={published}
             writing={!!agent?.isGenerating && agent.writingPhase === 'drafting'}
             onMoved={setSession}
+            onCover={(url) => setSession((s) => ({ ...s, featuredImageUrl: url }))}
           />
         </div>
         {/* The agent hooks suspend while the connection is set up. */}
