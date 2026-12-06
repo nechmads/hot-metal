@@ -17,7 +17,7 @@ import {
 import { editedAgo, relativeTime } from '../lib/time'
 import { destinations, v2Path } from '../paths'
 import { BlogTag } from '../shell/BlogTag'
-import { ScopeSwitcher } from '../shell/ScopeSwitcher'
+import { BlogFilter, ScopeSwitcher } from '../shell/ScopeSwitcher'
 import { Segmented, type SegmentOption } from '../shell/Segmented'
 import { useV2 } from '../shell/V2Context'
 
@@ -131,6 +131,8 @@ export function StoriesPage() {
   const counts = countByStage(items)
   const hasAnything = !!data && (data.sessions.some((s) => s.status !== 'archived') || data.ideas.length > 0)
   const showFilter = hasAnything && items.length > 0
+  // The blog filter stays when a blog has nothing yet, so the writer can switch back.
+  const showBlogFilter = hasAnything && !!pubs?.length
   // Tag rows with their blog only when that tells the writer something.
   const showTag = scope === 'all' && ((pubs?.length ?? 0) > 1 || items.some((i) => !i.publicationId))
 
@@ -213,16 +215,19 @@ export function StoriesPage() {
             </button>
           </div>
         )}
-        {showFilter && (
-          <div className="st" style={stagger(1)}>
-            <Segmented
-              options={options}
-              value={filter}
-              onChange={setFilter}
-              label="Show"
-              controls={listId}
-              idPrefix={tabId}
-            />
+        {(showFilter || showBlogFilter) && (
+          <div className="filters st" style={stagger(1)}>
+            {showFilter && (
+              <Segmented
+                options={options}
+                value={filter}
+                onChange={setFilter}
+                label="Show"
+                controls={listId}
+                idPrefix={tabId}
+              />
+            )}
+            {showBlogFilter && <BlogFilter />}
           </div>
         )}
         <div

@@ -33,9 +33,81 @@ function Tick({ on }: { on: boolean }) {
   ) : null
 }
 
+/** The choices in a scope menu: all blogs, each blog, and (optionally) a new one. */
+function ScopeItems({ pubs, onChoose, withNew }: { pubs: PublicationConfig[]; onChoose: (next: string) => void; withNew: boolean }) {
+  const { scope } = useV2()
+  return (
+    <>
+      <button type="button" role="menuitemradio" aria-checked={scope === 'all'} onClick={() => onChoose('all')}>
+        <AllBlogsAvatar pubs={pubs} />
+        All blogs
+        <Tick on={scope === 'all'} />
+      </button>
+      <div className="sep" role="separator" />
+      {pubs.map((p) => (
+        <button key={p.id} type="button" role="menuitemradio" aria-checked={scope === p.id} onClick={() => onChoose(p.id)}>
+          <BlogAvatar pub={p} />
+          {p.name}
+          <Tick on={scope === p.id} />
+        </button>
+      ))}
+      {withNew && (
+        <>
+          <div className="sep" role="separator" />
+          <button type="button" role="menuitem" onClick={() => onChoose('new')}>
+            <span className="av blank">
+              <Icon name="plus" small />
+            </span>
+            New blog
+          </button>
+        </>
+      )}
+    </>
+  )
+}
+
+/**
+ * A compact "which blog" filter for a list. It changes the same scope as the
+ * switcher at the top, so the two always agree. Hidden until there is a blog.
+ */
+export function BlogFilter() {
+  const { pubs, setScope, scopedPub } = useV2()
+  const anchor = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
+  if (!pubs?.length) return null
+  const choose = (next: string) => {
+    setOpen(false)
+    anchor.current?.focus()
+    setScope(next)
+  }
+  return (
+    <>
+      <button
+        ref={anchor}
+        type="button"
+        className="blogfilter"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Blog: ${scopedPub ? scopedPub.name : 'All blogs'}`}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {scopedPub ? <BlogAvatar pub={scopedPub} small /> : <AllBlogsAvatar pubs={pubs} />}
+        <span className="nm">{scopedPub ? scopedPub.name : 'All blogs'}</span>
+        <Icon name="down" small />
+      </button>
+      {open && (
+        <Popover anchorRef={anchor} onClose={close} label="Blog">
+          <ScopeItems pubs={pubs} onChoose={choose} withNew={false} />
+        </Popover>
+      )}
+    </>
+  )
+}
+
 /** "All blogs" or one blog. Everything on the page follows this choice. */
 export function ScopeSwitcher() {
-  const { pubs, scope, setScope, scopedPub } = useV2()
+  const { pubs, setScope, scopedPub } = useV2()
   const startBlog = useStartBlog()
   const anchor = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
@@ -78,32 +150,7 @@ export function ScopeSwitcher() {
       </button>
       {open && (
         <Popover anchorRef={anchor} onClose={close} label="Show">
-          <button type="button" role="menuitemradio" aria-checked={scope === 'all'} onClick={() => choose('all')}>
-            <AllBlogsAvatar pubs={pubs} />
-            All blogs
-            <Tick on={scope === 'all'} />
-          </button>
-          <div className="sep" role="separator" />
-          {pubs.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              role="menuitemradio"
-              aria-checked={scope === p.id}
-              onClick={() => choose(p.id)}
-            >
-              <BlogAvatar pub={p} />
-              {p.name}
-              <Tick on={scope === p.id} />
-            </button>
-          ))}
-          <div className="sep" role="separator" />
-          <button type="button" role="menuitem" onClick={() => choose('new')}>
-            <span className="av blank">
-              <Icon name="plus" small />
-            </span>
-            New blog
-          </button>
+          <ScopeItems pubs={pubs} onChoose={choose} withNew />
         </Popover>
       )}
     </>
