@@ -358,6 +358,7 @@
 .v2 .tool { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink-3); padding: 2px 4px; animation: v2-fadein .3s }
 .v2 .tool.done svg { color: var(--green) }
 .v2 .tool.failed svg { color: #b91c1c }
+.v2 .tool.stopped svg { color: var(--ink-3) }
 .v2 .tool .spin { width: 12px; height: 12px; border-radius: 50%; border: 1.6px solid var(--line-2); border-top-color: var(--amber); animation: v2-spin .8s linear infinite; flex: none }
 @keyframes v2-spin { to { transform: rotate(360deg) } }
 .v2 .typing { display: inline-flex; gap: 4px; padding: 14px 16px; background: var(--sunk); border-radius: 16px; border-bottom-left-radius: 5px; width: max-content; animation: v2-msgin .3s var(--ease) }

@@ -161,6 +161,11 @@ Stories.
   the connection or a running reply. On desktop it is a side panel that starts
   open. Below 900px it is a bottom sheet that starts closed, and opens by itself
   only when the story has no draft yet.
+  Each tool call shows as a step line (`tool-line.ts`). A step is only shown as
+  running while its turn is live: this tab's reply, a turn the server is
+  streaming from elsewhere (another tab, Autopilot, an assistant), or one being
+  recovered after a deploy. A step that a finished turn left unfinished (it was
+  stopped or cut off) reads "… didn’t finish" instead of spinning forever.
 - `useDraft.ts` loads versions and saves hand edits after a 1.5s pause.
 
 Decisions and why:
