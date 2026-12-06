@@ -1,5 +1,8 @@
 @import "tailwindcss";
 @source "../node_modules/streamdown/dist/index.js";
+/* The new dashboard (src/v2) ships its own scoped stylesheet. Keep Tailwind from
+   generating classic utilities out of words in v2 files. */
+@source not "./v2";
 
 /* Markdown Table Styling (Tailwind @apply) */
 .markdown-body {

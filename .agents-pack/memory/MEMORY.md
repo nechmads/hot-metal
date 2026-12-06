@@ -13,3 +13,5 @@ High-value orientation notes. One line per memory.
 
 - [October 2026 upgrade safeguards](shared/2026-10-29-dependency-upgrade-contract.md) — Astro upstream fix, compiler compatibility, and FTS5-safe recovery; check live fleet metadata before inferring deployment from PR text.
 - [EmDash 1.7 rollout: exact Tiptap pins, migration 095 precheck](shared/2026-12-04-emdash-1-7-rollout.md) — never override the EmDash admin's Tiptap pins; precheck for plugin-storage unique indexes before 095; current fleet release.
+- [Dashboard v2: keep classic untouched; preview v2 without sign-in](shared/2026-12-04-dashboard-v2-checks.md) — Tailwind `@source not "./v2"`, classic `.btn`/`.dark`/`.prose` collisions, Streamdown's data-attribute markup, popover layer, and mocked preview harnesses.
+- [No Prettier config in apps/web](shared/2026-12-05-no-prettier-config.md) — default `prettier --write` rewrites whole files; use `--no-semi --single-quote`, and never on `bl/content.ts` or `tools/cms-publish.ts`.

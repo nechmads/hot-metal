@@ -274,10 +274,10 @@ EmDash instance — see `docs/emdash-integration-guide.md` for that split.
 | --- | --- | --- |
 | `GET` | `/me` | The authenticated user (id, email, name, tier). |
 | `GET` | `/publications` | List your publications. |
-| `POST` | `/publications` | Create one. Metered by `publicationsPerUser`. |
+| `POST` | `/publications` | Create one. Metered by `publicationsPerUser`. Accepts `templateId` and `tagline`. `409` when the slug is taken or reserved. |
 | `GET` | `/publications/{id}` | One publication, with its topics. |
-| `PATCH` | `/publications/{id}` | Update name, branding, schedule, auto-publish mode. |
-| `DELETE` | `/publications/{id}` | Delete it and its topics/ideas, preserving writing sessions (deprovisions a dedicated EmDash instance). |
+| `PATCH` | `/publications/{id}` | Update name, slug, template, `tagline`, schedule, auto-publish mode. `409` when a new slug is taken or reserved. |
+| `DELETE` | `/publications/{id}` | Delete it and its topics/ideas, preserving writing sessions (deprovisions a dedicated EmDash instance and releases its custom domain). |
 | `GET` | `/publications/{pubId}/topics` | List topics. |
 | `POST` | `/publications/{pubId}/topics` | Create one. Metered by `topicsPerPublication`. |
 | `PATCH` / `DELETE` | `/topics/{id}` | Update or delete a topic. |
@@ -546,6 +546,12 @@ A database failure rolls back those link changes. The dashboard displays failure
 inside its confirmation dialog and allows retry. EmDash infrastructure teardown
 precedes the database batch and cannot be rolled back by it.
 
+A connected custom domain is unregistered from Cloudflare before the database
+batch, so the same domain can later be connected to another publication. A
+Cloudflare failure there does not block the delete; it is logged
+(`Failed to remove custom hostname of deleted publication`, with `cfHostnameId`)
+for manual cleanup.
+
 
 ## Dashboard bulk idea management
 
@@ -595,3 +601,184 @@ once everything has been dismissed/deleted. Ideas created between attempts are
 new matching rows and will be affected. The dashboard asks for confirmation for
 both actions and does not automatically retry. Deploy the data-layer Worker
 before the web Worker; no schema migration is required.
+
+## Dashboard current user (`GET` / `PATCH /api/me`)
+
+`GET /api/me` returns the signed-in dashboard user. It is authenticated with the
+Clerk JWT in `Authorization: Bearer <token>` and takes no parameters or body.
+(The API-key surface has its own `GET /agents-api/v1/me`, which does not include
+`dashboardV2`.)
+
+```sh
+curl 'https://hotmetalapp.com/api/me' -H 'Authorization: Bearer <clerk-jwt>'
+```
+
+Success: HTTP 200
+
+```json
+{
+  "id": "user_2abcDEF",
+  "email": "ada@example.com",
+  "name": "Ada Lovelace",
+  "tier": "creator",
+  "defaultStyleId": "style_9f2c",
+  "dashboardV2": true
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string | Clerk user ID. |
+| `email`, `name` | string | From the current Clerk session claims. |
+| `tier` | string | The account's plan tier. |
+| `defaultStyleId` | string or null | The account's default voice (a writing style ID), or `null`. |
+| `dashboardV2` | boolean | `true` when the account may open the new dashboard at `/v2`. |
+
+`dashboardV2` comes from the `DASHBOARD_V2_ALLOWLIST` Worker secret: a comma- or
+whitespace-separated list of Clerk user IDs (matched exactly) and/or email
+addresses (matched without case). Unset or empty means `false` for everyone.
+It only decides which UI the SPA shows; every API is still authorized per
+request. Set it with `wrangler secret put DASHBOARD_V2_ALLOWLIST` in
+`apps/web`. See [dashboard-v2.md](dashboard-v2.md).
+
+Errors use `{ "error": "message" }`: 401 for a missing or invalid token, 403
+when the account is unavailable.
+
+### `PATCH /api/me` — change the default voice
+
+The only account setting changed here is `defaultStyleId`: the voice used when
+neither the story nor its blog has one (story voice, then blog voice, then this).
+It must be a built-in style or one of the caller's own (`GET /api/styles`);
+`null` clears it. Deleting the style clears it too.
+
+```sh
+curl -X PATCH 'https://hotmetalapp.com/api/me' \
+  -H 'Authorization: Bearer <clerk-jwt>' \
+  -H 'Content-Type: application/json' \
+  -d '{"defaultStyleId":"style_9f2c"}'
+```
+
+Success: HTTP 200 with the same body as `GET /api/me`. Errors: 400 for a
+non-object body, any other field, a non-string value or an unknown style; 403
+for a non-dashboard caller. `defaultStyleId` is not part of the Agents API
+`GET /agents-api/v1/me`.
+
+## Email preferences (`GET` / `PATCH /api/notifications/preferences`)
+
+Which emails Hot Metal sends the signed-in dashboard user. Both calls use the
+Clerk JWT in `Authorization: Bearer <token>`. The first `GET` creates the
+preferences with every email on.
+
+| Field | Type | The email |
+|---|---|---|
+| `newIdeas` | boolean | Autopilot found new ideas for one of the user's blogs. |
+| `draftReady` | boolean | Autopilot wrote a draft that is waiting for review. |
+| `postPublished` | boolean | Autopilot published a post on its own. |
+| `newComment` | boolean | A reader commented on one of the user's posts. |
+
+```sh
+curl 'https://hotmetalapp.com/api/notifications/preferences' -H 'Authorization: Bearer <clerk-jwt>'
+```
+
+Success: HTTP 200
+
+```json
+{ "newIdeas": true, "draftReady": true, "postPublished": false, "newComment": true }
+```
+
+`PATCH` changes only the fields it is sent (at least one) and returns all four:
+
+```sh
+curl -X PATCH 'https://hotmetalapp.com/api/notifications/preferences' \
+  -H 'Authorization: Bearer <clerk-jwt>' \
+  -H 'Content-Type: application/json' \
+  -d '{"newComment":false}'
+```
+
+Success: HTTP 200 with the same body as `GET`. Errors: 400 when the body is not
+a JSON object, a field is not a boolean, or no field is sent; 401 for a missing
+or invalid token. Unknown fields are ignored. (Until 2026-12-05 the `PATCH`
+ignored `newComment`, so a request carrying only that field was refused with
+400.)
+
+## Dashboard v2 endpoints
+
+Added for the new dashboard (see [dashboard-v2.md](dashboard-v2.md)); classic
+can use them too. All are Clerk-authenticated (`Authorization: Bearer
+<clerk-jwt>`), take JSON, and return errors as `{ "error": "message" }`. Times
+are Unix seconds.
+
+### Move a story: `PATCH /api/sessions/:id`
+
+Besides `title` and `status`, the body may carry:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `publicationId` | string or null | Move the story to another blog you own, or to no blog (`null`). Sending its current blog is a no-op. |
+| `readyAt` | `null` only | Clear "ready for review" (the writer has looked at it). Setting a time is refused. |
+
+```sh
+curl -X PATCH 'https://hotmetalapp.com/api/sessions/ses_123' \
+  -H 'Authorization: Bearer <clerk-jwt>' \
+  -H 'Content-Type: application/json' \
+  -d '{"publicationId":"pub_456","readyAt":null}'
+```
+
+Success: HTTP 200 with the session. Sessions now include `readyAt` (number or
+`null`): set when a draft is written for the writer (Autopilot or the Agents
+API `drafts/generate`), cleared when it is published, when the writer chats in
+the story, or by this PATCH. Errors: 400 for a malformed `publicationId` or a
+non-null `readyAt`; 404 for an unknown session or a blog you don't own; 409
+`A published story cannot move to another blog`, or while an Agents API
+generation job is still writing it (`queued`/`running`). A move takes effect on
+the writer's next turn (its voice falls back to the new blog's). Clearing an
+already-clear `readyAt` writes nothing. Clearing it on its own does not change
+`updatedAt` (reading a draft is not editing it).
+
+The first publish from the writer chat (the agent's publish tool) now also
+marks the session `completed` with its `cmsPostId`, like
+`POST /api/sessions/:id/publish`, so it appears with published stories and
+counts toward the weekly quota. A later chat re-publish keeps the recorded link.
+
+### Ideas across all blogs: `GET /api/ideas?status=`
+
+Returns `{ "data": Idea[] }`, newest first, from every blog you own. `status`
+is optional: `new`, `reviewed`, `promoted` or `dismissed` (400 otherwise).
+
+```sh
+curl 'https://hotmetalapp.com/api/ideas?status=new' -H 'Authorization: Bearer <clerk-jwt>'
+```
+
+### Blog address check: `GET /api/publications/slug-available?slug=`
+
+A blog lives at `<slug>.hotmetalapp.com`, and slugs are unique across all
+accounts. This says whether one is free, without revealing whose blog has it:
+
+```json
+{ "slug": "field-notes", "available": true }
+{ "slug": "www", "available": false, "reason": "reserved" }
+```
+
+`reason` is `invalid` (not lowercase words joined by single dashes, or longer
+than 63 characters), `reserved` (a Hot Metal subdomain such as `www`, `cms`,
+`images`) or `taken`. 400 when `slug` is missing. Creating or renaming a blog
+onto an unavailable address returns 409 (`invalid` stays a 400). The check is
+advisory: a unique index on `publications.slug` is the final guard.
+
+### Template and tagline on create / update
+
+`POST /api/publications` now stores `templateId` (one of the template IDs,
+default `starter`) and `tagline`. `PATCH /api/publications/:id` accepts
+`tagline`. `tagline` is a string of at most 160 characters; it is trimmed, and
+empty or `null` clears it.
+
+### Published stories (G7)
+
+No new endpoint: `GET /api/sessions?status=completed` lists stories published
+from Hot Metal (`cmsPostId` set). Posts written elsewhere stay on
+`GET /api/publications/:id/posts`.
+
+Deploy order: apply migration `0025` first (`pnpm dal:migrate:remote`), then
+deploy data-layer, then web. The code expects the new columns (for example,
+deleting a writing style also clears `users.default_style_id`), so do not
+deploy before migrating. content-scout is unchanged.

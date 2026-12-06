@@ -1,7 +1,13 @@
 import { getAgentByName } from 'agents'
 import type { WriterAgent } from '../agent/writer-agent'
 import { marked } from 'marked'
-import { CmsApiError, getCmsClient, logger } from '@hotmetal/shared'
+import {
+  CloudflareHostnamesError,
+  CmsApiError,
+  createCloudflareHostnamesClient,
+  getCmsClient,
+  logger,
+} from '@hotmetal/shared'
 import {
   triggerEmdashProvision,
   triggerEmdashDeprovision,
@@ -19,6 +25,8 @@ type ContentEnvironment = Pick<
   | 'PROVISIONER'
   | 'DEFAULT_CMS_PROVIDER'
   | 'WRITER_AGENT'
+  | 'CF_ZONE_ID'
+  | 'CF_API_TOKEN'
 > & { PROVISIONER_API_KEY?: string; MCP_ENABLED?: string }
 
 /** Runtime wiring for shared content operations, independent of either public protocol. */
@@ -29,10 +37,14 @@ export function createContentDependencies(
   const dal = env.DAL
   return {
     mcpEnabled: env.MCP_ENABLED === 'true',
-    users: { getById: (id) => dal.getUserById(id) },
+    users: {
+      getById: (id) => dal.getUserById(id),
+      update: (id, input) => dal.updateUser(id, input),
+    },
     connections: { getById: (id) => dal.getMcpConnectionById(id) },
     publications: {
       getById: (id) => dal.getPublicationById(id),
+      getBySlug: (slug) => dal.getPublicationBySlug(slug),
       listByUser: (id) => dal.listPublicationsByUser(id),
       countByUser: (id) => dal.countPublicationsByUser(id),
       create: (input) =>
@@ -41,6 +53,7 @@ export function createContentDependencies(
           description: input.description ?? undefined,
           writingTone: input.writingTone ?? undefined,
           styleId: input.styleId ?? undefined,
+          tagline: input.tagline ?? undefined,
           cmsProvisioningStatus: input.cmsProvisioningStatus ?? undefined,
         }),
       update: (id, input) => dal.updatePublication(id, input),
@@ -54,6 +67,8 @@ export function createContentDependencies(
       countByPublication: (id) => dal.countIdeasByPublication(id),
       recentByPublications: (ids, limit) =>
         dal.listRecentIdeasForUser(ids, limit),
+      listByPublications: (ids, filters) =>
+        dal.listIdeasByPublications(ids, filters),
       updateStatus: (id, status) => dal.updateIdeaStatus(id, status),
       dismissByPublications: (ids) => dal.dismissIdeasByPublications(ids),
       deleteByPublications: (ids) => dal.deleteIdeasByPublications(ids),
@@ -87,6 +102,24 @@ export function createContentDependencies(
       provision: (id, retry) =>
         triggerEmdashProvision(env, id, retry ? 'retry' : 'create'),
       deprovision: (id) => triggerEmdashDeprovision(env, id),
+    },
+    customDomains: {
+      remove: async (cfHostnameId) => {
+        const cf = createCloudflareHostnamesClient({
+          zoneId: env.CF_ZONE_ID,
+          apiToken: env.CF_API_TOKEN,
+        })
+        try {
+          await cf.delete(cfHostnameId)
+        } catch (error) {
+          if (
+            error instanceof CloudflareHostnamesError &&
+            error.statusCode === 404
+          )
+            return
+          throw error
+        }
+      },
     },
     feeds: {
       regenerate: (slug) => {

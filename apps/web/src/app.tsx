@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router'
 import { AnalyticsProviderWrapper } from '@/providers/AnalyticsProviderWrapper'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
+import { DashboardV2Route } from '@/components/auth/DashboardV2Route'
 import { LandingPage } from '@/pages/LandingPage'
 import { SignInPage } from '@/pages/SignInPage'
 import { SignUpPage } from '@/pages/SignUpPage'
@@ -49,6 +50,9 @@ export default function App() {
         <Route path="/analyze/reports/:reportId" element={<AnalyzeReportPage />} />
 
         <Route path="/connect/mcp" element={<ProtectedRoute><McpConsentPage /></ProtectedRoute>} />
+
+        {/* New dashboard (allow-listed accounts only until switch day) */}
+        <Route path="/v2/*" element={<ProtectedRoute><DashboardV2Route /></ProtectedRoute>} />
 
         {/* Protected routes — require Clerk auth */}
         <Route

@@ -296,7 +296,48 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
     return super.onMessage(connection, message);
   }
 
-  /** Resolve custom writing style: session > publication > default. */
+  /**
+   * Re-read the story's blog and voice, which can change outside this agent
+   * (the dashboard can move a story to another blog). When the writer is
+   * working in the story, also mark an Autopilot draft as looked at.
+   * Best-effort: a failed read keeps the cached state rather than block a turn.
+   */
+  private async syncSessionRecord(writerIsHere: boolean): Promise<void> {
+    try {
+      const session = await this.env.DAL.getSessionById(this.name);
+      if (!session) return;
+      // D1 is the truth, except for older chat publishes that were never
+      // recorded there: then only this agent knows the post's blog, so it
+      // must not follow a move. (Recorded publishes can't be moved.)
+      const publicationId =
+        this.state.cmsPostId && !session.cmsPostId
+          ? this.state.publicationId
+          : session.publicationId;
+      if (publicationId !== session.publicationId) {
+        logger("web").warn("Published story was moved; keeping its blog", {
+          sessionId: this.name,
+        });
+      }
+      if (
+        publicationId !== this.state.publicationId ||
+        session.styleId !== this.state.styleId
+      ) {
+        this.setState({
+          ...this.state,
+          publicationId,
+          styleId: session.styleId,
+        });
+      }
+      if (writerIsHere && session.readyAt !== null)
+        await this.env.DAL.updateSession(session.id, { readyAt: null });
+    } catch {
+      logger("web").warn("Could not refresh writing session record", {
+        sessionId: this.name,
+      });
+    }
+  }
+
+  /** Resolve custom writing style: session > publication > account default. */
   private async resolveCustomStyle(): Promise<string | undefined> {
     const styleId = this.state.styleId;
     if (styleId) {
@@ -311,6 +352,12 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
         const style = await this.env.DAL.getWritingStyleById(pub.styleId);
         if (style) return style.finalPrompt ?? style.systemPrompt;
       }
+    }
+    const user = await this.env.DAL.getUserById(this.state.userId);
+    if (user?.defaultStyleId) {
+      const style = await this.env.DAL.getWritingStyleById(user.defaultStyleId);
+      if (style && (style.isPrebuilt || style.userId === user.id))
+        return style.finalPrompt ?? style.systemPrompt;
     }
     return undefined;
   }
@@ -335,6 +382,7 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
       writingPhase: newPhase,
     });
 
+    if (!delegated) await this.syncSessionRecord(true);
     const customStylePrompt = delegated
       ? delegated.stylePrompt
       : await this.resolveCustomStyle();
@@ -916,6 +964,7 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
     let systemPrompt: string;
     let tools: ReturnType<typeof createAutoWriteToolSet>;
     try {
+      await this.syncSessionRecord(false);
       customStylePrompt = await this.resolveCustomStyle();
       systemPrompt = buildAutonomousSystemPrompt({
         seedContext: this.state.seedContext,
@@ -1361,6 +1410,7 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
       title: title ?? this.state.title,
       writingPhase: "revising",
     });
+    this.recordDraftOnSession({ currentDraftVersion: version, ...(title ? { title } : {}) });
 
     return {
       id,
@@ -1393,7 +1443,36 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
     this
       .sql`UPDATE drafts SET content = ${content}, title = ${newTitle}, word_count = ${wordCount} WHERE version = ${draft.version}`;
 
+    // Renaming the latest draft renames the story.
+    if (newTitle && newTitle !== draft.title && draft.version === this.state.currentDraftVersion) {
+      this.setState({ ...this.state, title: newTitle });
+      this.recordDraftOnSession({ title: newTitle });
+    }
+
     return { ...draft, content, title: newTitle, word_count: wordCount };
+  }
+
+  /** Session writes in the order they were made, so an older title can't land after a newer one. */
+  private sessionWrites: Promise<void> = Promise.resolve();
+
+  /**
+   * Story lists read the session row in D1, not this agent, so mirror the
+   * latest draft's number and title there. Best-effort and off the turn's
+   * path: a failed write only leaves the list a draft behind.
+   */
+  private recordDraftOnSession(input: { currentDraftVersion?: number; title?: string }): void {
+    const write = this.sessionWrites.then(() =>
+      this.env.DAL.updateSession(this.name, input).then(
+        () => undefined,
+        () => {
+          logger("web").warn("Could not record the draft on the session", {
+            sessionId: this.name,
+          });
+        },
+      ),
+    );
+    this.sessionWrites = write;
+    this.ctx.waitUntil(write);
   }
 
   getDraftByVersion(version: number): DraftRow | null {

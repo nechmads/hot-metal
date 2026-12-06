@@ -9,6 +9,7 @@ interface UserRow {
 	first_name: string | null
 	last_name: string | null
 	tier: string
+	default_style_id: string | null
 	created_at: number
 	updated_at: number
 }
@@ -21,6 +22,7 @@ function mapRow(row: UserRow): User {
 		firstName: row.first_name,
 		lastName: row.last_name,
 		tier: row.tier,
+		defaultStyleId: row.default_style_id ?? null,
 		createdAt: row.created_at,
 		updatedAt: row.updated_at,
 	}
@@ -56,6 +58,7 @@ export async function createUser(db: D1Database, data: CreateUserInput): Promise
 		firstName: data.firstName ?? null,
 		lastName: data.lastName ?? null,
 		tier: 'creator',
+		defaultStyleId: null,
 		createdAt: now,
 		updatedAt: now,
 	}
@@ -63,7 +66,7 @@ export async function createUser(db: D1Database, data: CreateUserInput): Promise
 
 export async function updateUser(db: D1Database, id: string, data: UpdateUserInput): Promise<User | null> {
 	const sets: string[] = []
-	const bindings: (string | number)[] = []
+	const bindings: (string | number | null)[] = []
 
 	if (data.email !== undefined) {
 		sets.push('email = ?')
@@ -87,6 +90,10 @@ export async function updateUser(db: D1Database, id: string, data: UpdateUserInp
 		}
 		sets.push('tier = ?')
 		bindings.push(data.tier)
+	}
+	if (data.defaultStyleId !== undefined) {
+		sets.push('default_style_id = ?')
+		bindings.push(data.defaultStyleId)
 	}
 
 	if (sets.length === 0) return getUserById(db, id)

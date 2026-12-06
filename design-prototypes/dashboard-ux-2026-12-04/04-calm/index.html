@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hot Metal · Calm</title>
+<style>
+@font-face{font-family:'Geist';font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/geist-0.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Geist';font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/geist-1.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Literata';font-style:italic;font-weight:200 900;font-display:swap;src:url(fonts/literata-1.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Literata';font-style:normal;font-weight:200 900;font-display:swap;src:url(fonts/literata-2.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Literata';font-style:normal;font-weight:200 900;font-display:swap;src:url(fonts/literata-3.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:200 800;font-stretch:75% 100%;font-display:swap;src:url(fonts/bricolage-grotesque-0.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:200 800;font-stretch:75% 100%;font-display:swap;src:url(fonts/bricolage-grotesque-1.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+:root{
+  color-scheme:light;
+  --bg:#FAF9F7; --surface:#FFFFFF; --sunk:#F3F1ED;
+  --ink:#1C1917; --ink-2:#57534E; --ink-3:#A29C96; --line:#ECE9E4; --line-2:#E2DED8;
+  --amber:#D97706; --amber-2:#B45309; --amber-soft:#FDF3E4; --amber-line:#F4D3A5;
+  --green:#16A34A; --green-soft:#EAF7EE;
+  --sh:0 1px 2px rgba(28,25,23,.04),0 2px 8px rgba(28,25,23,.03);
+  --sh-lg:0 2px 4px rgba(28,25,23,.04),0 12px 32px rgba(28,25,23,.08);
+  --ease:cubic-bezier(.2,.8,.2,1); --spring:cubic-bezier(.34,1.45,.55,1);
+  --sans:'Geist',ui-sans-serif,system-ui,-apple-system,sans-serif;
+  --serif:'Literata',Georgia,serif;
+  --disp:'Bricolage Grotesque','Geist',sans-serif;
+  --mono:ui-monospace,'SF Mono',Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 14.5px/1.5 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+button:disabled{cursor:default}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px;border-radius:8px}
+.muted{color:var(--ink-2)}
+.faint{color:var(--ink-3)}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.s{width:15px;height:15px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---------- shell ---------- */
+.app{display:grid;grid-template-columns:80px 1fr;min-height:100vh}
+.rail{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px 0;border-right:1px solid var(--line)}
+.logo{width:36px;height:36px;border-radius:11px;background:var(--ink);color:#fff;display:grid;place-items:center;font:600 18px/1 var(--serif);position:relative;margin-bottom:22px}
+.logo::after{content:"";position:absolute;right:-3px;bottom:-3px;width:11px;height:11px;border-radius:50%;background:var(--amber);border:2.5px solid var(--bg);animation:molten 4.5s ease-in-out infinite}
+@keyframes molten{0%,100%{box-shadow:0 0 0 0 rgba(217,119,6,0)}50%{box-shadow:0 0 0 5px rgba(217,119,6,.14)}}
+.nav{position:relative;display:flex;flex-direction:column;gap:4px}
+.nav a{position:relative;z-index:1;width:64px;padding:9px 0 7px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;font-weight:500;color:var(--ink-3);border-radius:14px;transition:color .2s}
+.nav a:hover{color:var(--ink-2)}
+.nav a svg{transition:transform .25s var(--spring)}
+.nav a:hover svg{transform:translateY(-1px)}
+.nav a.on{color:var(--ink)}
+.nav .nd{position:absolute;top:7px;right:16px;width:7px;height:7px;border-radius:50%;background:var(--amber);border:1.5px solid var(--bg);animation:pop .4s var(--spring)}
+.nav .pill{position:absolute;left:0;top:0;width:64px;height:56px;border-radius:14px;background:var(--surface);box-shadow:var(--sh),0 0 0 1px var(--line);transition:transform .5s var(--spring),width .3s,height .3s;pointer-events:none}
+.nav .pill.instant{transition:none}
+
+main{min-width:0;position:relative}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 28px 0}
+.page{max-width:1040px;margin:0 auto;padding:28px 36px 140px}
+.narrow{max-width:760px;margin:0 auto}
+
+.enter .st{animation:rise .6s var(--ease) both;animation-delay:calc(var(--i,0) * 70ms)}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+
+/* ---------- controls ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 16px;border-radius:999px;font-weight:500;font-size:14px;transition:transform .18s var(--ease),background .2s,box-shadow .2s,color .2s,opacity .2s;white-space:nowrap}
+.btn:active:not(:disabled){transform:scale(.96)}
+.btn:disabled{opacity:.4}
+.btn.dark{background:var(--ink);color:#fff}
+.btn.dark:hover:not(:disabled){background:#2E2925;box-shadow:0 6px 16px rgba(28,25,23,.18)}
+.btn.amber{background:var(--amber);color:#fff}
+.btn.amber:hover:not(:disabled){background:var(--amber-2);box-shadow:0 6px 18px rgba(217,119,6,.28)}
+.btn.ghost{color:var(--ink-2)}
+.btn.ghost:hover{background:var(--sunk);color:var(--ink)}
+.btn.line{border:1px solid var(--line-2);background:var(--surface)}
+.btn.line:hover{border-color:var(--ink-3)}
+.btn.sm{height:32px;padding:0 12px;font-size:13px}
+.btn.lg{height:48px;padding:0 24px;font-size:15.5px}
+.btn .arr{transition:transform .25s var(--spring)}
+.btn:hover .arr{transform:translateX(3px)}
+.ib{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--ink-3);transition:background .2s,color .2s,transform .18s;flex:none}
+.ib:hover{background:var(--sunk);color:var(--ink)}
+.ib:active{transform:scale(.9)}
+.linkbtn{font-size:13px;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px;border-bottom:1px solid var(--line-2);padding-bottom:1px;transition:color .2s,border-color .2s}
+.linkbtn:hover{color:var(--ink);border-color:var(--ink-3)}
+
+.switcher{display:inline-flex;align-items:center;gap:9px;height:38px;padding:0 12px 0 6px;border-radius:999px;border:1px solid transparent;font-weight:500;transition:background .2s,border-color .2s}
+.switcher:hover{background:var(--surface);border-color:var(--line)}
+.switcher.dashed{border:1px dashed var(--line-2);color:var(--ink-2);padding-right:14px}
+.switcher.dashed:hover{border-color:var(--amber);color:var(--ink)}
+.switcher.dashed .av{background:var(--amber-soft);color:var(--amber-2)}
+.av{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:#fff;font:600 12px/1 var(--sans);flex:none}
+.av.grid{grid-template-columns:1fr 1fr;gap:2px;padding:3px;background:var(--sunk)}
+.av.grid i{border-radius:3px;width:100%;height:100%}
+.av.sm{width:18px;height:18px;border-radius:6px;font-size:10px}
+.av.sm svg.i{width:12px;height:12px}
+.switcher .faint{display:inline-flex;transition:transform .25s var(--ease)}
+.switcher[aria-expanded=true] .faint{transform:rotate(180deg)}
+.ptag{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-3);white-space:nowrap}
+.ptag i{width:8px;height:8px;border-radius:3px;flex:none}
+.ptag.none i{border:1.3px dashed var(--ink-3)}
+button.ptag{transition:color .2s}
+button.ptag:hover{color:var(--amber-2)}
+.wherebtn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 8px 0 9px;margin-left:-9px;border-radius:999px;font-size:12.5px;color:var(--ink-3);transition:background .2s,color .2s}
+.wherebtn:hover,.wherebtn[aria-expanded=true]{background:var(--sunk);color:var(--ink)}
+.wherebtn i{width:8px;height:8px;border-radius:3px;flex:none}
+.wherebtn i.nb{border:1.3px dashed var(--ink-3)}
+.wherebtn svg{opacity:.6}
+.crumb{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-3);margin:4px 0 6px;transition:color .2s}
+.crumb:hover{color:var(--ink)}
+
+.badge{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;color:var(--ink-2)}
+.badge.amber{color:var(--amber-2)}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--amber);position:relative}
+.pulse::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--amber);opacity:0;animation:ping 2.2s var(--ease) infinite}
+@keyframes ping{0%{transform:scale(.4);opacity:.7}80%,100%{transform:scale(1.5);opacity:0}}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--sh);transition:transform .3s var(--ease),box-shadow .3s var(--ease),border-color .3s}
+.card.lift:hover{transform:translateY(-3px);box-shadow:var(--sh-lg)}
+
+.pop{position:fixed;z-index:95;min-width:220px;max-width:320px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-lg);padding:6px;transform-origin:top left;animation:popin .22s var(--spring)}
+@keyframes popin{from{opacity:0;transform:scale(.94) translateY(-4px)}to{opacity:1;transform:none}}
+.pop button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;border-radius:9px;font-size:14px;transition:background .15s}
+.pop button:hover{background:var(--sunk)}
+.pop .sep{height:1px;background:var(--line);margin:5px 4px}
+.pop .tk{margin-left:auto;color:var(--amber);display:inline-flex}
+.pop .cap{font-size:12px;color:var(--ink-3);padding:6px 10px 2px}
+
+.toast{position:fixed;left:50%;bottom:28px;z-index:120;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;padding:11px 16px 11px 13px;border-radius:999px;font-size:13.5px;box-shadow:0 10px 30px rgba(28,25,23,.25);animation:toastin .45s var(--spring);white-space:nowrap}
+.toast.out{animation:toastout .3s var(--ease) forwards}
+.toast .ok{width:20px;height:20px;border-radius:50%;background:var(--amber);display:grid;place-items:center}
+@keyframes toastin{from{opacity:0;transform:translate(-50%,16px) scale(.96)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes toastout{to{opacity:0;transform:translate(-50%,10px)}}
+
+.demo{position:fixed;right:16px;bottom:16px;z-index:40;display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh);font-size:12px}
+.demo span{padding:0 8px;color:var(--ink-3)}
+.demo button{padding:5px 10px;border-radius:999px;color:var(--ink-2);transition:background .2s,color .2s}
+.demo button[aria-pressed=true]{background:var(--ink);color:#fff}
+body.writing .demo,body.flowing .demo{display:none}
+
+/* ---------- home ---------- */
+.hello{text-align:center;margin:44px 0 22px}
+.hello .kicker{font-size:14px;color:var(--ink-3);margin-bottom:10px}
+.hello h1{font:400 38px/1.15 var(--serif);margin:0;letter-spacing:-.015em}
+.composer{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh-lg);padding:18px 14px 12px 22px;transition:box-shadow .3s var(--ease),border-color .3s}
+.composer:focus-within{border-color:var(--amber-line);box-shadow:0 0 0 5px rgba(217,119,6,.07),var(--sh-lg)}
+.composer textarea{display:block;width:100%;border:0;outline:0;background:transparent;resize:none;font-size:18px;line-height:1.5;min-height:54px;padding:0}
+.typer{position:absolute;left:22px;top:18px;right:70px;font-size:18px;line-height:1.5;color:var(--ink-3);pointer-events:none;white-space:nowrap;overflow:hidden;transition:opacity .15s}
+.typer::after{content:"";display:inline-block;width:1.5px;height:1.1em;background:var(--amber);vertical-align:-3px;margin-left:2px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.cfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
+.cfoot .hint{font-size:12.5px;color:var(--ink-3);display:flex;align-items:center;gap:6px}
+.destbtn{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 10px 0 6px;margin-left:-8px;border-radius:999px;font-size:13px;color:var(--ink-2);transition:background .2s,color .2s}
+.destbtn:hover{background:var(--sunk);color:var(--ink)}
+.destbtn .faint{font-size:12.5px}
+.send{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--sunk);color:var(--ink-3);transition:background .25s,color .25s,transform .3s var(--spring);flex:none}
+.send.ready{background:var(--amber);color:#fff;transform:scale(1.06)}
+.send.ready:hover{transform:scale(1.12) rotate(-8deg)}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.chip{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;color:var(--ink-2);transition:transform .2s var(--ease),border-color .2s,color .2s}
+.chip:hover{transform:translateY(-1px);border-color:var(--line-2);color:var(--ink)}
+.chip:active{transform:scale(.96)}
+
+.sec{display:flex;align-items:baseline;justify-content:space-between;margin:52px 0 14px;gap:12px}
+.sec h2{font-size:13.5px;font-weight:500;color:var(--ink-2);margin:0}
+.sec a,.sec>button{font-size:13px;color:var(--ink-3);display:inline-flex;align-items:center;gap:4px;transition:color .2s}
+.sec a:hover,.sec>button:hover{color:var(--ink)}
+
+.waiting{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
+.waiting.one{grid-template-columns:1fr}
+.wcard{display:flex;flex-direction:column;gap:12px;cursor:pointer}
+.wcard .wtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wcard h3{font:500 21px/1.3 var(--serif);margin:2px 0 0;letter-spacing:-.01em}
+.wcard.small h3{font-size:18px}
+.wcard .meta{font-size:13px;color:var(--ink-3)}
+.wcard .acts{display:flex;gap:6px;margin-top:auto;padding-top:6px}
+.wcard.ready{border-color:var(--amber-line);background:linear-gradient(180deg,#FFFCF7,#fff 60%)}
+.mini-steps{display:flex;align-items:center;gap:5px}
+.mini-steps i{height:4px;flex:1;border-radius:4px;background:var(--line)}
+.mini-steps i.on{background:var(--ink-2)}
+.mini-steps i.now{background:linear-gradient(90deg,var(--ink-2) 50%,var(--line) 50%)}
+
+.ideas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.idea{display:flex;flex-direction:column;gap:14px;padding:18px}
+.idea .lbl{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--ink-3)}
+.idea .lbl>span:first-child{display:flex;align-items:center;gap:6px}
+.idea .lbl svg{color:var(--amber)}
+.idea h4{font:500 16.5px/1.38 var(--serif);margin:0;flex:1}
+.idea .acts{display:flex;align-items:center;justify-content:space-between}
+.idea.yes{animation:ideayes .5s var(--ease) forwards}
+@keyframes ideaout{to{opacity:0;transform:translateX(24px) rotate(2deg) scale(.96)}}
+@keyframes ideayes{30%{transform:scale(1.03)}100%{opacity:0;transform:translateY(-18px) scale(.97)}}
+.empty-line{grid-column:1/-1;text-align:center;padding:28px 0;color:var(--ink-3);font-size:14px;animation:fadein .5s}
+.empty-line a{color:var(--ink-2);border-bottom:1px solid var(--line-2)}
+
+/* blog cards */
+.blogs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.bcard{text-align:left;display:flex;flex-direction:column;gap:10px;min-width:0}
+.bthumb{display:block;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--line);transition:transform .35s var(--spring),box-shadow .3s}
+.bthumb .bm{transition:transform .6s var(--ease)}
+.bcard:hover .bthumb{transform:translateY(-3px);box-shadow:0 0 0 1px var(--line-2),var(--sh-lg)}
+.bcard:hover .bthumb .bm{transform:scale(1.04)}
+.bmeta{display:flex;align-items:center;gap:8px;padding:0 2px;min-width:0}
+.bmeta>.bt{min-width:0;flex:1}
+.bmeta b{display:block;font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bmeta small{display:block;font-size:12.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bmeta .dotn{width:7px;height:7px;border-radius:50%;background:var(--amber);flex:none}
+.newcard .bthumb{aspect-ratio:16/10;display:grid;place-items:center;box-shadow:none;border:1.5px dashed var(--line-2);color:var(--ink-3);transition:border-color .2s,color .2s,transform .35s var(--spring)}
+.newcard:hover .bthumb{border-color:var(--amber);color:var(--amber);box-shadow:none}
+.newcard .bthumb svg{width:24px;height:24px;transition:transform .35s var(--spring)}
+.newcard:hover .bthumb svg{transform:rotate(90deg)}
+.bigblogs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 22px}
+.bigblogs .bcard{gap:12px}
+.bigblogs .bmeta{gap:10px}
+.bigblogs .bmeta b{font-size:16px}
+.bigblogs .bthumb{border-radius:16px}
+.bigblogs .newcard .bthumb{aspect-ratio:auto;height:100%;min-height:120px}
+.bigblogs .newcard{flex-direction:row;align-items:stretch}
+.bigblogs .newcard .bthumb{flex:0 0 120px}
+.bigblogs .newcard .bmeta{align-self:center}
+
+/* setup checklist */
+.setup{padding:8px}
+.setup-h{display:flex;align-items:center;gap:14px;padding:14px 14px 10px}
+.ring{width:40px;height:40px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:3.5}
+.ring .bg{stroke:var(--line)}
+.ring .fg{stroke:var(--amber);stroke-linecap:round;transition:stroke-dashoffset .9s var(--ease)}
+.setup-h b{display:block;font-weight:500;font-size:15px}
+.setup-h span{font-size:13px;color:var(--ink-3)}
+.steps{list-style:none;margin:0;padding:0}
+.steps li button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:13px 14px;border-radius:12px;transition:background .2s}
+.steps li button:hover{background:var(--sunk)}
+.steps li button:hover .arr{transform:translateX(3px);color:var(--ink)}
+.steps .arr{color:var(--ink-3);transition:transform .25s var(--spring),color .2s}
+.tick{width:22px;height:22px;border-radius:50%;border:1.6px solid var(--line-2);display:grid;place-items:center;flex:none;transition:background .3s,border-color .3s}
+.tick svg{width:13px;height:13px;stroke:#fff;stroke-width:2.6;fill:none;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .45s var(--ease) .1s}
+.done .tick{background:var(--amber);border-color:var(--amber)}
+.done .tick svg{stroke-dashoffset:0}
+.done .stxt b{color:var(--ink-3);text-decoration:line-through;text-decoration-color:var(--ink-3)}
+.stxt{flex:1;min-width:0}
+.stxt b{display:block;font-weight:500;transition:color .3s}
+.stxt small{font-size:13px;color:var(--ink-3)}
+.opt{font-size:11px;font-weight:500;color:var(--ink-3);border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+.fan{position:relative;width:124px;height:54px;flex:none}
+.fan>span{position:absolute;top:3px;width:76px;border-radius:5px;overflow:hidden;box-shadow:0 2px 8px rgba(28,25,23,.16);border:1.5px solid #fff;transition:transform .45s var(--spring)}
+.fan>span:nth-child(1){left:4px;transform:rotate(-8deg)}
+.fan>span:nth-child(2){left:24px;z-index:1}
+.fan>span:nth-child(3){left:44px;transform:rotate(8deg);z-index:2}
+.steps li button:hover .fan>span:nth-child(1),.startcard:hover .fan>span:nth-child(1){transform:translateX(-14px) rotate(-14deg)}
+.steps li button:hover .fan>span:nth-child(3),.startcard:hover .fan>span:nth-child(3){transform:translateX(14px) rotate(14deg)}
+.steps li button:hover .fan>span:nth-child(2),.startcard:hover .fan>span:nth-child(2){transform:translateY(-4px)}
+.aside-note{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:18px;font-size:13px;color:var(--ink-3);text-align:center}
+
+/* ---------- page headers ---------- */
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:8px 0 28px}
+.ph h1{font:500 30px/1.15 var(--sans);letter-spacing:-.02em;margin:0}
+.ph p{margin:6px 0 0;color:var(--ink-3)}
+
+.seg{position:relative;display:inline-flex;padding:4px;border-radius:999px;background:var(--sunk);gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{position:relative;z-index:1;height:32px;padding:0 14px;border-radius:999px;font-size:13.5px;font-weight:500;color:var(--ink-2);display:inline-flex;align-items:center;gap:7px;white-space:nowrap;transition:color .2s}
+.seg button[aria-selected=true]{color:var(--ink)}
+.seg button .n{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.seg .ind{position:absolute;top:4px;left:0;height:32px;border-radius:999px;background:var(--surface);box-shadow:var(--sh),0 0 0 1px var(--line);transition:transform .45s var(--spring),width .35s var(--ease)}
+
+.list{margin-top:22px}
+.group-h{font-size:12.5px;font-weight:500;color:var(--ink-3);margin:26px 14px 6px}
+.srow{display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;transition:background .2s,box-shadow .2s;position:relative}
+.srow:hover{background:var(--surface);box-shadow:var(--sh),0 0 0 1px var(--line)}
+.srow .t{flex:1;min-width:0;font:500 16px/1.4 var(--serif);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .m{font-size:13px;color:var(--ink-3);white-space:nowrap}
+.srow .go{color:var(--ink-3);opacity:0;transform:translateX(-6px);transition:opacity .2s,transform .25s var(--spring)}
+.srow:hover .go{opacity:1;transform:none}
+.srow .hov{display:none;gap:4px}
+.srow.is-idea:hover .hov{display:flex}
+.srow.is-idea:hover .m{display:none}
+.sd{width:15px;height:15px;flex:none}
+.empty{text-align:center;padding:72px 20px;color:var(--ink-3)}
+.empty .sorts{display:flex;justify-content:center;gap:6px;margin-bottom:18px}
+.empty .sorts i{width:26px;height:38px;border-radius:5px;background:var(--surface);border:1px solid var(--line-2);display:grid;place-items:center;font:600 16px var(--serif);font-style:normal;color:var(--ink-2);box-shadow:var(--sh);animation:bob 2.8s ease-in-out infinite}
+.empty .sorts i:nth-child(2){animation-delay:.2s;color:var(--amber)}
+.empty .sorts i:nth-child(3){animation-delay:.4s}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.empty h3{color:var(--ink);font-weight:500;font-size:17px;margin:0 0 6px}
+.empty p{margin:0 0 18px}
+
+/* ---------- writing room ---------- */
+.write{display:flex;flex-direction:column;height:100vh}
+.wbar{display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid var(--line);background:rgba(250,249,247,.85);backdrop-filter:blur(10px)}
+.wbar .back{display:inline-flex;align-items:center;gap:6px;color:var(--ink-2);font-size:13.5px;padding:7px 10px 7px 6px;border-radius:999px;transition:background .2s}
+.wbar .back:hover{background:var(--sunk);color:var(--ink)}
+.stepper{display:flex;align-items:center;margin:0 auto}
+.stepper .s{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-3);font-weight:500}
+.stepper .s i{width:9px;height:9px;border-radius:50%;border:1.6px solid var(--line-2);background:var(--bg);position:relative}
+.stepper .s.past i{background:var(--ink-2);border-color:var(--ink-2)}
+.stepper .s.past{color:var(--ink-2)}
+.stepper .s.now{color:var(--ink)}
+.stepper .s.now i{background:var(--amber);border-color:var(--amber)}
+.stepper .s.now i::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--amber);opacity:0;animation:ping 2.2s var(--ease) infinite}
+.stepper .s.now.pubd i{background:var(--green);border-color:var(--green)}
+.stepper .s.now.pubd i::after{display:none}
+.stepper .bar{width:34px;height:1.5px;background:var(--line-2);margin:0 10px}
+.stepper .bar.past{background:var(--ink-2)}
+.wact{display:flex;align-items:center;gap:6px}
+.wbody{flex:1;display:grid;grid-template-columns:1fr 380px;min-height:0;transition:grid-template-columns .45s var(--ease)}
+.wbody.nochat{grid-template-columns:1fr 0}
+.docwrap{overflow:auto;min-height:0}
+.doc{max-width:680px;margin:0 auto;padding:40px 32px 140px}
+.docmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.epass{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px 0 10px;border-radius:999px;background:var(--green-soft);color:#166534;font-size:13px;font-weight:500;transition:transform .2s}
+.epass:hover{transform:translateY(-1px)}
+.epass svg{color:var(--green)}
+.vers{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 10px;border-radius:999px;font-size:13px;color:var(--ink-2);transition:background .2s}
+.vers:hover{background:var(--sunk)}
+.edits{overflow:hidden;max-height:0;opacity:0;transition:max-height .45s var(--ease),opacity .3s,margin .3s}
+.edits.open{max-height:220px;opacity:1;margin-bottom:24px}
+.edits ul{list-style:none;margin:0;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:14px;display:grid;gap:8px}
+.edits del{color:#B91C1C;text-decoration-color:#F87171;background:#FEF2F2;border-radius:4px;padding:0 3px}
+.edits ins{text-decoration:none;color:#166534;background:var(--green-soft);border-radius:4px;padding:0 3px}
+.doc .where{margin-bottom:12px}
+.doc h1{font:600 36px/1.18 var(--serif);letter-spacing:-.02em;margin:0 0 26px}
+.prose{font:400 18.5px/1.72 var(--serif);color:#292524}
+.prose p{margin:0 0 1.15em}
+.prose h2{font:600 22px/1.3 var(--serif);margin:1.6em 0 .5em;color:var(--ink)}
+.skel{display:grid;gap:14px;margin-top:8px}
+.skel i{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--sunk) 0%,#EAE6E0 50%,var(--sunk) 100%);background-size:200% 100%;animation:shimmer 1.6s linear infinite}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+.skel-cap{margin-top:22px;font-size:14px;color:var(--ink-3)}
+.chat{border-left:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+.chat-h{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 10px;font-weight:500;font-size:14px;white-space:nowrap}
+.craft{display:flex;gap:6px;padding:0 18px 12px;border-bottom:1px solid var(--line)}
+.craft span{font-size:12px;padding:4px 9px;border-radius:999px;background:var(--sunk);color:var(--ink-3);white-space:nowrap}
+.craft span.on{background:var(--amber-soft);color:var(--amber-2)}
+.craft span.past{color:var(--ink-2)}
+.msgs{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:320px}
+.msg{max-width:88%;padding:11px 14px;border-radius:16px;font-size:14px;line-height:1.5;animation:msgin .45s var(--spring) both}
+.msg.them{background:var(--sunk);border-bottom-left-radius:5px}
+.msg.me{background:var(--ink);color:#fff;margin-left:auto;border-bottom-right-radius:5px}
+@keyframes msgin{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+.typing{display:inline-flex;gap:4px;padding:14px 16px;background:var(--sunk);border-radius:16px;border-bottom-left-radius:5px;width:max-content;animation:msgin .3s var(--ease)}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--ink-3);animation:dots 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dots{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+.cin{margin:12px;display:flex;align-items:flex-end;gap:8px;padding:8px 8px 8px 14px;border:1px solid var(--line);border-radius:18px;background:var(--bg);min-width:296px;transition:border-color .2s,box-shadow .2s}
+.cin:focus-within{border-color:var(--amber-line);box-shadow:0 0 0 4px rgba(217,119,6,.07)}
+.cin textarea{flex:1;border:0;outline:0;background:transparent;resize:none;font-size:14px;line-height:1.45;padding:6px 0;max-height:120px}
+.cin .send{width:32px;height:32px}
+
+/* ---------- dialog ---------- */
+.scrim{position:fixed;inset:0;z-index:70;background:rgba(28,25,23,.28);backdrop-filter:blur(3px);display:grid;place-items:center;padding:20px;animation:fadein .25s}
+.scrim.out{animation:fadeout .25s forwards}
+@keyframes fadeout{to{opacity:0}}
+.dialog{width:min(520px,100%);background:var(--surface);border-radius:24px;box-shadow:0 30px 80px rgba(28,25,23,.25);padding:24px;animation:dlgin .45s var(--spring);position:relative;overflow:hidden}
+.scrim.out .dialog{animation:dlgout .25s var(--ease) forwards}
+@keyframes dlgin{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes dlgout{to{opacity:0;transform:translateY(10px) scale(.98)}}
+.dialog h2{font-size:20px;font-weight:500;margin:0;letter-spacing:-.01em}
+.dialog .sub{color:var(--ink-3);font-size:13.5px;margin:4px 0 20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dest{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:12px;border:1px solid var(--line);border-radius:16px;transition:border-color .2s,background .2s}
+button.dest:not(:disabled):hover{border-color:var(--line-2);background:#FDFCFB}
+.dest .dthumb{width:88px;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--line);flex:none}
+.dest .dn b{display:block;font-weight:500}
+.dest .dn small{color:var(--ink-3);font-size:12.5px}
+.dest .chev{margin-left:auto;color:var(--ink-3);display:inline-flex}
+.when{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 16px;flex-wrap:wrap}
+.when .seg button,.when .seg .ind{height:30px}
+.sched{font-size:13px;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px;animation:fadein .3s}
+.pubbtn{width:100%;height:46px;font-size:15px;position:relative;overflow:hidden}
+.pubbtn .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.22);transition:width 1s var(--ease)}
+.or{display:flex;align-items:center;gap:12px;color:var(--ink-3);font-size:12.5px;margin:22px 0 14px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px 12px;border-radius:14px;border:1px solid var(--line);font-size:12.5px;color:var(--ink-2);transition:transform .25s var(--spring),border-color .2s,background .2s}
+.tile:hover{transform:translateY(-2px);border-color:var(--line-2);color:var(--ink)}
+.tile:active{transform:scale(.95)}
+.tile.ok{background:var(--green-soft);border-color:#BBE5C8;color:#166534}
+.startcard{display:flex;align-items:center;gap:18px;padding:16px;border-radius:18px;background:linear-gradient(135deg,#FFFBF4,#fff 60%);border:1px solid var(--amber-line)}
+.startcard .fan{width:116px}
+.startcard .sc b{display:block;font-weight:500}
+.startcard .sc small{display:block;color:var(--ink-3);font-size:13px;margin:2px 0 12px}
+.success{text-align:center;padding:18px 0 4px;animation:fadein .3s}
+.bigcheck{width:68px;height:68px;margin:0 auto 16px;border-radius:50%;background:var(--green-soft);display:grid;place-items:center;animation:pop .5s var(--spring)}
+.bigcheck svg{width:34px;height:34px;stroke:var(--green);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:30;stroke-dashoffset:30;animation:draw .5s var(--ease) .25s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.success h2{font-size:22px}
+.success p{color:var(--ink-3);margin:6px 0 20px}
+.success .link{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink-2);padding:8px 14px;border-radius:999px;background:var(--sunk);margin-bottom:18px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sort{position:fixed;z-index:130;pointer-events:none;width:16px;height:22px;border-radius:3px;display:grid;place-items:center;font:600 11px/1 var(--serif);color:#fff;background:var(--ink)}
+.sort.a{background:var(--amber)}
+.sort.l{background:#fff;color:var(--ink);border:1px solid var(--line-2)}
+
+/* ---------- blog pages ---------- */
+.addr{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 6px 0 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px;color:var(--ink-2)}
+.addr.solo{padding-right:14px}
+.addr .ib{width:26px;height:26px}
+.browser{border-radius:16px;overflow:hidden;background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh-lg)}
+.browser .bbar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:#FCFBFA}
+.browser .bbar i{width:9px;height:9px;border-radius:50%;background:var(--line-2);flex:none}
+.browser .bbar span{margin:0 auto;font-size:12px;color:var(--ink-3);padding:3px 14px;border-radius:7px;background:var(--sunk);transform:translateX(-14px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70%}
+.stage{position:relative;aspect-ratio:16/10;background:var(--sunk);overflow:hidden}
+.stage>*{position:absolute!important;inset:0;transition:opacity .5s var(--ease),transform .6s var(--ease)}
+.stage>.leaving{opacity:0;transform:scale(1.015)}
+.stage>.coming{animation:lookin .6s var(--ease)}
+@keyframes lookin{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+.looks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:14px}
+.look{text-align:left;display:flex;flex-direction:column;gap:8px;min-width:0}
+.look .th{position:relative;display:block;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--line);transition:transform .35s var(--spring),box-shadow .3s}
+.look:hover .th{transform:translateY(-3px);box-shadow:0 0 0 1px var(--line-2),var(--sh-lg)}
+.look[aria-pressed=true] .th{box-shadow:0 0 0 2px var(--amber),var(--sh-lg)}
+.look .nm{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13.5px;font-weight:500;padding:0 2px}
+.look .nm small{font-size:12px;font-weight:400;color:var(--ink-3)}
+.look .chk{position:absolute;top:8px;right:8px;z-index:2;width:24px;height:24px;border-radius:50%;background:var(--amber);color:#fff;display:grid;place-items:center;animation:pop .4s var(--spring);box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.applybar{position:fixed;left:50%;bottom:24px;z-index:50;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:8px 8px 8px 18px;border-radius:999px;background:var(--ink);color:#fff;box-shadow:0 14px 40px rgba(28,25,23,.3);animation:toastin .5s var(--spring);white-space:nowrap}
+.applybar .btn.ghost{color:#D6D3D1}
+.applybar .btn.ghost:hover{background:rgba(255,255,255,.08);color:#fff}
+.rows{display:grid;gap:10px;margin-top:40px}
+.linkrow{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line);transition:transform .25s var(--ease),box-shadow .25s;text-align:left;width:100%}
+.linkrow:hover{transform:translateY(-2px);box-shadow:var(--sh-lg)}
+.linkrow:hover .arr{transform:translateX(3px);color:var(--ink)}
+.linkrow .arr{color:var(--ink-3);transition:transform .25s var(--spring)}
+.linkrow .ic{width:38px;height:38px;border-radius:12px;background:var(--sunk);display:grid;place-items:center;color:var(--ink-2);flex:none}
+.linkrow b{font-weight:500;display:block}
+.linkrow small{color:var(--ink-3);font-size:13px}
+.prevcap{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:12.5px;color:var(--ink-3);min-height:22px}
+
+/* invitation (no blog yet) */
+.invite{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:52px;align-items:center;margin-top:28px}
+.invite h1{font:400 44px/1.08 var(--serif);letter-spacing:-.025em;margin:0 0 16px}
+.invite p.lead{font-size:16px;color:var(--ink-2);margin:0 0 26px;max-width:360px}
+.invite .small{font-size:13px;margin:16px 0 0}
+.cyc-names{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.cyc-names button{font-size:12.5px;padding:5px 9px;border-radius:999px;color:var(--ink-3);transition:background .25s,color .25s,box-shadow .25s}
+.cyc-names button:hover{color:var(--ink-2)}
+.cyc-names button[aria-current=true]{background:var(--surface);color:var(--ink);box-shadow:var(--sh),0 0 0 1px var(--line)}
+
+/* start-a-blog flow */
+.flow{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;flex-direction:column;animation:flowin .5s var(--ease)}
+.flow.out{animation:flowout .3s var(--ease) forwards}
+@keyframes flowin{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes flowout{to{opacity:0;transform:translateY(16px)}}
+.fh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.fsteps{display:flex;align-items:center;gap:6px}
+.fsteps span{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-3);font-weight:500;padding:4px 10px 4px 4px;border-radius:999px;transition:color .3s,background .3s,box-shadow .3s}
+.fsteps span i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11.5px;background:var(--sunk);color:var(--ink-3);transition:background .3s,color .3s}
+.fsteps span.on{color:var(--ink);background:var(--surface);box-shadow:var(--sh),0 0 0 1px var(--line)}
+.fsteps span.on i{background:var(--ink);color:#fff}
+.fsteps span.past{color:var(--ink-2)}
+.fsteps span.past i{background:var(--amber);color:#fff}
+.fsteps em{width:18px;height:1.5px;background:var(--line-2)}
+.fbody{flex:1;display:grid;grid-template-columns:400px minmax(0,1fr);min-height:0}
+.fpanel{padding:40px 36px;overflow:auto;border-right:1px solid var(--line);display:flex;flex-direction:column}
+.fpanel>.fin{animation:panelin .45s var(--ease)}
+@keyframes panelin{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.fpanel h2{font:500 26px/1.2 var(--sans);letter-spacing:-.02em;margin:0 0 6px}
+.fpanel p.muted{margin:0 0 26px}
+.flabel{display:block;font-size:13px;font-weight:500;color:var(--ink-2);margin:0 0 8px}
+.flabel .faint{font-weight:400}
+.field{display:flex;align-items:center;gap:10px;height:50px;padding:0 8px 0 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh);transition:border-color .2s,box-shadow .2s;margin-bottom:18px}
+.field:focus-within{border-color:var(--amber-line);box-shadow:0 0 0 5px rgba(217,119,6,.07),var(--sh)}
+.field input{flex:1;border:0;outline:0;background:transparent;font-size:16px;min-width:0}
+.slugline{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--ink-3);flex-wrap:wrap}
+.slugline b{color:var(--ink);font-weight:500;display:inline-block}
+.slugline b.bump{animation:bump .3s var(--spring)}
+@keyframes bump{40%{transform:translateY(-2px);color:var(--amber)}}
+.avail{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--green);animation:fadein .3s}
+.avail .spin{width:12px;height:12px}
+.fnav{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:28px;gap:10px}
+.flooks{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
+.flooks .look .nm{font-size:13px}
+.ftopics{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.ftopics button{font-size:13px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);transition:background .2s,border-color .2s,color .2s,transform .2s var(--spring)}
+.ftopics button:hover{border-color:var(--line-2)}
+.ftopics button:active{transform:scale(.95)}
+.ftopics button[aria-pressed=true]{background:var(--amber-soft);border-color:var(--amber-line);color:var(--amber-2)}
+.ftopics button[aria-pressed=true]::before{content:"✓ "}
+.aprow{display:flex;align-items:center;gap:14px;padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line);margin-top:18px}
+.aprow b{display:block;font-weight:500}
+.aprow small{color:var(--ink-3);font-size:13px}
+.fprev{padding:36px 44px;display:flex;flex-direction:column;justify-content:center;min-width:0;background:radial-gradient(ellipse at 50% 40%,#fff 0%,var(--bg) 70%)}
+.fprev .browser{width:100%;max-width:920px;margin:0 auto}
+.fcap{text-align:center;font-size:12.5px;color:var(--ink-3);margin:14px 0 0;display:flex;align-items:center;justify-content:center;gap:6px}
+.fcap i{width:6px;height:6px;border-radius:50%;background:var(--green);animation:breathe 2s infinite}
+@keyframes breathe{50%{opacity:.3}}
+.fdone{text-align:center;margin:auto 0;animation:fadein .4s}
+.fdone h2{margin-bottom:10px}
+.fdone .stack{display:flex;flex-direction:column;gap:8px;align-items:stretch;margin-top:24px}
+.lightbox{position:fixed;inset:0;z-index:110;background:rgba(28,25,23,.6);backdrop-filter:blur(4px);display:grid;place-items:center;padding:24px;animation:fadein .25s;cursor:zoom-out}
+.lightbox figure{margin:0;max-width:min(960px,100%);animation:dlgin .45s var(--spring)}
+.lightbox img{width:100%;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.4);display:block}
+.lightbox figcaption{color:#E7E5E4;font-size:13px;text-align:center;margin-top:12px}
+
+/* ---------- voice ---------- */
+.learn{padding:26px;background:linear-gradient(135deg,#FFFBF4 0%,#fff 55%);border-color:var(--amber-line)}
+.learn h2{font:500 22px/1.25 var(--sans);letter-spacing:-.015em;margin:0 0 6px}
+.learn p{margin:0 0 18px;color:var(--ink-2)}
+.learn .field{box-shadow:none;margin:0}
+.progress{height:4px;border-radius:4px;background:var(--sunk);overflow:hidden;margin:18px 0 14px}
+.progress i{display:block;height:100%;width:0;background:var(--amber);border-radius:4px;transition:width .9s var(--ease)}
+.lsteps{list-style:none;margin:0;padding:0;display:grid;gap:9px;font-size:14px}
+.lsteps li{display:flex;align-items:center;gap:10px;color:var(--ink-3);transition:color .3s}
+.lsteps li.on{color:var(--ink)}
+.lsteps li.ok{color:var(--ink-2)}
+.lsteps li svg{color:var(--green)}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line-2);border-top-color:var(--amber);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dotw{width:16px;height:16px;display:grid;place-items:center;flex:none}
+.dotw::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--line-2)}
+.traits{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.traits span{font-size:12.5px;padding:5px 11px;border-radius:999px;background:var(--surface);border:1px solid var(--line);animation:pop .4s var(--spring) both}
+.sample{font:400 17px/1.6 var(--serif);color:#292524;padding:14px 18px;border-left:2px solid var(--amber);background:var(--surface);border-radius:0 12px 12px 0;margin:0 0 18px}
+.voices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.vcard{position:relative;text-align:left;display:flex;flex-direction:column;gap:12px;cursor:pointer}
+.vcard b{font-weight:500;font-size:15px}
+.vcard q{font:400 15px/1.55 var(--serif);color:#44403C}
+.vcard small{color:var(--ink-3);font-size:12.5px;margin-top:auto}
+.vcard[aria-pressed=true]{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber),var(--sh-lg)}
+.vcard .chk{position:absolute;top:14px;right:14px;width:22px;height:22px;border-radius:50%;background:var(--amber);color:#fff;display:grid;place-items:center;animation:pop .4s var(--spring)}
+
+/* ---------- autopilot ---------- */
+.switch{width:52px;height:30px;border-radius:999px;background:var(--line-2);position:relative;transition:background .3s;flex:none}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform .45s var(--spring)}
+.switch[aria-checked=true]{background:var(--amber)}
+.switch[aria-checked=true]::after{transform:translateX(22px)}
+.switch.sm{width:42px;height:24px}
+.switch.sm::after{width:18px;height:18px}
+.switch.sm[aria-checked=true]::after{transform:translateX(18px)}
+.sentence{margin:0;font:400 27px/1.8 var(--serif);letter-spacing:-.01em;color:var(--ink);padding:30px 32px;transition:opacity .4s,filter .4s}
+.sentence.off{opacity:.38;filter:grayscale(1)}
+.tok{display:inline;line-height:1.3;padding:1px 9px 3px;margin:0 1px;border-radius:10px;background:var(--amber-soft);color:var(--amber-2);font:inherit;box-decoration-break:clone;-webkit-box-decoration-break:clone;transition:background .2s;cursor:pointer}
+.tok:hover:not(:disabled){background:#FBE6C7}
+.tok:disabled{cursor:default}
+.tok.flash{animation:flash .6s var(--ease)}
+@keyframes flash{30%{background:#F8D49F}}
+.safety{display:flex;align-items:center;gap:10px;padding:0 32px 26px;font-size:14px;color:var(--ink-2)}
+.safety svg{color:var(--green)}
+.safety.warn svg{color:var(--amber)}
+.tline{list-style:none;margin:0;padding:0;position:relative}
+.tline::before{content:"";position:absolute;left:15px;top:22px;bottom:22px;width:1.5px;background:var(--line)}
+.tline li{display:flex;align-items:center;gap:16px;padding:12px 0;position:relative}
+.tline .ti{width:32px;height:32px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-2);flex:none;z-index:1}
+.tline .tx{flex:1;min-width:0}
+.tline .tx b{font-weight:500;display:block}
+.tline .tx small{color:var(--ink-3);font-size:13px}
+.topics{padding:8px;min-width:260px}
+.topics .tg{display:flex;flex-wrap:wrap;gap:6px;padding:6px}
+.topics .tg button{width:auto;display:inline-flex;font-size:13px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);transition:background .2s,border-color .2s,color .2s}
+.topics .tg button[aria-pressed=true]{background:var(--amber-soft);border-color:var(--amber-line);color:var(--amber-2)}
+.topics input,.finput{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 12px;outline:0;font-size:13.5px;background:var(--surface)}
+.topics input:focus,.finput:focus{border-color:var(--amber-line)}
+
+/* =========================================================
+   Blog look previews. One small structure per Look, sized in
+   cqw so the same markup works as an 80px thumbnail and as
+   the full preview. Names and taglines use .b-name / .b-tag
+   so typing in the start-a-blog flow updates them live.
+   ========================================================= */
+.bm{container-type:inline-size;position:relative;overflow:hidden;aspect-ratio:16/10;width:100%;display:block;text-align:left}
+.bm>.in{position:absolute;inset:0;display:block}
+.bm h5,.bm h6,.bm p{margin:0}
+.bm ul{margin:0;padding:0;list-style:none}
+.bm .clamp{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.bm .bars{display:block}
+.bm .bars i{display:block;height:1cqw;border-radius:.3cqw;margin-bottom:1.1cqw;background:currentColor;opacity:.16}
+/* starter */
+.lk-starter{background:#fff;color:#1C1917;font-family:var(--sans)}
+.lk-starter .in{padding:6cqw 9cqw}
+.lk-starter .hd{display:flex;justify-content:space-between;align-items:baseline;gap:3cqw;font-weight:600;font-size:2.2cqw;padding-bottom:2.6cqw;border-bottom:.15cqw solid #E7E5E4;white-space:nowrap}
+.lk-starter .hd span{font-size:1.5cqw;font-weight:400;color:#78716C}
+.lk-starter .hero{font:600 4.2cqw/1.12 var(--sans);letter-spacing:-.025em;margin:6cqw 0 5cqw;max-width:66cqw;-webkit-line-clamp:2}
+.lk-starter li{padding:2.1cqw 0;border-top:.15cqw solid #F0EEEC;display:flex;justify-content:space-between;gap:3cqw;align-items:baseline}
+.lk-starter li b{font-size:2cqw;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk-starter li span{font-size:1.4cqw;color:#A8A29E;white-space:nowrap}
+/* editorial */
+.lk-editorial{background:#FBF8F1;color:#1C1917}
+.lk-editorial .in{padding:5cqw 7cqw}
+.lk-editorial .mast{font:700 7.2cqw/1 var(--serif);text-align:center;letter-spacing:-.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk-editorial .tg{text-align:center;font:italic 400 1.6cqw var(--serif);color:#57534E;margin:1.4cqw 0 2.4cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk-editorial .rl{border-top:.5cqw solid #1C1917;border-bottom:.15cqw solid #1C1917;height:.9cqw;margin-bottom:3.5cqw}
+.lk-editorial .cols{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:3cqw}
+.lk-editorial .cols>div+div{border-left:.15cqw solid #D9D2C3;padding-left:3cqw}
+.lk-editorial h5{font:700 3.5cqw/1.1 var(--serif);margin-bottom:1.6cqw;-webkit-line-clamp:3;letter-spacing:-.015em}
+.lk-editorial h6{font:700 2.1cqw/1.2 var(--serif);margin-bottom:1.2cqw;-webkit-line-clamp:3}
+/* bold */
+.lk-bold{background:#111;color:#fff;font-family:var(--sans)}
+.lk-bold .in{padding:6cqw 8cqw}
+.lk-bold .hd{font:600 1.9cqw var(--sans);display:flex;gap:1cqw;align-items:center;white-space:nowrap}
+.lk-bold .hd i{width:1.3cqw;height:1.3cqw;border-radius:50%;background:#F59E0B;flex:none}
+.lk-bold h5{font:800 6.6cqw/.96 var(--disp);font-stretch:85%;text-transform:uppercase;letter-spacing:-.02em;margin:6cqw 0 3cqw;max-width:80cqw;-webkit-line-clamp:3}
+.lk-bold .ul{width:12cqw;height:.9cqw;background:#F59E0B;margin-bottom:4cqw}
+.lk-bold li{font:500 1.8cqw var(--sans);color:#A8A29E;padding:1.3cqw 0;border-top:.15cqw solid #292524;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* press machine */
+.lk-press-machine{background:#F7F4EE;color:#1A1714}
+.lk-press-machine .in{padding:2.6cqw 7cqw}
+.lk-press-machine .rule{border-top:.35cqw solid #1A1714;margin-bottom:2.2cqw}
+.lk-press-machine .mast{font:800 8.6cqw/.95 var(--serif);letter-spacing:-.055em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk-press-machine .tg{text-align:center;font:italic 1.35cqw var(--serif);color:#57534E;margin:1cqw 0 1.8cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk-press-machine .dl{display:flex;justify-content:space-between;border-top:.3cqw solid #1A1714;border-bottom:.15cqw solid #1A1714;padding:.9cqw 0;font:600 1cqw var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#57534E;white-space:nowrap}
+.lk-press-machine .body{display:grid;grid-template-columns:2.2fr 1fr;gap:4cqw;margin-top:3cqw}
+.lk-press-machine em{display:block;font:700 1cqw var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#9F1D12;font-style:normal;border-top:.2cqw solid #C9B9A3;padding-top:1cqw;margin-bottom:1.2cqw}
+.lk-press-machine .idx em{color:#1A1714}
+.lk-press-machine h5{font:800 4.8cqw/1.06 var(--serif);letter-spacing:-.045em;margin-bottom:1.5cqw;-webkit-line-clamp:2}
+.lk-press-machine .deck{font:italic 1.8cqw/1.35 var(--serif);color:#57534E;margin-bottom:2.2cqw;-webkit-line-clamp:2}
+.lk-press-machine .c3{display:grid;grid-template-columns:repeat(3,1fr);gap:2cqw}
+.lk-press-machine .idx i{display:block;height:.8cqw;background:currentColor;opacity:.16;margin:0 0 1.5cqw}
+/* one signal */
+.lk-one-signal{background:#0C0D0F;color:#EDEBE8;font-family:var(--sans)}
+.lk-one-signal .in{padding:5cqw 7cqw}
+.lk-one-signal .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:3cqw}
+.lk-one-signal .hd b{display:block;font:600 3.2cqw/1.05 var(--sans);letter-spacing:-.025em;white-space:nowrap}
+.lk-one-signal .hd span{display:block;font:1.25cqw var(--mono);color:#8A8580;margin-top:.8cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:50cqw}
+.lk-one-signal nav{font:1.05cqw var(--mono);color:#8A8580;letter-spacing:.12em;text-transform:uppercase;display:flex;gap:2.2cqw;align-items:center;white-space:nowrap}
+.lk-one-signal nav i{font-style:normal;color:#EDEBE8;border:.15cqw solid #3A3733;padding:.7cqw 1.2cqw}
+.lk-one-signal .meta{font:1cqw var(--mono);color:#6B6661;letter-spacing:.12em;text-transform:uppercase;border-top:.15cqw solid #24221F;border-bottom:.15cqw solid #24221F;padding:1.3cqw 0;margin:2.6cqw 0 4.6cqw}
+.lk-one-signal em{font:1.2cqw var(--mono);color:#E8553B;font-style:normal;letter-spacing:.06em}
+.lk-one-signal h5{font:600 5.6cqw/1.02 var(--sans);letter-spacing:-.04em;margin:1.6cqw 0 3cqw;max-width:56cqw;-webkit-line-clamp:3}
+.lk-one-signal .row{display:grid;grid-template-columns:1.4fr 1fr;gap:6cqw}
+.lk-one-signal .q{border-left:.3cqw solid #E8553B;padding-left:2cqw}
+/* cover stock */
+.lk-cover-stock{background:#F1E8DC;color:#2A1A14;font-family:var(--sans)}
+.lk-cover-stock .in{padding:3.4cqw 3.6cqw}
+.lk-cover-stock .hd{display:flex;gap:2cqw;align-items:baseline;font-size:1.3cqw;white-space:nowrap}
+.lk-cover-stock .hd b{letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.lk-cover-stock .hd span{color:#6B5A50;overflow:hidden;text-overflow:ellipsis}
+.lk-cover-stock .hd nav{margin-left:auto;color:#6B5A50}
+.lk-cover-stock .grid{display:grid;grid-template-columns:29cqw 1fr;gap:3cqw;margin-top:2.6cqw}
+.lk-cover-stock .cov{background:#8E1B0E;color:#fff;padding:1.6cqw 2cqw;overflow:hidden}
+.lk-cover-stock .big{height:44cqw;display:flex;flex-direction:column}
+.lk-cover-stock .ch{display:flex;justify-content:space-between;gap:1cqw;font:1cqw var(--sans);letter-spacing:.14em;text-transform:uppercase;border-bottom:.15cqw solid rgba(255,255,255,.35);padding-bottom:1.2cqw;margin-bottom:2.4cqw;white-space:nowrap;overflow:hidden}
+.lk-cover-stock em{font:1cqw var(--sans);letter-spacing:.14em;text-transform:uppercase;font-style:normal;opacity:.85}
+.lk-cover-stock h5{font:400 3.9cqw/1.04 var(--serif);margin:1.4cqw 0 2.4cqw;letter-spacing:-.03em;-webkit-line-clamp:4}
+.lk-cover-stock .it{font:italic 1.9cqw/1.35 var(--serif);max-width:46cqw;margin:1.6cqw 0 3cqw;-webkit-line-clamp:2}
+.lk-cover-stock .stack{display:flex;gap:1.6cqw;align-items:flex-end}
+.lk-cover-stock .stack .cov{width:17cqw;padding:1.3cqw 1.5cqw}
+.lk-cover-stock .c2{background:#F4C6B5;color:#2A1A14;height:27cqw}
+.lk-cover-stock .c3{background:#FBF5EE;color:#2A1A14;height:25cqw}
+.lk-cover-stock .c4{height:30cqw}
+.lk-cover-stock .c2 .ch,.lk-cover-stock .c3 .ch{border-color:rgba(42,26,20,.25)}
+.lk-cover-stock h6{font:400 2.3cqw/1.05 var(--serif);-webkit-line-clamp:4;letter-spacing:-.02em}
+.lk-cover-stock .stack .ch{margin-bottom:1.4cqw;font-size:.85cqw}
+/* horizon */
+.lk-horizon{background:#F6F8FA;color:#14161A;font-family:var(--sans)}
+.lk-horizon .in{padding:3.6cqw 4.6cqw}
+.lk-horizon .hd{display:flex;gap:1.6cqw;align-items:baseline;font-size:1.5cqw;white-space:nowrap}
+.lk-horizon .hd .b-tag{font:italic 1.5cqw var(--serif);color:#57534E;overflow:hidden;text-overflow:ellipsis}
+.lk-horizon .hd nav{margin-left:auto;font-size:1.3cqw;color:#57534E}
+.lk-horizon .tl{display:flex;justify-content:space-between;margin:3cqw 9cqw 0 0}
+.lk-horizon .tl small{display:block;font-size:1.1cqw;color:#8A8F98}
+.lk-horizon .tl big{display:block;font:300 8.5cqw/1 var(--sans);color:#6B7079;letter-spacing:-.03em}
+.lk-horizon .tl div:last-child big{color:#14161A}
+.lk-horizon .axis{display:block;height:.15cqw;background:#9AA0A8;position:relative;margin-top:.6cqw}
+.lk-horizon .axis::after{content:"";position:absolute;left:0;right:0;top:0;height:1.3cqw;background:repeating-linear-gradient(90deg,#9AA0A8 0 .15cqw,transparent .15cqw 6cqw)}
+.lk-horizon .flag{position:absolute;right:0;top:-6cqw;width:.25cqw;height:6cqw;background:#D7301F}
+.lk-horizon .flag::after{content:"";position:absolute;left:.25cqw;top:0;border-left:2.4cqw solid #D7301F;border-top:1.1cqw solid transparent;border-bottom:1.1cqw solid transparent}
+.lk-horizon .body{display:grid;grid-template-columns:1fr 1.5fr;gap:4cqw;margin-top:5cqw}
+.lk-horizon .intro{font:1.7cqw/1.45 var(--serif);color:#3F4349;-webkit-line-clamp:3}
+.lk-horizon .lead{text-align:right}
+.lk-horizon .lead small{font-size:1.2cqw;color:#57534E}
+.lk-horizon h5{font:800 5.6cqw/.98 var(--disp);font-stretch:80%;letter-spacing:-.02em;margin:1cqw 0 2cqw;-webkit-line-clamp:3}
+/* poster */
+.lk-poster{background:#fff;color:#0A0A0A;font-family:var(--sans)}
+.lk-poster .in{padding:3.4cqw 4.4cqw}
+.lk-poster small{font-size:1.2cqw}
+.lk-poster h5{font:800 10.4cqw/.86 var(--disp);font-stretch:75%;letter-spacing:-.045em;margin-top:3cqw;max-width:82cqw;-webkit-line-clamp:4}
+.lk-poster .side{position:absolute;right:3.2cqw;bottom:15cqw;writing-mode:vertical-rl;transform:rotate(180deg);font:1.3cqw var(--sans);white-space:nowrap;max-height:40cqw;overflow:hidden;text-overflow:ellipsis}
+.lk-poster .side b{font-weight:600}
+.lk-poster nav{position:absolute;right:3.2cqw;bottom:3.4cqw;font:1.15cqw var(--sans);text-align:right;display:grid;gap:.6cqw}
+.lk-poster nav u{text-underline-offset:.3cqw}
+
+/* ---------- responsive ---------- */
+@media (max-width:1000px){
+  .fbody{grid-template-columns:340px minmax(0,1fr)}
+  .fprev{padding:24px}
+}
+@media (max-width:900px){
+  .looks,.blogs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wbody{grid-template-columns:1fr 0}
+  .wbody.chat-open .chat{position:fixed;inset:auto 0 0 0;height:72vh;z-index:55;border-radius:22px 22px 0 0;border:1px solid var(--line);box-shadow:0 -20px 60px rgba(28,25,23,.18);animation:sheetin .45s var(--spring)}
+  @keyframes sheetin{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+  .msgs,.cin{min-width:0}
+  .invite{grid-template-columns:1fr;gap:28px;margin-top:8px}
+  .invite .inv-prev{order:-1}
+  .fbody{grid-template-columns:1fr;grid-template-rows:auto 1fr;overflow:auto}
+  .fprev{order:-1;padding:14px 16px 2px;background:none}
+  .fpanel{border-right:0;padding:18px 18px 24px;overflow:visible}
+  .fpanel p.muted{margin-bottom:18px}
+  .fcap{margin-top:8px}
+}
+@media (max-width:720px){
+  .app{grid-template-columns:1fr}
+  .rail{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);background:rgba(250,249,247,.92);backdrop-filter:blur(12px);z-index:45}
+  .logo{display:none}
+  .nav{flex-direction:row;gap:0}
+  .nav a,.nav .pill{width:20vw;max-width:72px}
+  .nav .nd{right:calc(50% - 16px)}
+  .top{padding:14px 16px 0}
+  .page{padding:16px 16px 140px}
+  .hello{margin:26px 0 18px}
+  .hello h1{font-size:29px}
+  .waiting,.ideas,.voices,.bigblogs{grid-template-columns:1fr}
+  .blogs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 8px;scrollbar-width:none}
+  .blogs::-webkit-scrollbar{display:none}
+  .blogs .bcard{flex:0 0 62%;scroll-snap-align:start}
+  .tiles{grid-template-columns:repeat(2,1fr)}
+  .ph h1{font-size:25px}
+  .ph{flex-direction:column;align-items:flex-start}
+  .stepper .s:not(.now) span{display:none}
+  .stepper .bar{width:14px;margin:0 6px}
+  .wbar{padding:10px 12px;gap:8px}
+  .wbar .back span,.hide-sm{display:none}
+  body.writing .rail{display:none}
+  .doc{padding:28px 18px 120px}
+  .doc h1{font-size:28px}
+  .prose{font-size:17.5px}
+  .sentence{font-size:21px;padding:22px 20px}
+  .safety{padding:0 20px 20px}
+  .demo{bottom:auto;top:14px;right:12px;font-size:11px}
+  .demo span{display:none}
+  .cfoot .hint svg{display:none}
+  .applybar{bottom:84px;padding-left:14px}
+  .scrim{place-items:end center;padding:0}
+  .dialog{border-radius:24px 24px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom))}
+  .srow{padding:13px 10px}
+  .srow .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:15.5px}
+  .srow .ptag{display:none}
+  .toast{bottom:84px}
+  .invite h1{font-size:33px}
+  .fsteps{gap:2px}
+  .fsteps span{padding-right:4px}
+  .fsteps span:not(.on) b{display:none}
+  .fsteps em{width:10px}
+  .fpanel h2{font-size:22px}
+  .startcard .fan{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .typer::after{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" aria-label="Main">
+    <a class="logo" href="#/home" aria-label="Hot Metal home">H</a>
+    <div class="nav" id="nav">
+      <span class="pill instant" id="pill"></span>
+      <a href="#/home" data-r="home"><svg class="i" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Home</a>
+      <a href="#/stories" data-r="stories"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>Stories</a>
+      <a href="#/blog" data-r="blog"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M9 20V9"/></svg>Blog<span class="nd" id="blognd" hidden></span></a>
+      <a href="#/voice" data-r="voice"><svg class="i" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>Voice</a>
+    </div>
+  </nav>
+  <main id="main"></main>
+</div>
+<div class="demo" role="group" aria-label="Demo state">
+  <span>Demo</span>
+  <button data-demo="new">New user</button>
+  <button data-demo="returning">Returning</button>
+</div>
+
+<script>
+/* ================= data ================= */
+const PUB_SEED = [
+  {id:'wd', name:'Working Draft', tagline:'The future of tech, startups and AI', host:'workingdraft.hotmetalapp.com', color:'#D97706', look:'press-machine', voice:'conv',
+   ap:{on:true, days:'Every day', time:'8:00', topics:['New AI tools','How to use AI efficiently','AI in Software Engineering','Entrepreneurship'], mode:'suggest'}},
+  {id:'la', name:'Looking Ahead', tagline:'AI, and what it means for the rest of us', host:'lookingahead.hotmetalapp.com', color:'#9F1D12', look:'cover-stock', voice:'essay',
+   ap:{on:false, days:'Every Monday', time:'9:00', topics:['Where AI is going'], mode:'suggest'}},
+  {id:'hm', name:'Hot Metal Story', tagline:'Behind the scenes of building Hot Metal', host:'hotmetalstory.hotmetalapp.com', color:'#334155', look:'horizon', voice:'conv',
+   ap:{on:false, days:'Every day', time:'8:00', topics:['Building in public'], mode:'suggest'}},
+  {id:'ca', name:'Catalyzed', tagline:'Helping enterprises put AI to work', host:'catalyzed.hotmetalapp.com', color:'#0F766E', look:'starter', voice:'analyst',
+   ap:{on:false, days:'Every weekday', time:'8:00', topics:['Enterprise AI'], mode:'suggest'}}
+];
+const PALETTE = ['#D97706','#2563EB','#0F766E','#9F1D12','#7C3AED','#334155'];
+/* Titles from the Looking Ahead template screenshots (real sample content). */
+const SAMPLE_TITLES = {la:['Agent First Development is The Future','The Iran War Is Not Really About Iran','OpenAI’s Pentagon Deal and the Red Lines Problem']};
+const PLACE = ['Your first story goes here','Your second story','And the one after that'];
+const YOUR = {name:'Your blog', tagline:'A sentence about what you write'};
+const LOOKS = [
+  {id:'press-machine', name:'Press Machine', img:'img/press-machine.png'},
+  {id:'horizon', name:'Horizon', img:'img/horizon.png'},
+  {id:'cover-stock', name:'Cover Stock', img:'img/cover-stock.png'},
+  {id:'poster', name:'Poster', img:'img/poster.png'},
+  {id:'one-signal', name:'One Signal', img:'img/one-signal.png'},
+  {id:'editorial', name:'Editorial', img:null},
+  {id:'bold', name:'Bold', img:null},
+  {id:'starter', name:'Starter', img:null}
+];
+const VOICES = [
+  {id:'essay', name:'Long Essay Blog', desc:'Engaging long essay style blogging', q:'There is a particular kind of tiredness that comes from having too many good options, and most of us have been living inside it for a while now.'},
+  {id:'conv', name:'Conversational Expert', desc:'Like a smart friend over coffee', q:'Here’s the thing about AI tools: none of them are bad. There are just way too many, and nobody told you it’s fine to say no.'},
+  {id:'analyst', name:'Professional Analyst', desc:'Data-driven and structured', q:'The real cost of a new AI tool is not the subscription. It is the evaluation, setup and switching time that quietly adds up across a team.'}
+];
+const STAGES = ['idea','drafting','ready','published'];
+const STAGE_NAME = {idea:'Idea', drafting:'Drafting', ready:'Ready', published:'Published'};
+const TOPIC_SUGGEST = ['AI tools','Startups','Software engineering','Productivity','Leadership','Design','Marketing','Personal finance'];
+
+const BODY = {
+  p2:`<p>Every week brings a new AI model, a new agent, a new app that promises to finally give you your time back. And every week, a little more of your time goes into figuring out whether you need it, setting it up, and then remembering it exists three weeks later when you’re paying for a subscription you never opened twice.</p>
+<p>That’s the paradox nobody wants to say out loud: the tools meant to save us time are, collectively, costing us time. Not because any single one is bad. Because there are too many of them, and almost nobody has a plan for saying no.</p>
+<h2>What tool fatigue actually looks like</h2>
+<p>This isn’t a vague feeling. It shows up in the numbers. A 2025 Quickbase survey of 2,000 workers found that 90% felt overwhelmed by the sheer number of tech tools they’re expected to use…</p>`,
+  s1:`<p>For a while, the fastest way to build with an AI coding agent was to just start typing. Describe the feature, accept the diff, fix whatever broke. It felt like speed.</p>
+<p>The teams getting the most out of agents have quietly gone back to something older. They write the spec first: what the change is for, what must not break, how they will know it worked. Then they let the agent build.</p>
+<h2>Why the old rule came back</h2>
+<p>An agent will happily cut a thousand times. The spec is the part where you measure.</p>`,
+  s2:`<p>We talk about alignment as if it were a problem invented by AI labs. It isn’t. It’s the oldest problem we have: getting what someone does to match what they meant.</p>
+<p>Every team, every company and every family runs into it. The new part is the speed.</p>`,
+  l1:`<p>Most predictions about AI and work are about jobs. The more interesting change is smaller: what a single day of work feels like when half the first drafts are not yours.</p>`
+};
+
+const S = {demo:'returning', scope:'all', pubs:[], stories:[], voice:'conv', learnState:'idle',
+  filter:'all', chatOpen:true, editsOpen:false, wroteFirst:false, dest:'wd', previewLook:null};
+const clone = o=>JSON.parse(JSON.stringify(o));
+function seedStories(){
+  S.stories = [
+    {id:'s1', pub:'wd', stage:'ready', title:'Spec-Driven Development: The Return of “Measure Twice, Cut Once” for AI Coding', meta:'Drafted by Autopilot this morning', v:1},
+    {id:'s2', pub:'wd', stage:'drafting', title:'We Are All Humans And The Alignment Problem', meta:'Version 3 · 4 days ago', v:3},
+    {id:'l1', pub:'la', stage:'drafting', title:'What a Workday Feels Like When Half the First Drafts Aren’t Yours', meta:'Version 1 · yesterday', v:1},
+    {id:'i1', pub:'wd', stage:'idea', title:'The Verification Layer Is the Next Big AI Product Category', meta:'Suggested this week'},
+    {id:'i2', pub:'wd', stage:'idea', title:'Office Software Is Being Rebuilt for Agents, Not Humans', meta:'Suggested this week'},
+    {id:'i3', pub:'wd', stage:'idea', title:'Shadow AI Is Already Here: What It Means When Staff Bypass the Ban', meta:'Suggested this week'},
+    {id:'n0', pub:null, stage:'drafting', title:'Notes on Leaving a Big Company', meta:'Version 2 · last week', v:2},
+    {id:'p1', pub:'wd', stage:'published', title:'Did AI Just Break the Internet’s Encryption? Here’s What’s Actually Going On', meta:'Yesterday'},
+    {id:'p2', pub:'wd', stage:'published', title:'Tool Fatigue Is the New Productivity Killer. Here’s How to Actually Fix It.', meta:'33 days ago', v:4},
+    {id:'p3', pub:'wd', stage:'published', title:'Why We Still Don’t Feel the AI Job Loss Catastrophe', meta:'84 days ago'},
+    {id:'h1', pub:'hm', stage:'published', title:'Why We Rebuilt the Dashboard Around One Box', meta:'12 days ago'},
+    {id:'c1', pub:'ca', stage:'published', title:'Your AI Pilot Worked. Now What?', meta:'21 days ago'}
+  ];
+}
+function setDemo(d){
+  S.demo=d; S.learnState='idle'; S.filter='all'; S.previewLook=null;
+  if(d==='new'){ S.pubs=[]; S.stories=[]; S.voice=null; S.wroteFirst=false; S.scope='all'; S.dest='none'; }
+  else { S.pubs=clone(PUB_SEED); seedStories(); S.voice='conv'; S.scope='all'; S.dest='none'; }
+  document.querySelectorAll('[data-demo]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.demo===d)));
+}
+
+/* ================= helpers ================= */
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (s,el=document)=>el.querySelector(s);
+const esc = s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const slugify = s=>(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,30);
+const P = {
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>', up:'<path d="M12 19V5M6 11l6-6 6 6"/>', check:'<path d="M5 12.5l4.5 4.5L19 7"/>',
+  x:'<path d="M6 6l12 12M18 6 6 18"/>', down:'<path d="M6 9l6 6 6-6"/>', left:'<path d="M15 6l-6 6 6 6"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+  chat:'<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 20 12z"/>',
+  link:'<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
+  notes:'<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>', spark:'<path d="M12 3.5l1.9 5 5.1 1.9-5.1 1.9-1.9 5-1.9-5L5 10.4l5.1-1.9z"/>',
+  pen:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>', wave:'<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/>',
+  ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  shield:'<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  alert:'<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.01"/>',
+  md:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 15V9l2.5 3L11 9v6M16 9v6M14 13l2 2 2-2"/>',
+  code:'<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>', post:'<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M7.5 10.5v6M7.5 7.5v.01M11 16.5v-6M11 13c0-1.7 1-2.6 2.4-2.6s2.4.9 2.4 2.6v3.5"/>',
+  thread:'<rect x="4" y="3.5" width="16" height="5" rx="2"/><rect x="4" y="10" width="16" height="5" rx="2"/><path d="M8 17.5v3"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>', globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.5-3.5-8.5s1-6 3.5-8.5z"/>',
+  cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'
+};
+const ic = (n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const tk = on=>on?`<span class="tk">${ic('check','s')}</span>`:'';
+function dot(stage){
+  const c={idea:`<circle cx="7.5" cy="7.5" r="5.6" fill="none" stroke="#B4AEA7" stroke-width="1.5" stroke-dasharray="2.2 2"/>`,
+    drafting:`<circle cx="7.5" cy="7.5" r="5.6" fill="none" stroke="#57534E" stroke-width="1.5"/><path d="M7.5 1.9a5.6 5.6 0 0 1 0 11.2z" fill="#57534E"/>`,
+    ready:`<circle cx="7.5" cy="7.5" r="6.3" fill="#D97706"/>`,
+    published:`<circle cx="7.5" cy="7.5" r="6.3" fill="#16A34A"/><path d="M4.8 7.7l1.8 1.8 3.6-3.8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`}[stage];
+  return `<svg class="sd" viewBox="0 0 15 15" aria-hidden="true">${c}</svg>`;
+}
+const pubById = id=>S.pubs.find(p=>p.id===id);
+const curPub = ()=> S.scope==='all' ? null : pubById(S.scope);
+const story = id=>S.stories.find(s=>s.id===id);
+const inScope = s=> S.scope==='all' || s.pub===S.scope;
+const scoped = ()=>S.stories.filter(inScope);
+const lookName = id=>LOOKS.find(l=>l.id===id).name;
+const av = (p,cls='')=>`<span class="av ${cls}" style="background:${p.color}">${esc(p.name[0])}</span>`;
+const gridAv = ()=>`<span class="av grid">${S.pubs.slice(0,4).map(p=>`<i style="background:${p.color}"></i>`).join('')}</span>`;
+function ptag(pubId){ const p=pubById(pubId); return p?`<span class="ptag"><i style="background:${p.color}"></i>${esc(p.name)}</span>`:`<span class="ptag none"><i></i>No blog</span>`; }
+const myTitles = ()=>{ const t=S.stories.filter(s=>s.stage!=='idea').map(s=>s.title); return t.length?t:PLACE; };
+
+/* ---------- blog look previews ---------- */
+function titlesFor(pubId){
+  const pub=S.stories.filter(s=>s.pub===pubId&&s.stage==='published').map(s=>s.title);
+  return pub.length ? pub : (SAMPLE_TITLES[pubId] || PLACE);
+}
+function bars(n){ const w=[100,94,97,72,90,64]; return `<span class="bars">${Array.from({length:n},(_,i)=>`<i style="width:${w[i%6]}%"></i>`).join('')}</span>`; }
+function blogMock(look, d){
+  const n=`<span class="b-name">${esc(d.name)}</span>`, tg=`<span class="b-tag">${esc(d.tagline)}</span>`;
+  const T=[...d.titles, ...PLACE]; const t0=esc(T[0]), t1=esc(T[1]), t2=esc(T[2]);
+  let h='';
+  switch(look){
+    case 'starter': h=`<div class="hd">${n}<span>Archive · About</span></div><p class="hero clamp">${tg}</p><ul><li><b>${t0}</b><span>Sep 2</span></li><li><b>${t1}</b><span>Aug 14</span></li><li><b>${t2}</b><span>Jul 30</span></li></ul>`; break;
+    case 'editorial': h=`<div class="mast">${n}</div><div class="tg">${tg}</div><div class="rl"></div><div class="cols"><div><h5 class="clamp">${t0}</h5>${bars(4)}</div><div><h6 class="clamp">${t1}</h6>${bars(5)}</div><div><h6 class="clamp">${t2}</h6>${bars(5)}</div></div>`; break;
+    case 'bold': h=`<div class="hd"><i></i>${n}</div><h5 class="clamp">${t0}</h5><div class="ul"></div><ul><li>${t1}</li><li>${t2}</li></ul>`; break;
+    case 'press-machine': h=`<div class="rule"></div><div class="mast">${n}</div><div class="tg">${tg}</div><div class="dl"><span>No. 41 · Sunday</span><span>Front page · Archive · Subscribe</span></div>
+      <div class="body"><div><em>01 · Lead story</em><h5 class="clamp">${t0}</h5><p class="deck clamp">${tg}</p><div class="c3">${bars(5)}${bars(5)}${bars(5)}</div></div><div class="idx"><em>Index</em>${'<i></i>'.repeat(9)}</div></div>`; break;
+    case 'one-signal': h=`<div class="hd"><div><b>${n}</b><span>${tg}</span></div><nav><i>■ Home</i><span>Archive</span><span>Subscribe</span></nav></div><div class="meta">■ Issue 41 · Sunday</div>
+      <em>■ 001 / Lead dispatch</em><h5 class="clamp">${t0}</h5><div class="row">${bars(3)}<div class="q">${bars(4)}</div></div>`; break;
+    case 'cover-stock': h=`<div class="hd"><b>${n}</b>${tg}<nav>Shelf · Catalogue · About</nav></div>
+      <div class="grid"><div class="cov big"><div class="ch"><span>${n}</span><span>No. 41</span></div><em>Lead</em><h5 class="clamp">${t0}</h5>${bars(3)}</div>
+      <div><p class="it clamp">${tg}</p><div class="stack"><div class="cov c2"><div class="ch"><span>No. 40</span></div><h6 class="clamp">${t1}</h6></div><div class="cov c3"><div class="ch"><span>No. 39</span></div><h6 class="clamp">${t2}</h6></div><div class="cov c4"><div class="ch"><span>No. 38</span></div>${bars(3)}</div></div></div></div>`; break;
+    case 'horizon': h=`<div class="hd">${n}${tg}<nav>Archive · About</nav></div><div class="tl"><div><small>February</small><big>02</big></div><div><small>March</small><big>03</big></div><div><small>September</small><big>09</big></div></div>
+      <span class="axis"><span class="flag"></span></span><div class="body"><p class="intro clamp">${tg}</p><div class="lead"><small>Sep 2 · 9 min read</small><h5 class="clamp">${t0}</h5>${bars(2)}</div></div>`; break;
+    case 'poster': h=`<small>september 2 · 9 min read</small><h5 class="clamp">${t0}</h5><div class="side"><b>${n}</b> — ${tg}</div><nav><u>home</u><span>archive</span><span>rss</span></nav>`; break;
+  }
+  return `<span class="bm lk-${look}" aria-hidden="true"><span class="in">${h}</span></span>`;
+}
+const mockForPub = (p,look)=>blogMock(look||p.look,{name:p.name, tagline:p.tagline, titles:titlesFor(p.id)});
+const yourMock = (look, titles)=>blogMock(look,{...YOUR, titles:titles||myTitles()});
+
+let toastT;
+function toast(msg){
+  document.querySelectorAll('.toast').forEach(t=>t.remove());
+  const t=document.createElement('div'); t.className='toast'; t.setAttribute('role','status');
+  t.innerHTML=`<span class="ok">${ic('check','s')}</span>${msg}`; document.body.appendChild(t);
+  clearTimeout(toastT); toastT=setTimeout(()=>{t.classList.add('out'); setTimeout(()=>t.remove(),300)},2600);
+}
+function flip(container, mutate){
+  const first=new Map([...container.querySelectorAll('[data-key]')].map(e=>[e.dataset.key,e.getBoundingClientRect()]));
+  mutate();
+  if(RM) return;
+  container.querySelectorAll('[data-key]').forEach(e=>{
+    const f=first.get(e.dataset.key); if(!f) return;
+    const l=e.getBoundingClientRect(); const dx=f.left-l.left, dy=f.top-l.top;
+    if(dx||dy) e.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:450,easing:'cubic-bezier(.2,.8,.2,1)'});
+  });
+}
+/* Crossfade one preview into another inside a .stage */
+function swapStage(stage, html){
+  if(!stage) return;
+  const old=[...stage.children];
+  stage.insertAdjacentHTML('beforeend', html); stage.lastElementChild.classList.add('coming');
+  old.forEach(o=>{o.classList.add('leaving'); setTimeout(()=>o.remove(),520);});
+}
+
+/* ================= popovers ================= */
+let popEl=null, popAnchor=null;
+function closePop(){ if(popEl){popEl.remove(); popEl=null;} if(popAnchor){popAnchor.setAttribute('aria-expanded','false'); popAnchor=null;} }
+function openPop(anchor, html, onClick, cls=''){
+  if(popAnchor===anchor){closePop(); return;}
+  closePop();
+  const p=document.createElement('div'); p.className='pop '+cls; p.setAttribute('role','menu'); p.innerHTML=html; document.body.appendChild(p);
+  const r=anchor.getBoundingClientRect(); const w=p.offsetWidth;
+  const left=Math.max(12,Math.min(r.left, innerWidth-w-12));
+  let top=r.bottom+8; if(top+p.offsetHeight>innerHeight-12) top=Math.max(12, r.top-p.offsetHeight-8);
+  p.style.left=left+'px'; p.style.top=top+'px';
+  p.addEventListener('click',e=>{const b=e.target.closest('button[data-v]'); if(b) onClick(b.dataset.v,b,p);});
+  popEl=p; popAnchor=anchor; anchor.setAttribute('aria-expanded','true');
+  const firstBtn=p.querySelector('button,input'); firstBtn&&firstBtn.focus({preventScroll:true});
+}
+document.addEventListener('mousedown',e=>{ if(popEl && !popEl.contains(e.target) && !(popAnchor&&popAnchor.contains(e.target))) closePop(); });
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape') return;
+  if($('.lightbox')){ $('.lightbox').remove(); return; }
+  if(popEl){const a=popAnchor; closePop(); a&&a.focus(); return;}
+  if($('.scrim')){ closeDialog(); return; }
+  if($('.flow')) closeFlow();
+});
+
+/* ---------- scope: All blogs or one blog ---------- */
+function scopeSwitcher(){
+  if(!S.pubs.length) return `<button class="switcher dashed" data-act="startblog"><span class="av">${ic('plus','s')}</span>Start a blog</button>`;
+  const p=curPub();
+  return `<button class="switcher" data-act="scope" aria-haspopup="menu" aria-expanded="false">${p?av(p):gridAv()}${p?esc(p.name):'All blogs'}<span class="faint">${ic('down','s')}</span></button>`;
+}
+function openScope(anchor){
+  const html=`<button data-v="all">${gridAv()}All blogs${tk(S.scope==='all')}</button><div class="sep"></div>`+
+    S.pubs.map(p=>`<button data-v="${p.id}">${av(p)}${esc(p.name)}${tk(S.scope===p.id)}</button>`).join('')+
+    `<div class="sep"></div><button data-v="new"><span class="av" style="background:var(--sunk);color:var(--ink-2)">${ic('plus','s')}</span>New blog</button>`;
+  openPop(anchor, html, v=>{ closePop(); if(v==='new'){ openFlow({}); return; } setScope(v); });
+}
+function setScope(v){
+  S.scope=v; S.filter='all'; S.previewLook=null; removeApply();
+  S.dest = v==='all' ? 'none' : v;   // All blogs: new stories start with no blog
+  if(route().r==='autopilot'){ location.hash = v==='all' ? '#/blog' : apHref(v); return; }
+  render();
+}
+/* Where a new story from the composer goes (All blogs scope only) */
+function destBtn(){
+  const p=pubById(S.dest);
+  return `<button type="button" class="destbtn" data-act="dest" aria-haspopup="menu" aria-expanded="false"><span class="faint">For</span>${p?av(p,'sm'):`<span class="av sm" style="background:var(--sunk);color:var(--ink-3)">${ic('copy','s')}</span>`}${p?esc(p.name):'No blog'}${ic('down','s')}</button>`;
+}
+const noBlogAv = ()=>`<span class="av" style="background:var(--sunk);color:var(--ink-3)">${ic('copy','s')}</span>`;
+function pubMenu(cur, noneLabel){
+  return `<button data-v="none">${noBlogAv()}${noneLabel}${tk(!pubById(cur))}</button><div class="sep"></div>`+
+    S.pubs.map(p=>`<button data-v="${p.id}">${av(p)}${esc(p.name)}${tk(cur===p.id)}</button>`).join('');
+}
+function openDest(anchor){
+  openPop(anchor, `<div class="cap">Where it will go</div>`+pubMenu(S.dest,'No blog, just write'), v=>{ closePop(); S.dest=v; anchor.outerHTML=destBtn(); });
+}
+/* The tag above a draft's title: move it to any blog, or to none, at any time */
+function whereBtn(s){
+  const p=pubById(s.pub);
+  if(s.stage==='published') return ptag(s.pub);
+  return `<button type="button" class="wherebtn" data-act="movepub" data-id="${s.id}" aria-haspopup="menu" aria-expanded="false" title="Move to another blog">${p?`<i style="background:${p.color}"></i>${esc(p.name)}`:`<i class="nb"></i>No blog`}${ic('down','s')}</button>`;
+}
+function openMove(anchor){
+  const s=story(anchor.dataset.id);
+  const html=`<div class="cap">This story is for</div>`+pubMenu(s.pub,'No blog')+
+    `<div class="sep"></div><button data-v="new"><span class="av" style="background:var(--sunk);color:var(--ink-2)">${ic('plus','s')}</span>${S.pubs.length?'New blog':'Start a blog'}</button>`;
+  openPop(anchor, html, v=>{ closePop();
+    if(v==='new'){ openFlow({ret:s.id, move:true}); return; }
+    const to=pubById(v)?v:null; if(to===s.pub) return;
+    s.pub=to; anchor.outerHTML=whereBtn(s);
+    const nb=$('.where .wherebtn'); if(nb&&!RM) nb.animate([{transform:'scale(.92)',opacity:.4},{transform:'none',opacity:1}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'});
+    toast(to?`Moved to ${esc(pubById(to).name)}. It now writes in that blog’s voice.`:'Not on a blog. Copy it out, or pick a blog when you publish.');
+  });
+}
+
+/* ================= views ================= */
+function viewHome(){
+  const p=curPub(); const hasPubs=S.pubs.length>0;
+  const sc=scoped();
+  const ready=sc.filter(s=>s.stage==='ready'), drafting=sc.filter(s=>s.stage==='drafting');
+  const hr=new Date().getHours(); const greet=hr<12?'Good morning':hr<18?'Good afternoon':'Good evening';
+  const showSetup = S.demo==='new' && setupState().some(x=>!x.done);
+  const allTag = S.scope==='all' && hasPubs;
+  const foot = !hasPubs ? `<span class="hint">${ic('chat','s')} We’ll talk it through, then I’ll draft it.</span>`
+    : destBtn();
+  let h=`<div class="top">${scopeSwitcher()}<span></span></div><div class="page"><div class="narrow">
+    <div class="hello st" style="--i:0"><div class="kicker">${S.demo==='new'&&!S.stories.length?'Welcome to Hot Metal':greet}</div><h1>What do you want to write about?</h1></div>
+    <form class="composer st" style="--i:1" id="composer" autocomplete="off">
+      <span class="typer" id="typer" aria-hidden="true"></span>
+      <label class="sr" for="cin">Story topic</label>
+      <textarea id="cin" rows="2"></textarea>
+      <div class="cfoot">${foot}<button class="send" type="submit" aria-label="Start writing">${ic('up')}</button></div>
+    </form>
+    <div class="chips st" style="--i:2">
+      <button class="chip" data-chip="link">${ic('link','s')}React to a link</button>
+      <button class="chip" data-chip="notes">${ic('notes','s')}Start from my notes</button>
+      <button class="chip" data-chip="ideas">${ic('spark','s')}Give me ideas</button>
+    </div>`;
+  let i=3;
+  const w=[...ready.slice(0,1), ...drafting.slice(0,ready.length?1:2)];
+  if(w.length){
+    h+=`<div class="sec st" style="--i:${i++}"><h2>Waiting for you</h2><a href="#/stories">All stories ${ic('arrow','s')}</a></div><div class="waiting ${w.length===1?'one':''}">`;
+    w.forEach(s=>{ const tag=allTag?ptag(s.pub):'';
+      if(s.stage==='ready') h+=`<div class="card lift wcard ready st" style="--i:${i++}" data-open="${s.id}" tabindex="0" role="link" aria-label="Review ${esc(s.title)}">
+        <div class="wtop"><span class="badge amber"><i class="pulse"></i>Ready for review</span>${tag}</div><h3>${esc(s.title)}</h3><span class="meta">${esc(s.meta)}</span>
+        <div class="acts"><button class="btn dark" data-open="${s.id}">Review</button><button class="btn ghost" data-publish="${s.id}">Publish</button></div></div>`;
+      else h+=`<div class="card lift wcard small st" style="--i:${i++}" data-open="${s.id}" tabindex="0" role="link" aria-label="Continue ${esc(s.title)}">
+        <div class="wtop"><span class="badge">${dot('drafting')}In progress</span>${tag}</div><h3>${esc(s.title)}</h3>
+        <div class="mini-steps" title="Questions · Research · Draft · Polish"><i class="on"></i>${s.fresh?'<i class="now"></i><i></i>':'<i class="on"></i><i class="now"></i>'}<i></i></div><span class="meta">${esc(s.meta)}</span>
+        <div class="acts"><button class="btn line sm" data-open="${s.id}">Continue ${ic('arrow','s arr')}</button></div></div>`;
+    });
+    h+=`</div>`;
+  }
+  if(showSetup) h+=`<div style="height:${w.length?36:44}px"></div>${setupCard(i++)}<div class="aside-note st" style="--i:${i++}">${ic('copy','s')}<span>Only here to write? Every story copies out as Markdown, HTML or a LinkedIn post.</span></div>`;
+  if(hasPubs){
+    h+=`<div class="sec st" style="--i:${i++}" id="ideas-h"><h2>Ideas for you</h2>${p?`<a href="${apHref(p.id)}">${ic('spark','s')} Autopilot</a>`:''}</div><div class="ideas st" style="--i:${i++}" id="ideas">${ideasHTML()}</div>`;
+  }
+  if(hasPubs && S.scope==='all'){
+    h+=`<div class="sec st" style="--i:${i++}"><h2>Your blogs</h2><button data-act="startblog">${ic('plus','s')} New blog</button></div>
+      <div class="blogs st" style="--i:${i++}">${S.pubs.map(blogCard).join('')}</div>`;
+  }
+  return h+`</div></div>`;
+}
+function pubStatus(p){
+  const st=S.stories.filter(s=>s.pub===p.id); const c=k=>st.filter(s=>s.stage===k).length;
+  const parts=[]; if(c('ready')) parts.push(`${c('ready')} ready`); if(c('drafting')) parts.push(`${c('drafting')} drafting`); if(c('idea')) parts.push(`${c('idea')} ideas`);
+  return {text: parts.length?parts.join(' · '):(p.ap.on?'Autopilot on':'All caught up'), hot: c('ready')>0};
+}
+function blogCard(p){
+  const s=pubStatus(p);
+  return `<button class="bcard" data-scope="${p.id}" aria-label="Open ${esc(p.name)}"><span class="bthumb">${mockForPub(p)}</span>
+    <span class="bmeta">${av(p,'sm')}<span class="bt"><b>${esc(p.name)}</b><small>${s.text}</small></span>${s.hot?'<i class="dotn" title="Something is ready"></i>':''}</span></button>`;
+}
+function ideasHTML(){
+  const ideas=scoped().filter(s=>s.stage==='idea');
+  if(!ideas.length){
+    const p=curPub()||S.pubs.find(x=>x.ap.on);
+    if(p&&p.fresh&&p.ap.on) return `<div class="empty-line">Your first ideas arrive tomorrow at ${esc(p.ap.time)}.</div>`;
+    return `<div class="empty-line">${p&&p.ap.on?`That’s everything for now. Autopilot looks again tomorrow at ${esc(p.ap.time)}.`:curPub()?`No ideas waiting. <a href="${apHref(curPub().id)}">Turn on Autopilot</a> to get some every morning.`:`No ideas waiting. Turn on Autopilot in a <a href="#/blog">blog</a> to get some every morning.`}</div>`;
+  }
+  return ideas.slice(0,6).map(s=>`<div class="card lift idea" data-key="${s.id}"><span class="lbl"><span>${ic('spark','s')} Idea</span>${S.scope==='all'?ptag(s.pub):''}</span><h4>${esc(s.title)}</h4>
+    <div class="acts"><button class="btn line sm" data-write="${s.id}">Write this ${ic('arrow','s arr')}</button><button class="ib" data-nope="${s.id}" aria-label="Not for me" title="Not for me">${ic('x','s')}</button></div></div>`).join('');
+}
+function setupState(){
+  const has=S.pubs.length>0;
+  return [
+    {k:'write', done:S.wroteFirst, t:'Write your first story', d:'Type a topic above. That’s it.', go:'compose'},
+    {k:'voice', done:!!S.voice, t:'Teach it your voice', d:'Paste your blog and drafts sound like you.', go:'#/voice'},
+    {k:'blog', done:has, t:'Start your blog', d:'Pick a look and a name. Ready in a minute.', go:'startblog', opt:true},
+    {k:'ap', done:S.pubs.some(p=>p.ap.on), t:'Get ideas every morning', d:has?'Pick topics, get suggestions.':'Comes with your blog.', go:has?apHref((curPub()||S.pubs[0]).id):'startblog', opt:true}
+  ];
+}
+function setupCard(i){
+  const st=setupState(); const n=st.filter(x=>x.done).length; const C=2*Math.PI*16;
+  const fan=['horizon','press-machine','poster'].map(l=>`<span>${yourMock(l)}</span>`).join('');
+  return `<div class="card setup st" style="--i:${i}"><div class="setup-h">
+    <svg class="ring" viewBox="0 0 40 40"><circle class="bg" cx="20" cy="20" r="16"/><circle class="fg" id="ringfg" cx="20" cy="20" r="16" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-target="${C*(1-n/st.length)}"/></svg>
+    <div><b>A few things to try</b><span>${n} of ${st.length} done</span></div></div>
+    <ul class="steps">${st.map(x=>`<li class="${x.done?'done':''}"><button data-go="${x.go}"><span class="tick"><svg viewBox="0 0 24 24">${P.check}</svg></span>
+      <span class="stxt"><b>${x.t}${x.opt?'<span class="opt">Optional</span>':''}</b><small>${x.d}</small></span>
+      ${x.k==='blog'&&!x.done?`<span class="fan" aria-hidden="true">${fan}</span>`:''}${ic('arrow','s arr')}</button></li>`).join('')}</ul></div>`;
+}
+
+function viewStories(){
+  const top=`<div class="top">${scopeSwitcher()}<span></span></div>`;
+  if(!S.stories.length){
+    return top+`<div class="page"><div class="ph st"><div><h1>Stories</h1></div></div>
+      <div class="empty st" style="--i:1"><div class="sorts"><i>H</i><i>M</i><i>?</i></div><h3>No stories yet</h3><p>Every story you start lives here, from first idea to published.</p><a class="btn dark" href="#/home">Start one ${ic('arrow','s arr')}</a></div></div>`;
+  }
+  const all=scoped(); const cnt=st=>all.filter(s=>s.stage===st).length;
+  const tabs=[['all','All',all.length],['ready','Ready',cnt('ready')],['drafting','Drafting',cnt('drafting')],['idea','Ideas',cnt('idea')],['published','Published',cnt('published')]];
+  const p=curPub();
+  const sub = !S.pubs.length ? 'Everything you’re writing.' : p ? `Everything for ${esc(p.name)}.` : 'Across all your blogs.';
+  return top+`<div class="page"><div class="ph st"><div><h1>Stories</h1><p>${sub}</p></div>
+    <a class="btn dark" href="#/home">${ic('plus','s')} New story</a></div>
+    <div class="seg st" style="--i:1" role="tablist" id="seg"><span class="ind"></span>${tabs.map(([k,l,n])=>`<button role="tab" data-filter="${k}" aria-selected="${S.filter===k}">${l}<span class="n">${n}</span></button>`).join('')}</div>
+    <div class="list st" style="--i:2" id="slist">${storyList()}</div></div>`;
+}
+function storyList(){
+  const all=scoped();
+  if(!all.length) return `<div class="empty"><div class="sorts"><i>H</i><i>M</i><i>?</i></div><h3>Nothing for ${esc(curPub()?.name||'this blog')} yet</h3><p>Start a story and it shows up here.</p><a class="btn dark" href="#/home">Start one ${ic('arrow','s arr')}</a></div>`;
+  const showTag = S.scope==='all' && (S.pubs.length>1 || all.some(s=>!s.pub));
+  const row=s=>`<a class="srow ${s.stage==='idea'?'is-idea':''}" data-key="${s.id}" href="#/write?id=${s.id}">${dot(s.stage)}<span class="t">${esc(s.title)}</span>${showTag?ptag(s.pub):''}<span class="m">${esc(s.meta)}</span>
+    ${s.stage==='idea'?`<span class="hov"><button class="btn line sm" data-write="${s.id}">Write this</button><button class="ib" data-nope="${s.id}" aria-label="Not for me" title="Not for me">${ic('x','s')}</button></span>`:''}<span class="go">${ic('arrow','s')}</span></a>`;
+  if(S.filter!=='all'){ const f=all.filter(s=>s.stage===S.filter); return f.length?f.map(row).join(''):`<div class="empty-line">Nothing here right now.</div>`; }
+  return STAGES.slice().sort((a,b)=>['ready','drafting','idea','published'].indexOf(a)-['ready','drafting','idea','published'].indexOf(b)).map(st=>{const f=all.filter(s=>s.stage===st); if(!f.length) return '';
+    return `<div class="group-h">${STAGE_NAME[st]}</div>`+f.map(row).join('');}).join('');
+}
+
+function viewWrite(id){
+  const s=story(id)||S.stories.find(x=>x.stage==='ready')||S.stories[0];
+  if(!s) return null;
+  const idx=STAGES.indexOf(s.stage);
+  const stepper=STAGES.map((st,i)=>`${i?`<span class="bar ${i<=idx?'past':''}"></span>`:''}<span class="s ${i<idx?'past':i===idx?'now':''} ${i===idx&&st==='published'?'pubd':''}"><i></i><span>${STAGE_NAME[st]}</span></span>`).join('');
+  const body=BODY[s.id]; const p=pubById(s.pub);
+  const where=`<div class="where">${whereBtn(s)}</div>`;
+  let doc;
+  if(s.fresh){
+    doc=`${where}<h1>${esc(s.title)}</h1><div class="skel"><i style="width:94%"></i><i style="width:88%"></i><i style="width:97%"></i><i style="width:62%"></i></div>
+      <p class="skel-cap">Your draft shows up here once we’ve talked it through.</p>`;
+  } else if(body){
+    doc=`<div class="docmeta"><button class="epass" data-act="edits" aria-expanded="${S.editsOpen}">${ic('check','s')} Editor pass · 4 tightened · 2 clichés cut</button>
+      <button class="vers" data-act="versions" aria-haspopup="menu" aria-expanded="false">Version ${s.v||1} ${ic('down','s')}</button></div>
+      <div class="edits ${S.editsOpen?'open':''}" id="edits"><ul>
+      <li><del>In today’s fast-paced world,</del> <ins>Every week brings</ins> a new AI model…</li>
+      <li><del>It’s important to note that</del> the tools meant to save us time…</li>
+      <li><del>a real game-changer</del> → <ins>useful</ins></li></ul></div>
+      ${where}<h1>${esc(s.title)}</h1><div class="prose">${body}</div>`;
+  } else if(s.stage==='published'){
+    doc=`${where}<h1>${esc(s.title)}</h1><p class="muted">Published ${esc(s.meta.toLowerCase())}${p?` on ${esc(p.name)}`:''}.</p>
+      <button class="btn line" data-act="viewlive">${ic('ext','s')} View on blog</button>`;
+  } else {
+    doc=`${where}<h1>${esc(s.title)}</h1><div class="prose"><p>The first draft lives here. Keep talking to your writing partner and it grows.</p></div>`;
+  }
+  const craftIdx=s.fresh?0:4;
+  const craft=['Questions','Research','Draft','Polish'].map((c,i)=>`<span class="${i<craftIdx?'past':i===craftIdx?'on':''}">${i<craftIdx?'✓ ':''}${c}</span>`).join('');
+  const msgs = s.fresh ? '' : s.id==='s1'
+    ? `<div class="msg them">I drafted this from this morning’s ideas on AI in software engineering. Sources are linked at the end.</div>
+       <div class="msg them">Anything you’d push back on? I can make the opening sharper.</div>`
+    : `<div class="msg them">I tightened the intro and moved the main point up so it lands earlier.</div>
+       <div class="msg me">Good. Can the ending be more practical?</div>
+       <div class="msg them">Yes. I’ll close with three things to try this week.</div>`;
+  const canPublish = s.stage!=='published';
+  return `<div class="write" data-story="${s.id}">
+    <header class="wbar"><a class="back" href="#/stories">${ic('left')}<span>Stories</span></a>
+      <div class="stepper" aria-label="Stage: ${STAGE_NAME[s.stage]}">${stepper}</div>
+      <div class="wact"><button class="ib" data-act="chat" aria-label="Toggle conversation" aria-pressed="${S.chatOpen}">${ic('chat')}</button>
+      ${canPublish?`<button class="btn amber" data-publish="${s.id}">Publish</button>`:`<button class="btn line" data-elsewhere="${s.id}">${ic('ext','s')}<span class="hide-sm">Take it elsewhere</span></button>`}</div></header>
+    <div class="wbody ${S.chatOpen?'chat-open':'nochat'}" id="wbody">
+      <div class="docwrap"><article class="doc st">${doc}</article></div>
+      <aside class="chat" aria-label="Conversation"><div class="chat-h">Writing partner <button class="ib" data-act="chat" aria-label="Close conversation">${ic('x','s')}</button></div>
+        <div class="craft">${craft}</div>
+        <div class="msgs" id="msgs">${msgs}</div>
+        <form class="cin" id="chatform"><label class="sr" for="cmsg">Message</label><textarea id="cmsg" rows="1" placeholder="Reply or ask for a change…"></textarea><button class="send" type="submit" aria-label="Send">${ic('up','s')}</button></form>
+      </aside></div></div>`;
+}
+
+/* ---------- blog ---------- */
+const browserBar=host=>`<div class="bbar"><i></i><i></i><i></i><span>${esc(host)}</span></div>`;
+let cycT=null, cycI=0;
+const CYC=['press-machine','horizon','cover-stock','poster','one-signal','editorial','bold','starter'];
+function viewBlog(){
+  const p=curPub();
+  const top=`<div class="top">${scopeSwitcher()}<span></span></div>`;
+  if(!S.pubs.length){
+    return top+`<div class="page"><div class="invite">
+      <div class="inv-text st" style="--i:0"><h1>Your own blog,<br>ready in a minute.</h1>
+        <p class="lead">Pick a look and a name. Then publish straight from Hot Metal, or keep copying stories out. Both are fine.</p>
+        <button class="btn amber lg" data-act="startblog" data-look="">Start your blog ${ic('arrow','s arr')}</button>
+        <p class="small faint">Hosted for you. Nothing to install.</p></div>
+      <div class="inv-prev st" style="--i:1"><div class="browser">${browserBar('yourblog.hotmetalapp.com')}<div class="stage" id="cyc">${yourMock(CYC[0])}</div></div>
+        <div class="cyc-names" id="cycn">${CYC.map((l,k)=>`<button data-cyc="${k}" aria-current="${k===0}">${lookName(l)}</button>`).join('')}</div></div>
+    </div></div>`;
+  }
+  if(!p){
+    return top+`<div class="page"><div class="ph st"><div><h1>Your blogs</h1><p>Each with its own look, address and voice.</p></div>
+      <button class="btn dark" data-act="startblog">${ic('plus','s')} New blog</button></div>
+      <div class="bigblogs st" style="--i:1">${S.pubs.map(p=>{const s=pubStatus(p); return `<button class="bcard" data-scope="${p.id}" aria-label="Open ${esc(p.name)}"><span class="bthumb">${mockForPub(p)}</span>
+        <span class="bmeta">${av(p)}<span class="bt"><b>${esc(p.name)}</b><small>${esc(p.host)} · ${s.text}</small></span>${s.hot?'<i class="dotn"></i>':''}</span></button>`;}).join('')}
+        <button class="bcard newcard" data-act="startblog"><span class="bthumb">${ic('plus')}</span><span class="bmeta"><span class="bt"><b>New blog</b><small>Ready in a minute</small></span></span></button></div></div>`;
+  }
+  const shown=S.previewLook||p.look;
+  const v=VOICES.find(x=>x.id===p.voice)?.name||(p.voice==='mine'?'Your voice':'Not set');
+  return top+`<div class="page"><div class="ph st"><div><h1>${esc(p.name)}</h1>
+      <div style="margin-top:10px"><span class="addr">${ic('globe','s')}${esc(p.host)}<button class="ib" data-act="copyaddr" aria-label="Copy address">${ic('copy','s')}</button></span></div></div>
+      <button class="btn line" data-act="viewlive">${ic('ext','s')} Visit blog</button></div>
+    <div class="browser st" style="--i:1">${browserBar(p.host)}<div class="stage" id="stage">${mockForPub(p,shown)}</div></div>
+    <div class="prevcap st" style="--i:1"><span>Preview with your latest stories</span><span id="realx">${realLink(shown)}</span></div>
+    <div class="sec st" style="--i:2"><h2>Look</h2><span class="faint" style="font-size:13px">Click one to try it</span></div>
+    <div class="looks st" style="--i:3" id="looks">${looksHTML(p)}</div>
+    <div class="rows st" style="--i:4">
+      <a class="linkrow" href="#/voice"><span class="ic">${ic('wave')}</span><span style="flex:1"><b>Voice</b><small>${esc(v)}</small></span>${ic('arrow','s arr')}</a>
+      <a class="linkrow" href="${apHref(p.id)}"><span class="ic">${ic('spark')}</span><span style="flex:1"><b>Autopilot</b><small>${p.ap.on?esc(p.ap.days+' at '+p.ap.time+' · '+modeLabel(p.ap.mode).short):'Off'}</small></span>${ic('arrow','s arr')}</a>
+    </div></div>`;
+}
+const realLink = id=> LOOKS.find(l=>l.id===id).img ? `<button class="linkbtn" data-real="${id}">${ic('eye','s')} See a real ${lookName(id)} blog</button>` : '';
+function looksHTML(p){
+  const cur=S.previewLook||p.look;
+  return LOOKS.map(l=>`<button class="look" data-look="${l.id}" aria-pressed="${cur===l.id}"><span class="th">${mockForPub(p,l.id)}${cur===l.id?`<span class="chk">${ic('check','s')}</span>`:''}</span>
+    <span class="nm">${l.name}${l.id===p.look?'<small>In use</small>':''}</span></button>`).join('');
+}
+function startCycle(){
+  clearInterval(cycT); if(!$('#cyc')||RM) return;
+  cycI=0;
+  cycT=setInterval(()=>{ if(!$('#cyc')){clearInterval(cycT);return;} showCyc((cycI+1)%CYC.length); },2600);
+}
+function showCyc(k){
+  cycI=k; const st=$('#cyc'); if(!st) return;
+  swapStage(st, yourMock(CYC[k]));
+  document.querySelectorAll('#cycn button').forEach((b,j)=>b.setAttribute('aria-current',String(j===k)));
+}
+
+/* ---------- voice ---------- */
+function viewVoice(){
+  const p=curPub(); const cur=p?p.voice:S.voice;
+  const L=S.learnState;
+  let learn=`<div class="card learn st" style="--i:1"><h2>Learn my voice</h2><p>Paste a blog you already write. I’ll read a few posts and write the way you do.</p>`;
+  if(L==='idle') learn+=`<form class="field" id="learnform"><label class="sr" for="lurl">Blog address</label>${ic('globe','s')}<input id="lurl" placeholder="yourblog.com" inputmode="url"><button class="btn dark" type="submit">Learn</button></form>`;
+  else if(L==='learning') learn+=`<div class="progress"><i id="lbar"></i></div><ul class="lsteps" id="lsteps"><li><span class="dotw"></span>Reading your posts</li><li><span class="dotw"></span>Finding your patterns</li><li><span class="dotw"></span>Writing a sample</li></ul>`;
+  else learn+=`<div class="traits">${['Short, punchy openings','First person','Plain words','Ends with something practical'].map((t,i)=>`<span style="animation-delay:${i*80}ms">${t}</span>`).join('')}</div>
+      <blockquote class="sample">Every week there’s a new AI tool that promises to save you an hour. Most of them cost you two. Here’s how I decide which ones get to stay.</blockquote>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ${cur==='mine'?'line':'dark'}" data-voice="mine">${cur==='mine'?ic('check','s')+' Using your voice':'Use this voice'}</button><button class="btn ghost" data-act="relearn">Try another address</button></div>
+      <p class="faint" style="font-size:12.5px;margin:14px 0 0">Demo: nothing was fetched. This is an example result.</p>`;
+  learn+=`</div>`;
+  const sub = p ? `How ${esc(p.name)} sounds.` : S.pubs.length ? 'Your default for new stories. Each blog can have its own.' : 'How your stories sound.';
+  return `<div class="top">${scopeSwitcher()}<span></span></div><div class="page"><div class="ph st"><div><h1>Voice</h1><p>${sub}</p></div></div>
+    ${learn}<div class="sec st" style="--i:2"><h2>Or start from one of these</h2></div>
+    <div class="voices st" style="--i:3">${VOICES.map(v=>`<button class="card lift vcard" data-voice="${v.id}" aria-pressed="${cur===v.id}">${cur===v.id?`<span class="chk">${ic('check','s')}</span>`:''}
+      <b>${v.name}</b><q>${v.q}</q><small>${v.desc}</small></button>`).join('')}</div></div>`;
+}
+
+/* ---------- autopilot ---------- */
+const modeLabel = m=>({suggest:{t:'suggest them to me', short:'suggests ideas'}, draft:{t:'write a draft for my review', short:'writes drafts'}, publish:{t:'write and publish them', short:'publishes'}}[m]);
+const topicLabel = a=>a.topics.length?(a.topics[0]+(a.topics.length>1?` +${a.topics.length-1}`:'')):'pick topics';
+function sentenceHTML(a, disabled){
+  const d=disabled?'disabled':'';
+  return `<button class="tok" data-tok="days" ${d}>${esc(a.days)}</button> at <button class="tok" data-tok="time" ${d}>${esc(a.time)}</button>, look for ideas about <button class="tok" data-tok="topics" ${d}>${esc(topicLabel(a))}</button> and <button class="tok" data-tok="mode" ${d}>${modeLabel(a.mode).t}</button>.`;
+}
+function safetyHTML(a,p){ return a.mode==='publish'
+  ? `<div class="safety warn">${ic('alert','s')} Stories go live on ${esc(p.name)} without your review.</div>`
+  : `<div class="safety">${ic('shield','s')} Nothing is published without your review.</div>`; }
+const apHref = id=>`#/autopilot?pub=${id}`;
+function viewAutopilot(p){
+  const top=`<div class="top">${scopeSwitcher()}<span></span></div>`;
+  const head=(right='')=>`<a class="crumb st" href="#/blog">${ic('left','s')}${esc(p.name)}</a><div class="ph st"><div><h1>Autopilot</h1><p>Fresh ideas for ${esc(p.name)}, on a schedule.</p></div>${right}</div>`;
+  const a=p.ap;
+  const recent = p.id!=='wd' ? `<div class="empty-line">${a.on?'Nothing yet. What Autopilot finds shows up here.':'Nothing yet. Turn it on and what it finds shows up here.'}</div>` :
+   `<ul class="tline"><li><span class="ti">${ic('pen','s')}</span><span class="tx"><b>Drafted “Spec-Driven Development…”</b><small>Today at 8:00 · waiting for you</small></span><a class="btn line sm" href="#/write?id=s1">Review</a></li>
+     <li><span class="ti">${ic('spark','s')}</span><span class="tx"><b>Suggested 3 ideas</b><small>This week</small></span><a class="btn ghost sm" href="#/home">See ideas</a></li></ul>`;
+  return top+`<div class="page"><div class="narrow">${head(`<label style="display:flex;align-items:center;gap:10px;font-weight:500;cursor:pointer"><span id="aplbl">${a.on?'On':'Off'}</span><button class="switch" role="switch" aria-checked="${a.on}" data-aptoggle="${p.id}" aria-label="Autopilot for ${esc(p.name)}"></button></label>`)}
+    <div class="card st" style="--i:1;padding:0"><p class="sentence ${a.on?'':'off'}" id="sentence">${sentenceHTML(a)}</p><div id="safety">${safetyHTML(a,p)}</div></div>
+    <div class="sec st" style="--i:2"><h2>Lately</h2></div><div class="st" style="--i:3">${recent}</div></div></div>`;
+}
+
+/* ================= router ================= */
+let typer=null;
+function route(){ const h=location.hash.replace(/^#\/?/,''); const [r,q]=h.split('?'); return {r:(r==='publication'?'blog':r)||'home', params:new URLSearchParams(q||'')}; }
+const railFor = r=> r==='write'||r==='publish' ? 'stories' : r==='autopilot' ? 'blog' : r;
+function render(animate=true){
+  closePop(); clearTimeout(typer); clearInterval(cycT);
+  let {r,params}=route();
+  const main=$('#main'); let html='';
+  if(r==='stories') html=viewStories();
+  else if(r==='write'||r==='publish') html=viewWrite(params.get('id')||'s1');
+  else if(r==='blog') html=viewBlog();
+  else if(r==='voice') html=viewVoice();
+  else if(r==='autopilot'){
+    // Autopilot belongs to one blog: it lives inside that blog, never at account level.
+    const p=pubById(params.get('pub'))||curPub();
+    if(!p){ location.replace('#/blog'); return; }
+    if(S.scope!==p.id){ S.scope=p.id; S.dest=p.id; }
+    html=viewAutopilot(p);
+  }
+  else { r='home'; html=viewHome(); }
+  if(html===null){ location.hash='#/home'; return; }
+  main.innerHTML=html;
+  if(animate){ main.classList.add('enter'); clearTimeout(main._t); main._t=setTimeout(()=>main.classList.remove('enter'),1300); window.scrollTo(0,0); }
+  else main.classList.remove('enter');
+  document.body.classList.toggle('writing', r==='write'||r==='publish');
+  $('#blognd').hidden = S.pubs.length>0;
+  moveRail(railFor(r));
+  after(r,params);
+}
+function moveRail(r){
+  const nav=$('#nav'), pill=$('#pill');
+  nav.querySelectorAll('a').forEach(a=>{a.classList.toggle('on',a.dataset.r===r); if(a.dataset.r===r) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');});
+  const a=nav.querySelector(`a[data-r="${r}"]`); if(!a){pill.style.opacity=0;return;}
+  pill.style.opacity=1; pill.style.width=a.offsetWidth+'px'; pill.style.height=a.offsetHeight+'px';
+  pill.style.transform=`translate(${a.offsetLeft}px,${a.offsetTop}px)`;
+  requestAnimationFrame(()=>pill.classList.remove('instant'));
+}
+function placeSeg(seg){ if(!seg) return; const on=seg.querySelector('[aria-selected=true]'), ind=seg.querySelector('.ind'); if(!on||!ind) return;
+  ind.style.width=on.offsetWidth+'px'; ind.style.transform=`translateX(${on.offsetLeft}px)`; }
+function after(r,params){
+  if(r==='home'){ startTyper(); const fg=$('#ringfg'); if(fg) setTimeout(()=>fg.style.strokeDashoffset=fg.dataset.target, RM?0:350); }
+  if(r==='stories') placeSeg($('#seg'));
+  if(r==='blog') startCycle();
+  if(r==='write'||r==='publish'){
+    const s=story($('.write')?.dataset.story);
+    if(s&&s.fresh&&!s.greeted){ s.greeted=true; partnerSays('Good topic. Before I research anything, a few quick questions.', 700, ()=>partnerSays('First: who is this for, and what should they do differently after reading it?', 900)); }
+    else if(s&&s.fresh){ $('#msgs').innerHTML=`<div class="msg them">Good topic. Before I research anything, a few quick questions.</div><div class="msg them">First: who is this for, and what should they do differently after reading it?</div>`; }
+    if(r==='publish') openPublish(params.get('id')||'s1');
+  }
+  if(r==='voice'&&S.learnState==='learning') runSteps($('#lsteps'), $('#lbar'), ()=>{ S.learnState='done'; if(route().r==='voice') render(false); toast('Learned your voice'); });
+}
+function partnerSays(text, delay, then){
+  const m=$('#msgs'); if(!m) return;
+  const t=document.createElement('div'); t.className='typing'; t.innerHTML='<i></i><i></i><i></i>';
+  setTimeout(()=>{ if(!m.isConnected) return; m.appendChild(t);
+    setTimeout(()=>{ if(!m.isConnected) return; t.remove(); const d=document.createElement('div'); d.className='msg them'; d.textContent=text; m.appendChild(d); m.scrollTop=m.scrollHeight; then&&then(); }, RM?0:1100);
+  }, RM?0:delay);
+}
+const PHRASES=['why tool fatigue keeps getting worse','what I learned shipping my first AI agent','a take on this week’s AI news','the case for writing specs before code'];
+function startTyper(){
+  const g=$('#typer'), inp=$('#cin'); if(!g||!inp) return;
+  if(RM){ g.textContent=PHRASES[0]; return; }
+  let p=0,i=0,dir=1;
+  const tick=()=>{
+    if(!g.isConnected) return;
+    if(inp.value){ g.textContent=''; typer=setTimeout(tick,400); return; }
+    const s=PHRASES[p]; i+=dir; g.textContent=s.slice(0,i);
+    if(dir>0&&i>=s.length){dir=-1; typer=setTimeout(tick,1800); return;}
+    if(dir<0&&i<=0){dir=1; p=(p+1)%PHRASES.length; typer=setTimeout(tick,350); return;}
+    typer=setTimeout(tick, dir>0?42+Math.random()*40:18);
+  };
+  typer=setTimeout(tick,600);
+}
+/* Step list runner: spinner, then a check, per step; fills a progress bar; then done(). */
+function runSteps(list, bar, done, ms=1100){
+  if(!list) return; const steps=[...list.children]; let i=0;
+  const next=()=>{
+    if(!list.isConnected) return;
+    steps.forEach((li,j)=>{ li.className=j<i?'ok':j===i?'on':''; li.firstElementChild.outerHTML = j<i?ic('check','s'):j===i?'<span class="spin"></span>':'<span class="dotw"></span>'; });
+    if(bar) bar.style.width=(Math.min(i+1,steps.length)/steps.length*100)+'%';
+    if(i<steps.length){ i++; setTimeout(next, RM?60:ms); } else done();
+  };
+  next();
+}
+
+/* ================= actions ================= */
+function startStory(title, fromId){
+  let s;
+  if(fromId){ s=story(fromId); s.stage='drafting'; s.fresh=true; s.meta='Started just now'; }
+  else { const pub = pubById(S.dest) ? S.dest : null;
+    s={id:'n'+Date.now(), pub, stage:'drafting', title, meta:'Started just now', fresh:true}; S.stories.unshift(s); }
+  S.wroteFirst=true; S.chatOpen=innerWidth>900;
+  location.hash=`#/write?id=${s.id}`;
+}
+function nope(id, el){
+  const s=story(id); const card=el.closest('.idea, .srow'); const container=card.parentElement;
+  const finish=()=>{ flip(container,()=>{ S.stories=S.stories.filter(x=>x!==s); container.innerHTML = container.id==='ideas'?ideasHTML():storyList(); }); updateSegCounts(); };
+  toast('Got it. You’ll see fewer like this.');
+  if(RM){finish(); return;}
+  card.style.animation='ideaout .35s var(--ease) forwards'; setTimeout(finish,330);
+}
+function updateSegCounts(){
+  const seg=$('#seg'); if(!seg) return; const all=scoped();
+  seg.querySelectorAll('button').forEach(b=>{const k=b.dataset.filter; b.querySelector('.n').textContent = k==='all'?all.length:all.filter(s=>s.stage===k).length;});
+}
+
+/* ---------- publish dialog ---------- */
+let pubWhen='now', dlgPub=null;
+function openPublish(id, toPub){
+  const s=story(id); if(!s) return;
+  document.querySelectorAll('.scrim').forEach(x=>x.remove());
+  dlgPub = toPub || s.pub || (S.scope!=='all'?S.scope:null) || S.pubs[0]?.id || null;
+  const sc=document.createElement('div'); sc.className='scrim';
+  sc.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgt"><div id="dlgc">${publishBody(s)}</div></div>`;
+  document.body.appendChild(sc);
+  sc.addEventListener('mousedown',e=>{ if(e.target===sc) closeDialog(); });
+  placeSeg($('#wseg'));
+  setTimeout(()=>{const f=sc.querySelector('.pubbtn, .startcard .btn'); f&&f.focus();},60);
+}
+function publishBody(s){
+  const head=`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0"><h2 id="dlgt">Publish</h2><p class="sub">${esc(s.title)}</p></div><button class="ib" data-act="closedlg" aria-label="Close">${ic('x','s')}</button></div>`;
+  const tiles=`<div class="or">or take it elsewhere</div>
+    <div class="tiles">${[['md','md','Markdown'],['code','html','HTML'],['post','li','LinkedIn post'],['thread','x','X thread']].map(([i,k,l])=>`<button class="tile" data-copy="${k}">${ic(i)}<span>${l}</span></button>`).join('')}</div>`;
+  if(!S.pubs.length){
+    const fan=['press-machine','horizon','poster'].map(l=>`<span>${yourMock(l,[s.title])}</span>`).join('');
+    return head+`<div class="startcard"><span class="fan" aria-hidden="true">${fan}</span><span class="sc" style="flex:1;min-width:0"><b>Publish it on your own blog</b><small>Pick a look and a name. Takes a minute, then this goes out.</small>
+      <button class="btn dark sm" data-act="startblog" data-ret="${s.id}">Start a blog ${ic('arrow','s arr')}</button></span></div>`+tiles;
+  }
+  const p=pubById(dlgPub); const many=S.pubs.length>1;
+  return head+`<button class="dest" ${many?'data-act="dlgdest" aria-haspopup="menu" aria-expanded="false"':'disabled'}><span class="dthumb">${mockForPub(p)}</span><span class="dn" style="min-width:0"><b>${esc(p.name)}</b><small>${esc(p.host)}</small></span>${many?`<span class="chev">${ic('down','s')}</span>`:''}</button>
+    <div class="when"><div class="seg" id="wseg" role="tablist"><span class="ind"></span><button role="tab" data-when="now" aria-selected="${pubWhen==='now'}">Now</button><button role="tab" data-when="later" aria-selected="${pubWhen==='later'}">Schedule</button></div>
+      <span id="schedv">${pubWhen==='later'?`<span class="sched">${ic('cal','s')} Tomorrow at 8:00</span>`:''}</span></div>
+    <button class="btn amber pubbtn" data-act="dopublish" data-id="${s.id}"><span class="fill"></span><span class="lbl">${pubWhen==='later'?'Schedule':'Publish now'}</span></button>`+tiles;
+}
+function closeDialog(){
+  const sc=$('.scrim'); if(!sc) return; sc.classList.add('out'); setTimeout(()=>sc.remove(),240);
+  if(route().r==='publish'){ history.replaceState(null,'',`#/write?id=${route().params.get('id')||'s1'}`); }
+}
+function doPublish(btn){
+  const s=story(btn.dataset.id); const later=pubWhen==='later'; const p=pubById(dlgPub);
+  btn.disabled=true; btn.querySelector('.lbl').textContent= later?'Scheduling…':'Publishing…';
+  btn.querySelector('.fill').style.width='100%';
+  setTimeout(()=>{
+    s.pub=p.id; s.stage= later?'ready':'published'; s.meta= later?'Scheduled for tomorrow at 8:00':'Just now'; s.fresh=false;
+    $('#dlgc').innerHTML=`<div class="success"><div class="bigcheck"><svg viewBox="0 0 24 24">${P.check}</svg></div>
+      <h2>${later?'Scheduled':'It’s live'}</h2><p>${later?'It goes out tomorrow at 8:00.':'Published on '+esc(p.name)+'.'}</p>
+      ${later?'':`<div><span class="link">${ic('link','s')} ${esc(p.host)}/${esc(s.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,28))}…</span></div>`}
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><a class="btn dark" href="#/stories" data-act="closedlg">Done</a><button class="btn ghost" data-act="closedlg" data-rerender="1">Keep editing</button></div>
+      <p class="faint" style="font-size:12px;margin:16px 0 0">Demo only: nothing was sent.</p></div>`;
+    if(!later) confetti($('#dlgc .bigcheck'));
+  }, RM?50:1050);
+}
+function confetti(anchor){
+  if(RM||!anchor) return;
+  const r=anchor.getBoundingClientRect(); const cx=r.left+r.width/2, cy=r.top+r.height/2; const L='HOTMETAL';
+  for(let k=0;k<26;k++){
+    const e=document.createElement('span'); e.className='sort '+(k%3===0?'a':k%3===1?'':'l'); e.textContent=L[k%L.length];
+    e.style.left=cx+'px'; e.style.top=cy+'px'; document.body.appendChild(e);
+    const ang=-Math.PI/2+(Math.random()-.5)*Math.PI*1.3, v=120+Math.random()*170, dx=Math.cos(ang)*v, dy=Math.sin(ang)*v, rot=(Math.random()-.5)*540;
+    e.animate([{transform:'translate(-50%,-50%) scale(.4)',opacity:1},
+      {transform:`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${rot/2}deg) scale(1)`,opacity:1,offset:.45},
+      {transform:`translate(calc(-50% + ${dx*1.25}px), calc(-50% + ${dy+260}px)) rotate(${rot}deg) scale(.9)`,opacity:0}],
+      {duration:1300+Math.random()*500,easing:'cubic-bezier(.2,.6,.4,1)'}).onfinish=()=>e.remove();
+  }
+}
+
+/* ---------- start-a-blog flow: Name → Look → Ideas → setting up → live ---------- */
+let F=null, availT=null;
+function openFlow({look, ret, move}={}){
+  closePop(); document.querySelectorAll('.scrim,.flow').forEach(x=>x.remove());
+  F={step:0, name:'', tagline:'', look:look||'press-machine', topics:[], ap:true, ret:ret||null, move:!!move, avail:false};
+  const el=document.createElement('div'); el.className='flow'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Start a blog');
+  el.innerHTML=`<header class="fh"><button class="ib" data-act="flowclose" aria-label="Close">${ic('x')}</button><div class="fsteps" id="fsteps"></div><span style="width:34px"></span></header>
+    <div class="fbody"><section class="fpanel" id="fpanel"></section>
+      <section class="fprev" aria-label="Live preview"><div class="browser">${browserBar('')}<div class="stage" id="fstage">${flowMock()}</div></div><p class="fcap"><i></i> Live preview</p></section></div>`;
+  document.body.appendChild(el); document.body.classList.add('flowing');
+  renderFlow();
+}
+function flowData(){ return {name:F.name.trim()||YOUR.name, tagline:F.tagline.trim()||YOUR.tagline, titles:myTitles()}; }
+const flowMock = look=>blogMock(look||F.look, flowData());
+const flowHost = ()=> (slugify(F.name)||'yourblog')+'.hotmetalapp.com';
+function renderFlow(){
+  const steps=['Name','Look','Ideas']; const fin=F.step>=3;
+  $('#fsteps').innerHTML=steps.map((t,i)=>`${i?'<em></em>':''}<span class="${F.step>i||fin?'past':F.step===i?'on':''}"><i>${F.step>i||fin?'✓':i+1}</i><b style="font-weight:inherit">${t}</b></span>`).join('');
+  $('.flow .bbar span').textContent=flowHost();
+  const fd=flowData(); document.querySelectorAll('#fstage .b-name').forEach(n=>n.textContent=fd.name); document.querySelectorAll('#fstage .b-tag').forEach(n=>n.textContent=fd.tagline);
+  const pnl=$('#fpanel'); let h='';
+  if(F.step===0){
+    h=`<h2>Name your blog</h2><p class="muted">You can change any of this later.</p>
+      <label class="flabel" for="fname">Name</label><div class="field"><input id="fname" placeholder="e.g. Field Notes" value="${esc(F.name)}" autocomplete="off"></div>
+      <label class="flabel" for="ftag">One line about it <span class="faint">· optional</span></label><div class="field"><input id="ftag" placeholder="What you write about, in a sentence" value="${esc(F.tagline)}" autocomplete="off"></div>
+      <div class="slugline">${ic('globe','s')}<span><b id="fslug">${esc(slugify(F.name)||'yourblog')}</b>.hotmetalapp.com</span><span id="favail">${F.avail&&F.name.trim()?`<span class="avail">${ic('check','s')} Available</span>`:''}</span></div>
+      <div class="fnav"><span></span><button class="btn dark" data-act="fnext" ${F.name.trim()?'':'disabled'}>Next ${ic('arrow','s arr')}</button></div>`;
+  } else if(F.step===1){
+    h=`<h2>Pick a look</h2><p class="muted">Eight designs. Switch any time.</p>
+      <div class="flooks">${LOOKS.map(l=>`<button class="look" data-flook="${l.id}" aria-pressed="${F.look===l.id}"><span class="th">${blogMock(l.id,flowData())}${F.look===l.id?`<span class="chk">${ic('check','s')}</span>`:''}</span><span class="nm">${l.name}</span></button>`).join('')}</div>
+      <div style="margin-top:16px;min-height:22px" id="freal">${realLink(F.look)}</div>
+      <div class="fnav"><button class="btn ghost" data-act="fback">${ic('left','s')} Back</button><button class="btn dark" data-act="fnext">Next ${ic('arrow','s arr')}</button></div>`;
+  } else if(F.step===2){
+    const sugg=[...new Set([...TOPIC_SUGGEST,...F.topics])];
+    h=`<h2>What will you write about?</h2><p class="muted">Autopilot uses these to find ideas for you.</p>
+      <div class="ftopics" id="ftopics">${sugg.map(t=>`<button data-ftopic="${esc(t)}" aria-pressed="${F.topics.includes(t)}">${esc(t)}</button>`).join('')}</div>
+      <label class="sr" for="fnewtopic">Add a topic</label><input class="finput" id="fnewtopic" placeholder="Add your own and press Enter">
+      <div class="aprow"><span style="flex:1"><b>Find me ideas every morning</b><small>Suggestions only. Nothing goes out without you.</small></span><button class="switch" role="switch" aria-checked="${F.ap}" data-act="fap" aria-label="Find me ideas every morning"></button></div>
+      <div class="fnav"><button class="btn ghost" data-act="fback">${ic('left','s')} Back</button><button class="btn amber" data-act="fcreate">Create my blog</button></div>`;
+  } else if(F.step===3){
+    h=`<h2>Setting up ${esc(F.name.trim())}</h2><p class="muted">Usually about a minute. You can close this and keep writing. We’ll tell you when it’s live.</p>
+      <div class="progress"><i id="fbar"></i></div>
+      <ul class="lsteps" id="fbuild"><li><span class="dotw"></span>Reserving ${esc(flowHost())}</li><li><span class="dotw"></span>Dressing it in ${lookName(F.look)}</li><li><span class="dotw"></span>Going live</li></ul>`;
+  } else {
+    const s=F.ret&&story(F.ret);
+    h=`<div class="fdone"><div class="bigcheck" id="fcheck"><svg viewBox="0 0 24 24">${P.check}</svg></div><h2>${esc(F.name.trim())} is live</h2>
+      <span class="addr solo">${ic('globe','s')}${esc(flowHost())}</span>
+      <div class="stack">${s&&F.move?`<button class="btn amber lg" data-act="fdraft">Back to “${esc(s.title.length>30?s.title.slice(0,28)+'…':s.title)}”</button>`:s?`<button class="btn amber lg" data-act="fpublish">Publish “${esc(s.title.length>30?s.title.slice(0,28)+'…':s.title)}”</button>`:`<button class="btn amber lg" data-act="fwrite">Write your first story</button>`}
+      <button class="btn ghost" data-act="fgoblog">See my blog</button></div>
+      <p class="faint" style="font-size:12px;margin-top:16px">Demo only: nothing was created.</p></div>`;
+  }
+  pnl.innerHTML=`<div class="fin" style="display:flex;flex-direction:column;flex:1">${h}</div>`;
+  if(F.step===0) setTimeout(()=>$('#fname')?.focus({preventScroll:true}),80);
+  if(F.step===3){ const f=F; runSteps($('#fbuild'), $('#fbar'), ()=>finishCreate(f), 1000); }
+  if(F.step===4) confetti($('#fcheck'));
+}
+function finishCreate(f){
+  if(!f||f.done) return; f.done=true;
+  const id='b'+Date.now();
+  const p={id, name:f.name.trim(), tagline:f.tagline.trim()||'Writing about '+(f.topics[0]||'what I’m learning').toLowerCase(), host:(slugify(f.name)||'yourblog')+'.hotmetalapp.com',
+    color:PALETTE[S.pubs.length%PALETTE.length], look:f.look, voice:S.voice||'conv', fresh:true,
+    ap:{on:f.ap, days:'Every day', time:'8:00', topics:f.topics.length?f.topics:['What I’m learning'], mode:'suggest'}};
+  S.pubs.push(p); f.pubId=id;
+  if(f.move&&story(f.ret)) story(f.ret).pub=id;
+  if(S.pubs.length===1) S.scope=id;   // first blog: just show it; the "All blogs" view appears with the second
+  if(S.scope===id) S.dest=id;
+  // Stories written before the blog existed stay unattached until you publish them.
+  if(F===f && $('.flow')){ F.step=4; renderFlow(); }
+  else toast(`${esc(p.name)} is live`);
+  if(route().r!=='write'&&route().r!=='publish') render(false);
+}
+function closeFlow(){
+  const el=$('.flow'); if(!el) return;
+  if(F&&F.step===3&&!F.done){ const f=F; toast('Still setting up. We’ll tell you when it’s live.'); setTimeout(()=>finishCreate(f), RM?50:2600); }
+  F=null; el.classList.add('out'); document.body.classList.remove('flowing');
+  setTimeout(()=>el.remove(),280);
+}
+
+/* ---------- autopilot tokens ---------- */
+function openTok(t){
+  const p=curPub(); if(!p) return; const a=p.ap; const k=t.dataset.tok;
+  const opts={days:['Every day','Every weekday','Every Monday','Twice a week'], time:['7:00','8:00','9:00','12:00','18:00'],
+    mode:[['suggest','suggest them to me'],['draft','write a draft for my review'],['publish','write and publish them']]};
+  const refresh=()=>{ $('#sentence').innerHTML=sentenceHTML(a); $('#safety').innerHTML=safetyHTML(a,p); const nt=$(`#sentence [data-tok="${k}"]`); nt.classList.add('flash'); nt.focus({preventScroll:true}); };
+  if(k==='topics'){
+    const ALL=[...new Set(['New AI tools','How to use AI efficiently','AI in Software Engineering','Entrepreneurship','Startups','Developer tools',...a.topics])];
+    const tg=()=>`<div class="tg">${ALL.map(x=>`<button data-v="${esc(x)}" aria-pressed="${a.topics.includes(x)}">${esc(x)}</button>`).join('')}</div>`;
+    openPop(t, tg()+`<div style="padding:0 6px 6px"><input id="newtopic" placeholder="Add a topic and press Enter" aria-label="Add a topic"></div>`, (v,b)=>{
+      a.topics = a.topics.includes(v)? a.topics.filter(x=>x!==v) : [...a.topics,v]; b.setAttribute('aria-pressed',a.topics.includes(v)); t.textContent=topicLabel(a); }, 'topics');
+    $('#newtopic').addEventListener('keydown',ev=>{ if(ev.key!=='Enter') return; const v=ev.target.value.trim(); if(v&&!a.topics.includes(v)){a.topics.push(v); ALL.push(v);} ev.target.value=''; popEl.querySelector('.tg').outerHTML=tg(); t.textContent=topicLabel(a); });
+    return;
+  }
+  const list=opts[k].map(o=>{const [v,l]=Array.isArray(o)?o:[o,o]; const cur=k==='mode'?a.mode:a[k]; return `<button data-v="${v}">${l}${tk(cur===v)}</button>`;}).join('');
+  openPop(t, list, v=>{ if(k==='mode') a.mode=v; else a[k]=v; closePop(); refresh(); });
+}
+
+/* ---------- trying a look on an existing blog ---------- */
+function showApply(){
+  removeApply(); const p=curPub();
+  if(!p || !S.previewLook || S.previewLook===p.look) return;
+  const b=document.createElement('div'); b.className='applybar'; b.id='applybar';
+  b.innerHTML=`<span>Trying <b style="font-weight:500">${lookName(S.previewLook)}</b></span><button class="btn ghost sm" data-act="cancellook">Cancel</button><button class="btn amber sm" data-act="applylook">Use this look</button>`;
+  document.body.appendChild(b);
+}
+function removeApply(){ $('#applybar')?.remove(); }
+function setPreview(l){
+  const p=curPub(); S.previewLook = (l===p.look)?null:l; const shown=S.previewLook||p.look;
+  swapStage($('#stage'), mockForPub(p,shown));
+  $('#looks').innerHTML=looksHTML(p); $(`[data-look="${l}"]`)?.focus({preventScroll:true});
+  $('#realx').innerHTML = realLink(shown);
+  showApply();
+}
+
+/* ================= event delegation ================= */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button, a, [data-open]'); if(!t) return;
+  const d=t.dataset;
+  if(d.demo){ document.querySelectorAll('.flow,.scrim').forEach(x=>x.remove()); F=null; document.body.classList.remove('flowing'); setDemo(d.demo); location.hash='#/home'; render(); return; }
+  if(d.act==='scope'){ openScope(t); return; }
+  if(d.act==='dest'){ openDest(t); return; }
+  if(d.act==='movepub'){ openMove(t); return; }
+  if(d.scope){ setScope(d.scope); return; }
+  if(d.act==='startblog'){ e.preventDefault(); openFlow({ret:d.ret}); return; }
+  if(d.write){ e.preventDefault(); e.stopPropagation(); const card=t.closest('.idea'); if(card&&!RM){card.classList.add('yes'); setTimeout(()=>startStory(null,d.write),300);} else startStory(null,d.write); return; }
+  if(d.nope){ e.preventDefault(); e.stopPropagation(); nope(d.nope,t); return; }
+  if(d.publish){ e.preventDefault(); e.stopPropagation(); if(route().r!=='write'){ history.pushState(null,'',`#/write?id=${d.publish}`); render(); } openPublish(d.publish); return; }
+  if(d.elsewhere){ openPublish(d.elsewhere); return; }
+  if(d.open && !t.matches('a,button:not([data-open])')){ location.hash=`#/write?id=${d.open}`; return; }
+  if(d.chip){
+    const inp=$('#cin');
+    if(d.chip==='ideas'){ if(!S.pubs.length) location.hash='#/blog'; else $('#ideas-h')?.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'}); return; }
+    inp.value = d.chip==='link'?'React to this: https://':'From my notes: '; inp.focus(); inp.setSelectionRange(inp.value.length,inp.value.length); inp.dispatchEvent(new Event('input',{bubbles:true})); return;
+  }
+  if(d.go){ if(d.go==='compose'){ window.scrollTo({top:0,behavior:RM?'auto':'smooth'}); setTimeout(()=>$('#cin')?.focus(),250);} else if(d.go==='startblog') openFlow({}); else location.hash=d.go; return; }
+  if(d.filter){ S.filter=d.filter; const seg=$('#seg'); seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b===t))); placeSeg(seg);
+    const l=$('#slist'); l.innerHTML=storyList(); if(!RM) l.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'}); return; }
+  if(d.look){ setPreview(d.look); return; }
+  if(d.cyc){ clearInterval(cycT); showCyc(+d.cyc); return; }
+  if(d.real){ const l=LOOKS.find(x=>x.id===d.real); const lb=document.createElement('div'); lb.className='lightbox';
+    lb.innerHTML=`<figure><img src="${l.img}" alt="A real blog using ${l.name}"><figcaption>A real blog in ${l.name}, with its own stories · click to close</figcaption></figure>`;
+    lb.addEventListener('click',()=>lb.remove()); document.body.appendChild(lb); return; }
+  if(d.voice){ const p=curPub(); if(p) p.voice=d.voice; else S.voice=d.voice; render(false);
+    const nm=d.voice==='mine'?'your voice':VOICES.find(v=>v.id===d.voice).name; toast(p?`${esc(p.name)} now writes in ${nm}`:`New stories use ${nm}`); return; }
+  if(d.tok){ openTok(t); return; }
+  if(d.aptoggle){ const p=pubById(d.aptoggle); p.ap.on=!p.ap.on; t.setAttribute('aria-checked',p.ap.on);
+    if($('#aplbl')) $('#aplbl').textContent=p.ap.on?'On':'Off'; $('#sentence')?.classList.toggle('off',!p.ap.on);
+    toast(`Autopilot is ${p.ap.on?'on':'off'} for ${esc(p.name)}`); return; }
+  if(d.copy){ const lab={md:'Markdown copied',html:'HTML copied',li:'LinkedIn post copied',x:'X thread copied'}[d.copy];
+    t.classList.add('ok'); const sp=t.querySelector('span'); const old=sp.textContent; t.querySelector('svg').outerHTML=ic('check'); sp.textContent='Copied';
+    toast(lab+' · demo only'); setTimeout(()=>{ if(t.isConnected){ t.classList.remove('ok'); sp.textContent=old; } },1800); return; }
+  if(d.when){ pubWhen=d.when; const seg=$('#wseg'); seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b===t))); placeSeg(seg);
+    $('#schedv').innerHTML= pubWhen==='later'?`<span class="sched">${ic('cal','s')} Tomorrow at 8:00</span>`:''; $('.pubbtn .lbl').textContent= pubWhen==='later'?'Schedule':'Publish now'; return; }
+  if(d.flook){ F.look=d.flook; swapStage($('#fstage'), flowMock());
+    document.querySelectorAll('[data-flook]').forEach(b=>{ const on=b.dataset.flook===F.look; b.setAttribute('aria-pressed',on); b.querySelector('.chk')?.remove(); if(on) b.querySelector('.th').insertAdjacentHTML('beforeend',`<span class="chk">${ic('check','s')}</span>`); });
+    $('#freal').innerHTML=realLink(F.look); return; }
+  if(d.ftopic){ const v=d.ftopic; F.topics=F.topics.includes(v)?F.topics.filter(x=>x!==v):[...F.topics,v]; t.setAttribute('aria-pressed',F.topics.includes(v)); return; }
+  switch(d.act){
+    case 'closedlg': closeDialog(); if(t.tagName==='A') return; if(d.rerender&&route().r==='write') render(false); return;
+    case 'dopublish': doPublish(t); return;
+    case 'dlgdest': openPop(t, `<div class="cap">Publish to</div>`+S.pubs.map(p=>`<button data-v="${p.id}">${av(p)}${esc(p.name)}${tk(p.id===dlgPub)}</button>`).join(''),
+        v=>{ closePop(); dlgPub=v; const s=story($('[data-act=dopublish]').dataset.id); $('#dlgc').innerHTML=publishBody(s); placeSeg($('#wseg')); }); return;
+    case 'chat': { S.chatOpen=!S.chatOpen; const wb=$('#wbody'); wb.classList.toggle('nochat',!S.chatOpen); wb.classList.toggle('chat-open',S.chatOpen); return; }
+    case 'edits': S.editsOpen=!S.editsOpen; $('#edits').classList.toggle('open',S.editsOpen); t.setAttribute('aria-expanded',S.editsOpen); return;
+    case 'versions': { const s=story($('.write').dataset.story); const v=s.v||1;
+      openPop(t, Array.from({length:v},(_,k)=>v-k).map(n=>`<button data-v="${n}">Version ${n}<span class="faint" style="margin-left:auto;font-size:12.5px">${n===v?'Now':n===v-1?'Yesterday':(v-n+2)+' days ago'}</span></button>`).join(''), ()=>{closePop(); toast('Demo only: versions are not wired up');}); return; }
+    case 'viewlive': toast('Demo only: would open the live blog'); return;
+    case 'copyaddr': toast('Address copied'); return;
+    case 'applylook': { const p=curPub(); p.look=S.previewLook; S.previewLook=null; removeApply(); render(false); toast(`${esc(p.name)} now uses ${lookName(p.look)}`); return; }
+    case 'cancellook': setPreview(curPub().look); removeApply(); return;
+    case 'relearn': S.learnState='idle'; render(false); setTimeout(()=>$('#lurl')?.focus(),50); return;
+    case 'flowclose': closeFlow(); return;
+    case 'fnext': F.step++; renderFlow(); return;
+    case 'fback': F.step--; renderFlow(); return;
+    case 'fap': F.ap=!F.ap; t.setAttribute('aria-checked',F.ap); return;
+    case 'fcreate': F.step=3; renderFlow(); return;
+    case 'fdraft': { const id=F.ret; closeFlow(); if(route().r==='write') render(false); else location.hash=`#/write?id=${id}`; return; }
+    case 'fpublish': { const id=F.ret, pid=F.pubId; closeFlow(); history.pushState(null,'',`#/write?id=${id}`); render(); openPublish(id, pid); return; }
+    case 'fwrite': closeFlow(); if(location.hash!=='#/home') location.hash='#/home'; else render(); setTimeout(()=>$('#cin')?.focus(),400); return;
+    case 'fgoblog': { const id=F.pubId; closeFlow(); S.scope=id; if(location.hash!=='#/blog') location.hash='#/blog'; else render(); return; }
+  }
+});
+document.addEventListener('keydown',e=>{
+  const card=e.target.closest&&e.target.closest('[data-open][role=link]');
+  if(card && e.target===card && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); location.hash=`#/write?id=${card.dataset.open}`; }
+  if(e.target.id==='cin' && e.key==='Enter' && !e.shiftKey){ e.preventDefault(); $('#composer').requestSubmit(); }
+  if((e.target.id==='fname'||e.target.id==='ftag') && e.key==='Enter' && F && F.name.trim()){ e.preventDefault(); F.step=1; renderFlow(); }
+  if(e.target.id==='fnewtopic' && e.key==='Enter'){ const v=e.target.value.trim(); if(v&&!F.topics.includes(v)){ F.topics.push(v); $('#ftopics').insertAdjacentHTML('beforeend',`<button data-ftopic="${esc(v)}" aria-pressed="true">${esc(v)}</button>`); } e.target.value=''; }
+});
+document.addEventListener('input',e=>{
+  const id=e.target.id;
+  if(id==='cin'){ $('.send').classList.toggle('ready',!!e.target.value.trim()); $('#typer').style.opacity=e.target.value?0:1; }
+  if((id==='fname'||id==='ftag') && F){
+    if(id==='fname') F.name=e.target.value; else F.tagline=e.target.value;
+    const d=flowData();
+    document.querySelectorAll('#fstage .b-name').forEach(n=>n.textContent=d.name);
+    document.querySelectorAll('#fstage .b-tag').forEach(n=>n.textContent=d.tagline);
+    if(id==='fname'){
+      const b=$('#fslug'), v=slugify(F.name)||'yourblog';
+      if(b.textContent!==v){ b.textContent=v; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+      $('.flow .bbar span').textContent=flowHost();
+      $('[data-act="fnext"]').disabled=!F.name.trim();
+      F.avail=false; clearTimeout(availT);
+      $('#favail').innerHTML = F.name.trim()?`<span class="avail" style="color:var(--ink-3)"><span class="spin"></span> Checking</span>`:'';
+      if(F.name.trim()) availT=setTimeout(()=>{ if(!F) return; F.avail=true; if($('#favail')) $('#favail').innerHTML=`<span class="avail">${ic('check','s')} Available</span>`; }, RM?50:650);
+    }
+  }
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id==='composer'){ const v=$('#cin').value.trim(); if(!v){ $('#cin').focus(); return; } startStory(v.charAt(0).toUpperCase()+v.slice(1)); }
+  if(e.target.id==='chatform'){ const ta=$('#cmsg'); const v=ta.value.trim(); if(!v) return; const m=$('#msgs'); const d=document.createElement('div'); d.className='msg me'; d.textContent=v; m.appendChild(d); ta.value=''; m.scrollTop=m.scrollHeight;
+    partnerSays('Demo only: the conversation isn’t wired up in this prototype.', 400); }
+  if(e.target.id==='learnform'){ if(!$('#lurl').value.trim()){ $('#lurl').focus(); return; } S.learnState='learning'; render(false); }
+});
+
+/* ================= boot ================= */
+const qd=new URLSearchParams(location.search).get('demo');
+S.chatOpen = innerWidth>900;
+setDemo(qd==='new'?'new':'returning');
+window.addEventListener('hashchange',()=>{ removeApply(); S.previewLook=null; render(); });
+window.addEventListener('resize',()=>{ moveRail(railFor(route().r)); placeSeg($('#seg')); placeSeg($('#wseg')); });
+if(!location.hash) history.replaceState(null,'','#/home');
+render();
+document.fonts&&document.fonts.ready.then(()=>{ moveRail(railFor(route().r)); placeSeg($('#seg')); });
+</script>
+</body>
+</html>

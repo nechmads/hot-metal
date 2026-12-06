@@ -1,0 +1,123 @@
+---
+title: "Dashboard v2: keep classic untouched, and how to see v2 without signing in"
+kind: "pitfall"
+status: "active"
+visibility: "shared"
+applies_to:
+  - "apps/web/src/v2"
+  - "apps/web/src/styles.css"
+tags:
+  - "dashboard-v2"
+  - "tailwind"
+  - "verification"
+created_at: "2026-12-04"
+updated_at: "2026-12-05"
+created_by: "claude"
+verified_at: "2026-12-05"
+supersedes: []
+superseded_by: null
+---
+
+- Tailwind v4 scans every source file, so plain words in `src/v2` files added
+  utilities to the classic CSS. `@source not "./v2"` in `src/styles.css` keeps
+  classic byte-identical; verify by comparing `dist/client/assets/index-*.css`
+  with a build where `src/v2` is moved aside.
+- Classic has global `.btn`, `.dark` and `.prose` rules; v2 uses `vbtn` /
+  `solid` and `vprose`. Check `src/styles.css` before naming a v2 class.
+- Streamdown (`MemoizedMarkdown`) renders bold as
+  `span[data-streamdown=strong]` and links as `button[data-streamdown=link]`
+  with Tailwind classes v2 doesn't load; style those selectors in `v2.css`.
+- `.st` entrance animations must use fill mode `backwards`, and popovers portal
+  into V2Provider's `.v2-layer`: a held transform or opacity traps fixed menus.
+- The local dev Clerk only offers Google sign-in, so an agent can't open `/v2`
+  locally. A throwaway entry (an html file plus a tsx that stubs `window.fetch`
+  for `/api/publications`, `/api/sessions` and per-blog ideas, sets
+  `userStore$.user` with `dashboardV2: true`, and renders `V2App` in a
+  `ClerkProvider` + `BrowserRouter`) lets you check layout and behaviour. The
+  dev server serves `/x.html` as `/x`, so route that path. Delete it before
+  committing.
+- For the writing room (Phase 3), a separate Vite config under the gitignored
+  `apps/web/node_modules/.v2-harness/` aliases `@/lib/api`, `@clerk/react`,
+  `agents/react`, `@cloudflare/ai-chat/react` and `@hotmetal/analytics` to
+  in-memory mocks, so chat, drafts and failures (`?fail=save`) can be driven
+  without a Worker. Set `publicDir` to `apps/web/public` or the fonts 404. It
+  lives in node_modules, so a fresh install deletes it. The alias replaces the
+  whole module: every `@/lib/api` function v2 imports needs a mock, or the room
+  fails to load. Vite pre-bundles the mocks, so after editing one, stop the
+  server and delete `apps/web/node_modules/.vite` before starting it again.
+- A screen-reader-only (`.sr`, absolutely positioned) label inside a hidden or
+  zero-width pane escapes it unless the pane is `position: relative`; on
+  phones it made the page wider than the screen and pushed fixed overlays off
+  the edge. Check `document.documentElement.scrollWidth` at 375px.
+- `reloadPubs()` sets `pubs` to null while it loads; update one blog with
+  `upsertPub` (and `watchSetup` for one being set up) instead of reloading the
+  list under an open menu.
+- The start-a-blog flow renders over a still-mounted page (`state.bg`). Any
+  state change that makes that page navigate (BlogsPage's `<Navigate>` when
+  the scope becomes one blog) moves the real URL and closes the flow, so the
+  flow sets the scope only as it unmounts.
+- Modals can overlap (the Publish dialog animates out as the flow opens).
+  Use `lockScroll()` / `restoreFocus()` from `shell/scrollLock.ts`; saving and
+  restoring `overflow` per modal left the page locked, and the dialog's focus
+  restore pulled focus out of the flow.
+- In the harness, a scripted `.click()` doesn't focus the button, so focus
+  return can't be checked that way; use a real click.
+- The app and the harness run under StrictMode, so mount effects run twice in
+  development. Read a modal's opener on the first render
+  (`useState(() => document.activeElement)`), not in an effect: the second
+  run sees the modal's own field. A ref an unmount cleanup sets (the flow's
+  `gone`) must be reset when the effect mounts again.
+- After editing a component, hot reload can keep old callbacks; reload the
+  page before trusting a focus or keyboard check.
+- A page behind the flow stays mounted, so data the flow changes must reach
+  it through context (`noteStoryMoved`), not a remount key. Ignore an event
+  already in context when the page mounts: what it loaded is newer.
+- The harness aliases `cloudflare:workers` to a stub mock. Without it Vite's
+  dependency scan fails on `@hotmetal/shared` (its logger imports it), skips
+  pre-bundling, and the page is blank (`createRoot` fails in react-dom).
+- In the browser pane, focus events (`focus`, `blur`, `focusout`) don't fire
+  while the pane's window isn't focused, though `document.activeElement` still
+  updates. To check a blur handler, dispatch
+  `new FocusEvent('focusout', { bubbles: true, relatedTarget })` on a control.
+- Setting `disabled` on the focused control (a Save button while saving) drops
+  focus to `<body>`. Use `aria-disabled` plus a guard. When a control unmounts,
+  move focus to what replaces it in an effect after the commit, not in a
+  `requestAnimationFrame` queued before the state update renders.
+- Several optimistic saves to one record (the Autopilot sentence) must go
+  through a queue, one request at a time. Revert to the last state the server
+  confirmed and drop the saves queued behind a failure; "only the latest
+  answer counts" leaves the page and the server disagreeing.
+
+- v2 has its own short class names too: grep `v2.css` before adding one.
+  A new `.srow` collided with the Stories row, and a `.danger` wrapper also
+  matched every `.vbtn.danger` button (48px margin, so a two-tap Delete moved
+  away from the cursor).
+- Harness mocks must return copies (`db.pubs.map(p => ({ ...p }))`). Handing
+  React the objects the mock later mutates hides bugs where the page
+  compares old and new values (the domain going live didn't re-render).
+- When a dialog closes and its opener unmounts, the Dialog's cleanup gives
+  focus to `<main>`. A `requestAnimationFrame` refocus can run before that
+  unmount and lose. Use `shell/useRefocus.ts`, which runs after the commit.
+- LinkedIn/X OAuth always comes back to classic `/settings`; v2 uses the
+  `lib/oauth-return.ts` sessionStorage hop. The harness routes `/settings` to
+  a stub that does the same forward.
+
+## Evidence
+
+- Phase 1 commit on `feat/dashboard-v2-shell`; `docs/dashboard-v2.md`.
+- Phase 3 on `feat/dashboard-v2-stories`: bold and links rendered unstyled in
+  the room until `v2.css` targeted the `data-streamdown` selectors.
+- Phase 4 on `feat/dashboard-v2-publish`: the chat box's `.sr` label made the
+  page 403px wide at 375px until `.chat` got `position: relative`.
+- Phase 5 on `feat/dashboard-v2-blogs`: Publish dialog → "Start a blog" left
+  focus on the flow box instead of the name field until `restoreFocus` skipped
+  restoring when another modal had focus. Harness flags added: `?novoice`,
+  `?setupfail`, `?fail=slug|blog|blogquota|look|topic`.
+- Phase 6 on `feat/dashboard-v2-autopilot-voice`: review found overlapping
+  Autopilot saves could leave the switch On while the server had Off; fixed
+  with the save queue. Harness flags added: `?tier=growth`, `?default=<id>`,
+  `?fail=save|topics|topicquota|toggle|scout|styles|analyze|stylequota|me`.
+- Phase 7 on `feat/dashboard-v2-settings`: the `.srow` and `.danger` clashes
+  above. Harness flags added: `?domain`, `?domainok`, `?domainfail`,
+  `?plan=growth|canceled|past_due`, `?nosocial`, `?expired`,
+  `?fail=comments|approve|cdelete|delete|domain|portal|cancel|conns|disconnect|oauth|prefs|pref|keys|newkey|revoke|mcp|narrow`.

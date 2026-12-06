@@ -19,6 +19,7 @@ interface SessionRow {
 	seed_context: string | null
 	featured_image_url: string | null
 	style_id: string | null
+	ready_at: number | null
 	created_at: number
 	updated_at: number
 }
@@ -37,6 +38,7 @@ function mapRow(row: SessionRow): Session {
 		seedContext: row.seed_context,
 		featuredImageUrl: row.featured_image_url,
 		styleId: row.style_id ?? null,
+		readyAt: row.ready_at ?? null,
 		createdAt: row.created_at,
 		updatedAt: row.updated_at,
 	}
@@ -90,6 +92,7 @@ export async function createSession(db: D1Database, data: CreateSessionInput): P
 		seedContext: data.seedContext ?? null,
 		featuredImageUrl: null,
 		styleId: data.styleId ?? null,
+		readyAt: null,
 		createdAt: now,
 		updatedAt: now,
 	}
@@ -178,12 +181,20 @@ export async function updateSession(
 		sets.push('style_id = ?')
 		bindings.push(data.styleId)
 	}
+	if (data.readyAt !== undefined) {
+		sets.push('ready_at = ?')
+		bindings.push(data.readyAt)
+	}
 
 	if (sets.length === 0) return getSessionById(db, id)
 
-	const now = Math.floor(Date.now() / 1000)
-	sets.push('updated_at = ?')
-	bindings.push(now)
+	// Opening a ready draft clears ready_at. That is reading, not writing, so it
+	// must not move the story up the list or into the weekly count.
+	const onlyClearsReady = sets.length === 1 && data.readyAt === null
+	if (!onlyClearsReady) {
+		sets.push('updated_at = ?')
+		bindings.push(Math.floor(Date.now() / 1000))
+	}
 	bindings.push(id)
 
 	await db

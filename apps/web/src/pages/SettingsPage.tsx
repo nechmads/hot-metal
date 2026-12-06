@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Navigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { useValue } from '@legendapp/state/react'
 import { LinkedinLogoIcon, XLogoIcon, LinkIcon, TrashIcon, PlugIcon, BellIcon, CreditCardIcon, KeyIcon } from '@phosphor-icons/react'
@@ -14,6 +14,7 @@ import { fetchConnections, deleteConnection, getLinkedInAuthUrl, getTwitterAuthU
 import { userStore$, loadSubscription, refreshSubscription } from '@/stores/user-store'
 import { AnalyticsManager, AnalyticsEvent } from '@hotmetal/analytics'
 import type { SocialConnection } from '@/lib/types'
+import { forgetOAuthReturn, oauthReturnFor } from '@/lib/oauth-return'
 
 function formatExpiryTime(expiresAt: number | null): string {
   if (!expiresAt) return 'No expiry'
@@ -41,7 +42,18 @@ const PROVIDER_CONFIG = {
   },
 } as const
 
+/**
+ * LinkedIn and X always return here. A connection started from the new
+ * dashboard goes back there, with the result in the query.
+ */
 export function SettingsPage() {
+  const [searchParams] = useSearchParams()
+  const back = oauthReturnFor(searchParams)
+  if (back) return <Navigate to={back} replace />
+  return <ClassicSettingsPage />
+}
+
+function ClassicSettingsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [connections, setConnections] = useState<SocialConnection[]>([])
   const [loading, setLoading] = useState(true)
@@ -90,6 +102,8 @@ export function SettingsPage() {
 
   const handleConnect = async (provider: string) => {
     setConnectingProvider(provider)
+    // Connecting from here comes back here, even after an abandoned try in the new dashboard.
+    forgetOAuthReturn()
 
     try {
       let authUrl: string

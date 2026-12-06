@@ -78,6 +78,281 @@
       }
     },
     {
+      "name": "Account",
+      "item": [
+        {
+          "name": "Get Current User",
+          "description": "Returns the signed-in dashboard user. No parameters or body. Fields: id (Clerk user ID), email and name (from the Clerk session claims), tier (plan tier), dashboardV2 (boolean: true when the account is on the DASHBOARD_V2_ALLOWLIST Worker secret and may open the new dashboard at /v2; false otherwise, including when the secret is unset). dashboardV2 only controls which UI the SPA shows; every API is still authorized per request. defaultStyleId (string or null): the account's default voice, used when neither a story nor its blog has a voice. Dashboard-only Clerk auth.",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLERK_JWT_TOKEN}}",
+                "description": "Required Clerk JWT for the signed-in user."
+              }
+            ],
+            "url": {
+              "raw": "{{WEB_BASE_URL}}/api/me",
+              "host": [
+                "{{WEB_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "Returns the signed-in dashboard user. No parameters or body. Fields: id (Clerk user ID), email and name (from the Clerk session claims), tier (plan tier), dashboardV2 (boolean: true when the account is on the DASHBOARD_V2_ALLOWLIST Worker secret and may open the new dashboard at /v2; false otherwise, including when the secret is unset). dashboardV2 only controls which UI the SPA shows; every API is still authorized per request. defaultStyleId (string or null): the account's default voice, used when neither a story nor its blog has a voice. Dashboard-only Clerk auth."
+          },
+          "response": [
+            {
+              "name": "200 \u2014 OK (allow-listed for /v2)",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"user_2abcDEF\",\n  \"email\": \"ada@example.com\",\n  \"name\": \"Ada Lovelace\",\n  \"tier\": \"creator\",\n  \"defaultStyleId\": \"style_9f2c\",\n  \"dashboardV2\": true\n}"
+            },
+            {
+              "name": "200 \u2014 OK (classic only)",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"user_2xyzGHI\",\n  \"email\": \"grace@example.com\",\n  \"name\": \"Grace Hopper\",\n  \"tier\": \"growth\",\n  \"defaultStyleId\": null,\n  \"dashboardV2\": false\n}"
+            },
+            {
+              "name": "401 \u2014 Unauthorized",
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Missing authentication token\"\n}"
+            },
+            {
+              "name": "403 \u2014 Forbidden",
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"User account not found\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Set Default Voice",
+          "description": "Set or clear the account's default voice: the writing style used when neither the story nor its blog has one (story voice, then blog voice, then this).\n\n### Request Body\n\n| Field | Type | Required | Description |\n|-------|------|----------|-------------|\n| `defaultStyleId` | string or null | No | A built-in style or one of your own (see List Styles). `null` clears it. No other fields are accepted. |\n\nDeleting the style also clears it. Returns the same body as Get Current User. Dashboard-only Clerk auth; not part of the Agents API profile.",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLERK_JWT_TOKEN}}",
+                "description": "Required Clerk JWT for the signed-in user."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "Required for JSON bodies."
+              }
+            ],
+            "url": {
+              "raw": "{{WEB_BASE_URL}}/api/me",
+              "host": [
+                "{{WEB_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "Set or clear the account's default voice: the writing style used when neither the story nor its blog has one (story voice, then blog voice, then this).\n\n### Request Body\n\n| Field | Type | Required | Description |\n|-------|------|----------|-------------|\n| `defaultStyleId` | string or null | No | A built-in style or one of your own (see List Styles). `null` clears it. No other fields are accepted. |\n\nDeleting the style also clears it. Returns the same body as Get Current User. Dashboard-only Clerk auth; not part of the Agents API profile.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"defaultStyleId\": \"{{styleId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 \u2014 Default voice set",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"user_2abcDEF\",\n  \"email\": \"ada@example.com\",\n  \"name\": \"Ada Lovelace\",\n  \"tier\": \"creator\",\n  \"defaultStyleId\": \"style_9f2c\",\n  \"dashboardV2\": true\n}"
+            },
+            {
+              "name": "400 \u2014 Unknown style",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Writing style not found\"\n}"
+            },
+            {
+              "name": "400 \u2014 Other field",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Only defaultStyleId can be changed\"\n}"
+            },
+            {
+              "name": "401 \u2014 Unauthorized",
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Missing authentication token\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Email Preferences",
+          "description": "Which emails Hot Metal sends the signed-in user. The first call creates the preferences with every email on.\n\n### Response\n\n| Field | Type | The email |\n|-------|------|-----------|\n| `newIdeas` | boolean | Autopilot found new ideas for one of the user's blogs. |\n| `draftReady` | boolean | Autopilot wrote a draft waiting for review. |\n| `postPublished` | boolean | Autopilot published a post on its own. |\n| `newComment` | boolean | A reader commented on one of the user's posts. |\n\nDashboard-only Clerk auth.",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLERK_JWT_TOKEN}}",
+                "description": "Required Clerk JWT for the signed-in user."
+              }
+            ],
+            "url": {
+              "raw": "{{WEB_BASE_URL}}/api/notifications/preferences",
+              "host": [
+                "{{WEB_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "preferences"
+              ]
+            },
+            "description": "Which emails Hot Metal sends the signed-in user. The first call creates the preferences with every email on.\n\n### Response\n\n| Field | Type | The email |\n|-------|------|-----------|\n| `newIdeas` | boolean | Autopilot found new ideas for one of the user's blogs. |\n| `draftReady` | boolean | Autopilot wrote a draft waiting for review. |\n| `postPublished` | boolean | Autopilot published a post on its own. |\n| `newComment` | boolean | A reader commented on one of the user's posts. |\n\nDashboard-only Clerk auth."
+          },
+          "response": [
+            {
+              "name": "200 \u2014 Preferences",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"newIdeas\": true,\n  \"draftReady\": true,\n  \"postPublished\": false,\n  \"newComment\": true\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Email Preferences",
+          "description": "Turn emails on or off. Send at least one field; only the fields sent change. Returns all four.\n\n### Request Body\n\n| Field | Type | Description |\n|-------|------|-----------|\n| `newIdeas` | boolean | Autopilot found new ideas for one of the user's blogs. |\n| `draftReady` | boolean | Autopilot wrote a draft waiting for review. |\n| `postPublished` | boolean | Autopilot published a post on its own. |\n| `newComment` | boolean | A reader commented on one of the user's posts. |\n\nAll fields are optional booleans; unknown fields are ignored.\n\n### Errors\n\n- 400 `Body must be a JSON object`\n- 400 `<field> must be a boolean`\n- 400 `No valid fields provided`\n- 401 missing or invalid token",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLERK_JWT_TOKEN}}",
+                "description": "Required Clerk JWT for the signed-in user."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "Required for JSON bodies."
+              }
+            ],
+            "url": {
+              "raw": "{{WEB_BASE_URL}}/api/notifications/preferences",
+              "host": [
+                "{{WEB_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "preferences"
+              ]
+            },
+            "description": "Turn emails on or off. Send at least one field; only the fields sent change. Returns all four.\n\n### Request Body\n\n| Field | Type | Description |\n|-------|------|-----------|\n| `newIdeas` | boolean | Autopilot found new ideas for one of the user's blogs. |\n| `draftReady` | boolean | Autopilot wrote a draft waiting for review. |\n| `postPublished` | boolean | Autopilot published a post on its own. |\n| `newComment` | boolean | A reader commented on one of the user's posts. |\n\nAll fields are optional booleans; unknown fields are ignored.\n\n### Errors\n\n- 400 `Body must be a JSON object`\n- 400 `<field> must be a boolean`\n- 400 `No valid fields provided`\n- 401 missing or invalid token",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newComment\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 \u2014 Updated",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"newIdeas\": true,\n  \"draftReady\": true,\n  \"postPublished\": false,\n  \"newComment\": false\n}"
+            },
+            {
+              "name": "400 \u2014 Not a boolean",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"newComment must be a boolean\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Sessions",
       "description": "Manage writing sessions. Each session represents a single blog post writing effort.\n\nA session maps 1:1 to a Durable Object instance. Session metadata is stored in D1 for listing, while the actual conversation, drafts, and research notes live inside the Durable Object's embedded SQLite.\n\n### Session Object\n\n| Field | Type | Description |\n|-------|------|-------------|\n| `id` | string | UUID, also used as the Durable Object name |\n| `userId` | string | ID of the user who created the session |\n| `title` | string \\| null | Working title (set during conversation or via PATCH) |\n| `status` | string | Session status: `active`, `completed`, or `archived` |\n| `currentDraftVersion` | number | Latest draft version number (0 = no drafts yet) |\n| `cmsPostId` | string \\| null | CMS post ID once published |\n| `createdAt` | number | Unix timestamp (seconds) |\n| `updatedAt` | number | Unix timestamp (seconds) |\n\nAll endpoints require `Authorization` authentication.",
       "item": [
@@ -509,6 +784,228 @@
               "body": "{\n  \"id\": \"a1b2c3d4-e5f6-7890-abcd-ef1234567890\",\n  \"userId\": \"shahar\",\n  \"title\": \"Final: Why Edge Functions Matter\",\n  \"status\": \"completed\",\n  \"currentDraftVersion\": 5,\n  \"cmsPostId\": \"cms-post-abc123\",\n  \"createdAt\": 1707350400,\n  \"updatedAt\": 1707609600\n}"
             }
           ]
+        },
+        {
+          "name": "Update Session \u2014 Move to Another Blog",
+          "description": "Move a story to another blog you own. Sending the story's current blog is a no-op.\n\n### Request Body\n\n| Field | Type | Required | Description |\n|-------|------|----------|-------------|\n| `publicationId` | string or null | No | Target blog ID, or `null` for no blog. |\n\nPublished stories (status `completed` or with a `cmsPostId`) cannot move: their post lives in the original blog's CMS. A story that an Agents API generation job is still writing (queued or running) can't move either. The writer picks up the new blog (and its voice) on its next turn.",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLERK_JWT_TOKEN}}",
+                "description": "Required Clerk JWT for the signed-in user."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "Required for JSON bodies."
+              }
+            ],
+            "url": {
+              "raw": "{{WEB_BASE_URL}}/api/sessions/{{sessionId}}",
+              "host": [
+                "{{WEB_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}"
+              ]
+            },
+            "description": "Move a story to another blog you own. Sending the story's current blog is a no-op.\n\n### Request Body\n\n| Field | Type | Required | Description |\n|-------|------|----------|-------------|\n| `publicationId` | string or null | No | Target blog ID, or `null` for no blog. |\n\nPublished stories (status `completed` or with a `cmsPostId`) cannot move: their post lives in the original blog's CMS. A story that an Agents API generation job is still writing (queued or running) can't move either. The writer picks up the new blog (and its voice) on its next turn.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"publicationId\": \"{{publicationId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 \u2014 Moved",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"a1b2c3d4-e5f6-7890-abcd-ef1234567890\",\n  \"userId\": \"user_2abcDEF\",\n  \"title\": \"Why Edge Functions Matter\",\n  \"status\": \"active\",\n  \"currentDraftVersion\": 2,\n  \"cmsPostId\": null,\n  \"publicationId\": \"c3d4e5f6-a7b8-9012-cdef-123456789012\",\n  \"mcpConnectionId\": null,\n  \"ideaId\": null,\n  \"seedContext\": null,\n  \"featuredImageUrl\": null,\n  \"styleId\": null,\n  \"readyAt\": null,\n  \"createdAt\": 1764900000,\n  \"updatedAt\": 1764903600\n}"
+            },
+            {
+              "name": "404 \u2014 Blog not found or not yours",
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Publication not found\"\n}"
+            },
+            {
+              "name": "409 \u2014 Published story",
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"A published story cannot move to another blog\"\n}"
+            },
+            {
+              "name": "409 \u2014 Still being written",
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"This story is still being written; move it when the draft is ready\"\n}"
+            },
+            {
+              "name": "400 \u2014 Malformed blog id",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"publicationId must be a string or null\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Session \u2014 Move Out of Any Blog",
+          "description": "Detach a story from its blog (`publicationId: null`). It stays in your stories and can be published to any blog later.",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLERK_JWT_TOKEN}}",
+                "description": "Required Clerk JWT for the signed-in user."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "Required for JSON bodies."
+              }
+            ],
+            "url": {
+              "raw": "{{WEB_BASE_URL}}/api/sessions/{{sessionId}}",
+              "host": [
+                "{{WEB_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}"
+              ]
+            },
+            "description": "Detach a story from its blog (`publicationId: null`). It stays in your stories and can be published to any blog later.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"publicationId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 \u2014 Detached",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"a1b2c3d4-e5f6-7890-abcd-ef1234567890\",\n  \"userId\": \"user_2abcDEF\",\n  \"title\": \"Why Edge Functions Matter\",\n  \"status\": \"active\",\n  \"currentDraftVersion\": 2,\n  \"cmsPostId\": null,\n  \"publicationId\": null,\n  \"mcpConnectionId\": null,\n  \"ideaId\": null,\n  \"seedContext\": null,\n  \"featuredImageUrl\": null,\n  \"styleId\": null,\n  \"readyAt\": null,\n  \"createdAt\": 1764900000,\n  \"updatedAt\": 1764903600\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Session \u2014 Mark Reviewed",
+          "description": "Clear \"ready for review\". `readyAt` is set by the server when a draft is written for you (Autopilot or the Agents API generate endpoint) and cleared when it is published, when you chat in the story, or by this request. Only `null` is accepted. Clearing it on its own leaves `updatedAt` unchanged.",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLERK_JWT_TOKEN}}",
+                "description": "Required Clerk JWT for the signed-in user."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "Required for JSON bodies."
+              }
+            ],
+            "url": {
+              "raw": "{{WEB_BASE_URL}}/api/sessions/{{sessionId}}",
+              "host": [
+                "{{WEB_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}"
+              ]
+            },
+            "description": "Clear \"ready for review\". `readyAt` is set by the server when a draft is written for you (Autopilot or the Agents API generate endpoint) and cleared when it is published, when you chat in the story, or by this request. Only `null` is accepted. Clearing it on its own leaves `updatedAt` unchanged.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"readyAt\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 \u2014 Cleared",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"a1b2c3d4-e5f6-7890-abcd-ef1234567890\",\n  \"userId\": \"user_2abcDEF\",\n  \"title\": \"Why Edge Functions Matter\",\n  \"status\": \"active\",\n  \"currentDraftVersion\": 2,\n  \"cmsPostId\": null,\n  \"publicationId\": \"b2c3d4e5-f6a7-8901-bcde-f12345678901\",\n  \"mcpConnectionId\": null,\n  \"ideaId\": null,\n  \"seedContext\": null,\n  \"featuredImageUrl\": null,\n  \"styleId\": null,\n  \"readyAt\": null,\n  \"createdAt\": 1764900000,\n  \"updatedAt\": 1764903600\n}"
+            },
+            {
+              "name": "400 \u2014 Tried to set a time",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"readyAt can only be cleared (null)\"\n}"
+            }
+          ]
         }
       ]
     },
@@ -830,7 +1327,7 @@
       "item": [
         {
           "name": "Create Publication",
-          "description": "Create a new publication configuration.\n\n### Request Body\n\n| Field | Type | Required | Description |\n|-------|------|----------|-------------|\n| `userId` | string | **Yes** | Identifier for the user creating the publication |\n| `name` | string | **Yes** | Display name of the publication |\n| `slug` | string | **Yes** | URL-friendly slug (must be unique) |\n| `description` | string | No | Description of the publication's focus and audience |\n| `writingTone` | string | No | Tone guidance for AI content generation |\n| `defaultAuthor` | string | No | Default author name for posts |\n| `autoPublishMode` | string | No | Publishing mode: `draft` (default), `review`, or `auto` |\n| `cadencePostsPerWeek` | number | No | Target posts per week (default: 3) |\n\n### Response \u2014 PublicationConfig (201 Created)\n\n```json\n{\n  \"id\": \"f47ac10b-58cc-4372-a567-0e02b2c3d479\",\n  \"userId\": \"default\",\n  \"cmsPublicationId\": null,\n  \"name\": \"Looking Ahead\",\n  \"slug\": \"looking-ahead\",\n  \"description\": \"A technology blog covering AI, software engineering, and developer tools.\",\n  \"writingTone\": \"Skeptical tech analyst. Conversational but data-driven.\",\n  \"defaultAuthor\": \"Shahar\",\n  \"autoPublishMode\": \"draft\",\n  \"cadencePostsPerWeek\": 3,\n  \"createdAt\": 1707350400,\n  \"updatedAt\": 1707350400\n}\n```\n\n### Possible Errors\n\n- `400` \u2014 Missing required fields or invalid values\n- `401` \u2014 Missing or invalid API key\n- `409` \u2014 Slug already in use",
+          "description": "Create a new publication configuration.\n\n### Request Body\n\n| Field | Type | Required | Description |\n|-------|------|----------|-------------|\n| `userId` | string | **Yes** | Identifier for the user creating the publication |\n| `name` | string | **Yes** | Display name of the publication |\n| `slug` | string | **Yes** | URL-friendly slug (must be unique) |\n| `description` | string | No | Description of the publication's focus and audience |\n| `writingTone` | string | No | Tone guidance for AI content generation |\n| `defaultAuthor` | string | No | Default author name for posts |\n| `autoPublishMode` | string | No | Publishing mode: `draft` (default), `review`, or `auto` |\n| `cadencePostsPerWeek` | number | No | Target posts per week (default: 3) |\n\n### Response \u2014 PublicationConfig (201 Created)\n\n```json\n{\n  \"id\": \"f47ac10b-58cc-4372-a567-0e02b2c3d479\",\n  \"userId\": \"default\",\n  \"cmsPublicationId\": null,\n  \"name\": \"Looking Ahead\",\n  \"slug\": \"looking-ahead\",\n  \"description\": \"A technology blog covering AI, software engineering, and developer tools.\",\n  \"writingTone\": \"Skeptical tech analyst. Conversational but data-driven.\",\n  \"defaultAuthor\": \"Shahar\",\n  \"autoPublishMode\": \"draft\",\n  \"cadencePostsPerWeek\": 3,\n  \"createdAt\": 1707350400,\n  \"updatedAt\": 1707350400\n}\n```\n\n### Possible Errors\n\n- `400` \u2014 Missing required fields or invalid values\n- `401` \u2014 Missing or invalid API key\n- `409` \u2014 Slug already in use\n\n### Also accepted (dashboard v2)\n\n| Field | Type | Required | Description |\n|-------|------|----------|-------------|\n| `templateId` | string | No | Blog design; one of the template IDs. Defaults to `starter`. |\n| `tagline` | string or null | No | Short line under the blog name, at most 160 characters. Trimmed; empty clears it. |\n\nThe slug must be unused and not reserved: a taken or reserved slug returns 409 (check first with Check Blog Address Availability).",
           "event": [
             {
               "listen": "test",
@@ -856,7 +1353,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"userId\": \"default\",\n  \"name\": \"Looking Ahead\",\n  \"slug\": \"looking-ahead\",\n  \"description\": \"A technology blog covering AI, software engineering, and developer tools.\",\n  \"writingTone\": \"Skeptical tech analyst. Conversational but data-driven.\",\n  \"defaultAuthor\": \"Shahar\",\n  \"autoPublishMode\": \"draft\",\n  \"cadencePostsPerWeek\": 3\n}"
+              "raw": "{\n  \"userId\": \"default\",\n  \"name\": \"Looking Ahead\",\n  \"slug\": \"looking-ahead\",\n  \"description\": \"A technology blog covering AI, software engineering, and developer tools.\",\n  \"writingTone\": \"Skeptical tech analyst. Conversational but data-driven.\",\n  \"defaultAuthor\": \"Shahar\",\n  \"autoPublishMode\": \"draft\",\n  \"cadencePostsPerWeek\": 3,\n  \"templateId\": \"editorial\",\n  \"tagline\": \"Notes on where software is going\"\n}"
             },
             "url": {
               "raw": "{{WEB_BASE_URL}}/api/publications",
@@ -867,7 +1364,8 @@
                 "api",
                 "publications"
               ]
-            }
+            },
+            "description": "Create a new publication configuration.\n\n### Request Body\n\n| Field | Type | Required | Description |\n|-------|------|----------|-------------|\n| `userId` | string | **Yes** | Identifier for the user creating the publication |\n| `name` | string | **Yes** | Display name of the publication |\n| `slug` | string | **Yes** | URL-friendly slug (must be unique) |\n| `description` | string | No | Description of the publication's focus and audience |\n| `writingTone` | string | No | Tone guidance for AI content generation |\n| `defaultAuthor` | string | No | Default author name for posts |\n| `autoPublishMode` | string | No | Publishing mode: `draft` (default), `review`, or `auto` |\n| `cadencePostsPerWeek` | number | No | Target posts per week (default: 3) |\n\n### Response \u2014 PublicationConfig (201 Created)\n\n```json\n{\n  \"id\": \"f47ac10b-58cc-4372-a567-0e02b2c3d479\",\n  \"userId\": \"default\",\n  \"cmsPublicationId\": null,\n  \"name\": \"Looking Ahead\",\n  \"slug\": \"looking-ahead\",\n  \"description\": \"A technology blog covering AI, software engineering, and developer tools.\",\n  \"writingTone\": \"Skeptical tech analyst. Conversational but data-driven.\",\n  \"defaultAuthor\": \"Shahar\",\n  \"autoPublishMode\": \"draft\",\n  \"cadencePostsPerWeek\": 3,\n  \"createdAt\": 1707350400,\n  \"updatedAt\": 1707350400\n}\n```\n\n### Possible Errors\n\n- `400` \u2014 Missing required fields or invalid values\n- `401` \u2014 Missing or invalid API key\n- `409` \u2014 Slug already in use\n\n### Also accepted (dashboard v2)\n\n| Field | Type | Required | Description |\n|-------|------|----------|-------------|\n| `templateId` | string | No | Blog design; one of the template IDs. Defaults to `starter`. |\n| `tagline` | string or null | No | Short line under the blog name, at most 160 characters. Trimmed; empty clears it. |\n\nThe slug must be unused and not reserved: a taken or reserved slug returns 409 (check first with Check Blog Address Availability)."
           },
           "response": [
             {
@@ -905,6 +1403,101 @@
                 }
               ],
               "body": "{\n  \"error\": \"Unauthorized\"\n}"
+            },
+            {
+              "name": "409 \u2014 Address taken",
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"The address 'looking-ahead' is already taken\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Check Blog Address Availability",
+          "description": "Whether a blog address (`<slug>.hotmetalapp.com`) is free. Slugs are unique across all accounts; the answer never says whose blog has one.\n\n### Query Parameters\n\n| Parameter | Type | Required | Description |\n|-----------|------|----------|-------------|\n| `slug` | string | **Yes** | The address to check. |\n\n`reason` is `invalid` (not lowercase words joined by single dashes, or over 63 characters), `reserved` (a Hot Metal subdomain such as www, cms, images) or `taken`. Advisory only: create still checks, and a unique index is the final guard.",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLERK_JWT_TOKEN}}",
+                "description": "Required Clerk JWT for the signed-in user."
+              }
+            ],
+            "url": {
+              "raw": "{{WEB_BASE_URL}}/api/publications/slug-available?slug=field-notes",
+              "host": [
+                "{{WEB_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "publications",
+                "slug-available"
+              ],
+              "query": [
+                {
+                  "key": "slug",
+                  "value": "field-notes",
+                  "description": "Required. The slug to check."
+                }
+              ]
+            },
+            "description": "Whether a blog address (`<slug>.hotmetalapp.com`) is free. Slugs are unique across all accounts; the answer never says whose blog has one.\n\n### Query Parameters\n\n| Parameter | Type | Required | Description |\n|-----------|------|----------|-------------|\n| `slug` | string | **Yes** | The address to check. |\n\n`reason` is `invalid` (not lowercase words joined by single dashes, or over 63 characters), `reserved` (a Hot Metal subdomain such as www, cms, images) or `taken`. Advisory only: create still checks, and a unique index is the final guard."
+          },
+          "response": [
+            {
+              "name": "200 \u2014 Available",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"slug\": \"field-notes\",\n  \"available\": true\n}"
+            },
+            {
+              "name": "200 \u2014 Taken",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"slug\": \"looking-ahead\",\n  \"available\": false,\n  \"reason\": \"taken\"\n}"
+            },
+            {
+              "name": "200 \u2014 Reserved",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"slug\": \"www\",\n  \"available\": false,\n  \"reason\": \"reserved\"\n}"
+            },
+            {
+              "name": "400 \u2014 Missing slug",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"slug is required\"\n}"
             }
           ]
         },
@@ -1007,7 +1600,7 @@
         },
         {
           "name": "Update Publication",
-          "description": "Update a publication's configuration. All fields are optional \u2014 only include the fields you want to change.\n\n### Path Parameters\n\n| Parameter | Type | Required | Description |\n|-----------|--------|----------|-------------------------------|\n| `id` | string | **Yes** | UUID of the publication to update |\n\n### Request Body\n\nAll fields are optional. Only include the fields you want to change.\n\n| Field | Type | Required | Description |\n|-------|------|----------|-------------|\n| `name` | string | No | Display name |\n| `slug` | string | No | URL-friendly slug |\n| `description` | string | No | Publication description |\n| `writingTone` | string | No | Tone guidance for AI |\n| `defaultAuthor` | string | No | Default author name |\n| `autoPublishMode` | string | No | Publishing mode: `draft`, `review`, or `auto` |\n| `cadencePostsPerWeek` | number | No | Target posts per week |\n| `cmsPublicationId` | string | No | Linked CMS publication ID |\n| `scoutEnabled` | boolean | No | Toggle automatic scouting. `false` pauses all automation \u2014 the scout will not run on its schedule (no idea gathering, drafting, or publishing) and `nextScoutAt` is cleared to `null`. `true` resumes it and recomputes `nextScoutAt` from the saved schedule. The schedule config is preserved across pause/resume. |\n\n### Response \u2014 Updated PublicationConfig\n\nReturns the full publication object with updated fields and a new `updatedAt` timestamp.\n\n### Possible Errors\n\n- `400` \u2014 Invalid field values\n- `401` \u2014 Missing or invalid API key\n- `404` \u2014 Publication not found",
+          "description": "Update a publication's configuration. All fields are optional \u2014 only include the fields you want to change.\n\n### Path Parameters\n\n| Parameter | Type | Required | Description |\n|-----------|--------|----------|-------------------------------|\n| `id` | string | **Yes** | UUID of the publication to update |\n\n### Request Body\n\nAll fields are optional. Only include the fields you want to change.\n\n| Field | Type | Required | Description |\n|-------|------|----------|-------------|\n| `name` | string | No | Display name |\n| `slug` | string | No | URL-friendly slug |\n| `description` | string | No | Publication description |\n| `writingTone` | string | No | Tone guidance for AI |\n| `defaultAuthor` | string | No | Default author name |\n| `autoPublishMode` | string | No | Publishing mode: `draft`, `review`, or `auto` |\n| `cadencePostsPerWeek` | number | No | Target posts per week |\n| `cmsPublicationId` | string | No | Linked CMS publication ID |\n| `scoutEnabled` | boolean | No | Toggle automatic scouting. `false` pauses all automation \u2014 the scout will not run on its schedule (no idea gathering, drafting, or publishing) and `nextScoutAt` is cleared to `null`. `true` resumes it and recomputes `nextScoutAt` from the saved schedule. The schedule config is preserved across pause/resume. |\n\n### Response \u2014 Updated PublicationConfig\n\nReturns the full publication object with updated fields and a new `updatedAt` timestamp.\n\n### Possible Errors\n\n- `400` \u2014 Invalid field values\n- `401` \u2014 Missing or invalid API key\n- `404` \u2014 Publication not found\n\n`tagline` (string or null, at most 160 characters; empty or null clears it) is also accepted. Changing `slug` to one that is taken or reserved returns 409.",
           "request": {
             "method": "PATCH",
             "header": [
@@ -1018,7 +1611,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"description\": \"Updated description for the publication.\",\n  \"cadencePostsPerWeek\": 5,\n  \"scoutEnabled\": false\n}"
+              "raw": "{\n  \"description\": \"Updated description for the publication.\",\n  \"cadencePostsPerWeek\": 5,\n  \"scoutEnabled\": false,\n  \"tagline\": \"Notes on where software is going\"\n}"
             },
             "url": {
               "raw": "{{WEB_BASE_URL}}/api/publications/{{publicationId}}",
@@ -1030,7 +1623,8 @@
                 "publications",
                 "{{publicationId}}"
               ]
-            }
+            },
+            "description": "Update a publication's configuration. All fields are optional \u2014 only include the fields you want to change.\n\n### Path Parameters\n\n| Parameter | Type | Required | Description |\n|-----------|--------|----------|-------------------------------|\n| `id` | string | **Yes** | UUID of the publication to update |\n\n### Request Body\n\nAll fields are optional. Only include the fields you want to change.\n\n| Field | Type | Required | Description |\n|-------|------|----------|-------------|\n| `name` | string | No | Display name |\n| `slug` | string | No | URL-friendly slug |\n| `description` | string | No | Publication description |\n| `writingTone` | string | No | Tone guidance for AI |\n| `defaultAuthor` | string | No | Default author name |\n| `autoPublishMode` | string | No | Publishing mode: `draft`, `review`, or `auto` |\n| `cadencePostsPerWeek` | number | No | Target posts per week |\n| `cmsPublicationId` | string | No | Linked CMS publication ID |\n| `scoutEnabled` | boolean | No | Toggle automatic scouting. `false` pauses all automation \u2014 the scout will not run on its schedule (no idea gathering, drafting, or publishing) and `nextScoutAt` is cleared to `null`. `true` resumes it and recomputes `nextScoutAt` from the saved schedule. The schedule config is preserved across pause/resume. |\n\n### Response \u2014 Updated PublicationConfig\n\nReturns the full publication object with updated fields and a new `updatedAt` timestamp.\n\n### Possible Errors\n\n- `400` \u2014 Invalid field values\n- `401` \u2014 Missing or invalid API key\n- `404` \u2014 Publication not found\n\n`tagline` (string or null, at most 160 characters; empty or null clears it) is also accepted. Changing `slug` to one that is taken or reserved returns 409."
           },
           "response": [
             {
@@ -1056,12 +1650,24 @@
                 }
               ],
               "body": "{\n  \"error\": \"Publication not found\"\n}"
+            },
+            {
+              "name": "409 \u2014 New address taken",
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"The address 'www' is reserved\"\n}"
             }
           ]
         },
         {
           "name": "Delete Publication",
-          "description": "Delete the owned publication and cascade its topics and ideas, preserving writing sessions and drafts. Session links to the publication and its ideas are cleared in one atomic database batch; database failure rolls back these link changes. Dedicated EmDash infrastructure is torn down first (outside that batch).\n\nAuthentication: inherited `Authorization: Bearer {{CLERK_JWT_TOKEN}}` (current Clerk JWT).\nPath parameter: `publicationId` \u2014 required publication UUID, e.g. `f308c944-ef73-4193-9785-a2e63c1a7e64`.\nNo query parameters or request body. Send `Accept: application/json`; all responses are JSON.\n\n200: `{ \"deleted\": true }` (deleted is a boolean).\n401: `{ \"error\": \"Missing authentication token\" }` or `{ \"error\": \"Invalid or expired token\" }`.\n404: `{ \"error\": \"Publication not found\" }` (missing/not owned).\n502: `{ \"error\": \"Failed to tear down the EmDash instance. Publication not deleted \u2014 please try again.\" }` (retryable teardown failure).\n500: `{ \"error\": \"Internal server error\" }` (database or other internal failure).\nError responses contain an error string. The dashboard displays errors in its confirmation dialog and permits retry.",
+          "description": "Delete the owned publication and cascade its topics and ideas, preserving writing sessions and drafts. Session links to the publication and its ideas are cleared in one atomic database batch; database failure rolls back these link changes. Dedicated EmDash infrastructure is torn down first (outside that batch). A connected custom domain is then unregistered from Cloudflare (also before the batch) so it can be connected to another publication later; a Cloudflare failure is logged and does not block the delete.\n\nAuthentication: inherited `Authorization: Bearer {{CLERK_JWT_TOKEN}}` (current Clerk JWT).\nPath parameter: `publicationId` \u2014 required publication UUID, e.g. `f308c944-ef73-4193-9785-a2e63c1a7e64`.\nNo query parameters or request body. Send `Accept: application/json`; all responses are JSON.\n\n200: `{ \"deleted\": true }` (deleted is a boolean).\n401: `{ \"error\": \"Missing authentication token\" }` or `{ \"error\": \"Invalid or expired token\" }`.\n404: `{ \"error\": \"Publication not found\" }` (missing/not owned).\n502: `{ \"error\": \"Failed to tear down the EmDash instance. Publication not deleted \u2014 please try again.\" }` (retryable teardown failure).\n500: `{ \"error\": \"Internal server error\" }` (database or other internal failure).\nError responses contain an error string. The dashboard displays errors in its confirmation dialog and permits retry.",
           "request": {
             "method": "DELETE",
             "header": [
@@ -2593,6 +3199,76 @@
       "name": "Ideas",
       "description": "Manage content ideas generated by the content scout. Ideas are potential blog post topics discovered from web sources, tied to a publication's topics.\n\nIdeas flow through a lifecycle: `new` (just discovered) -> `reviewed` (seen by user) -> `promoted` (turned into a writing session) or `dismissed` (rejected).\n\n### Idea Object\n\n| Field | Type | Description |\n|-------|------|-------------|\n| `id` | string | UUID of the idea |\n| `publicationId` | string | UUID of the parent publication |\n| `topicId` | string | UUID of the topic this idea relates to |\n| `title` | string | Proposed blog post title |\n| `angle` | string | The specific angle or thesis |\n| `summary` | string | Brief summary of the proposed content |\n| `sources` | array | Array of source objects (url, title, snippet) |\n| `status` | string | Idea status: `new`, `reviewed`, `promoted`, `dismissed` |\n| `sessionId` | string \\| null | Writing session ID (set when promoted) |\n| `relevanceScore` | number | AI-assigned relevance score (0-1) |\n| `createdAt` | number | Unix timestamp (seconds) |\n| `updatedAt` | number | Unix timestamp (seconds) |\n\n### Source Object (inside `sources` array)\n\n| Field | Type | Description |\n|-------|------|-------------|\n| `url` | string | Source URL |\n| `title` | string | Source article title |\n| `snippet` | string | Relevant quote or excerpt |\n\nAll endpoints require `Authorization` authentication.",
       "item": [
+        {
+          "name": "List Ideas Across All Blogs",
+          "description": "Ideas from every blog you own in one call, newest first.\n\n### Query Parameters\n\n| Parameter | Type | Required | Description |\n|-----------|------|----------|-------------|\n| `status` | string | No | `new`, `reviewed`, `promoted` or `dismissed`. Omit for all. |",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLERK_JWT_TOKEN}}",
+                "description": "Required Clerk JWT for the signed-in user."
+              }
+            ],
+            "url": {
+              "raw": "{{WEB_BASE_URL}}/api/ideas?status=new",
+              "host": [
+                "{{WEB_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "ideas"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "new",
+                  "description": "Optional: new, reviewed, promoted or dismissed."
+                }
+              ]
+            },
+            "description": "Ideas from every blog you own in one call, newest first.\n\n### Query Parameters\n\n| Parameter | Type | Required | Description |\n|-----------|------|----------|-------------|\n| `status` | string | No | `new`, `reviewed`, `promoted` or `dismissed`. Omit for all. |"
+          },
+          "response": [
+            {
+              "name": "200 \u2014 Ideas listed",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": \"d4e5f6a7-b8c9-0123-def1-234567890123\",\n      \"publicationId\": \"b2c3d4e5-f6a7-8901-bcde-f12345678901\",\n      \"topicId\": null,\n      \"title\": \"The quiet rise of edge databases\",\n      \"angle\": \"Why latency, not scale, is driving the move\",\n      \"summary\": \"Three launches this month point the same way.\",\n      \"sources\": null,\n      \"relevanceScore\": 0.82,\n      \"status\": \"new\",\n      \"sessionId\": null,\n      \"createdAt\": 1764900000,\n      \"updatedAt\": 1764900000\n    },\n    {\n      \"id\": \"e5f6a7b8-c9d0-1234-ef12-345678901234\",\n      \"publicationId\": \"c3d4e5f6-a7b8-9012-cdef-123456789012\",\n      \"topicId\": null,\n      \"title\": \"What readers want from changelogs\",\n      \"angle\": \"Why latency, not scale, is driving the move\",\n      \"summary\": \"Three launches this month point the same way.\",\n      \"sources\": null,\n      \"relevanceScore\": 0.82,\n      \"status\": \"new\",\n      \"sessionId\": null,\n      \"createdAt\": 1764800000,\n      \"updatedAt\": 1764800000\n    }\n  ]\n}"
+            },
+            {
+              "name": "200 \u2014 No blogs or no ideas",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": []\n}"
+            },
+            {
+              "name": "400 \u2014 Invalid status",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Invalid status. Must be one of: new, reviewed, promoted, dismissed\"\n}"
+            }
+          ]
+        },
         {
           "name": "List Ideas for Publication",
           "description": "List all ideas for a publication, optionally filtered by status.\n\n### Path Parameters\n\n| Parameter | Type | Required | Description |\n|-----------|--------|----------|-------------------------------|\n| `pubId` | string | **Yes** | UUID of the publication |\n\n### Query Parameters\n\n| Parameter | Type | Required | Description |\n|-----------|--------|----------|------------------------------------------|\n| `status` | string | No | Filter by status. Must be one of: `new`, `reviewed`, `promoted`, `dismissed`. |\n\n### Response \u2014 Idea List\n\n```json\n{\n  \"data\": [\n    {\n      \"id\": \"a1b2c3d4-e5f6-7890-abcd-ef1234567890\",\n      \"publicationId\": \"f47ac10b-58cc-4372-a567-0e02b2c3d479\",\n      \"topicId\": \"c1d2e3f4-a5b6-7890-cdef-1234567890ab\",\n      \"title\": \"Why AI Code Assistants Are Changing Pair Programming\",\n      \"angle\": \"AI assistants aren't replacing pair programming \u2014 they're evolving it.\",\n      \"summary\": \"A deep dive into how AI tools are reshaping collaborative coding practices.\",\n      \"sources\": [{\"url\": \"https://example.com\", \"title\": \"Source Article\", \"snippet\": \"Relevant quote...\"}],\n      \"status\": \"new\",\n      \"sessionId\": null,\n      \"relevanceScore\": 0.85,\n      \"createdAt\": 1707350400,\n      \"updatedAt\": 1707350400\n    }\n  ]\n}\n```\n\n### Possible Errors\n\n- `400` \u2014 Invalid `status` value\n- `401` \u2014 Missing or invalid API key\n- `404` \u2014 Publication not found",

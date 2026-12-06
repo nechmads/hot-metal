@@ -87,7 +87,30 @@ export function createPublishTools(agent: WriterAgent) {
           publicationId: cmsPublicationId,
         })
 
+        const firstPublish = !agent.state.cmsPostId
         agent.finalizeDraft(post.id)
+
+        // Record a first publish in D1 too, as the dashboard publish does:
+        // lists, weekly quota and "can this story move?" read the session row.
+        // A re-publish never replaces the post link D1 already has.
+        // The post is already live, so a failed write is logged, not returned.
+        if (firstPublish) {
+          try {
+            await env.DAL.updateSession(agent.state.sessionId, {
+              status: 'completed',
+              cmsPostId: post.id,
+            })
+          } catch (err) {
+            logger('web').error(
+              'Published from chat but could not record it on the session',
+              {
+                component: 'tools',
+                sessionId: agent.state.sessionId,
+                error: err instanceof Error ? err.message : String(err),
+              },
+            )
+          }
+        }
 
         return {
           success: true,

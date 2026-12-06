@@ -18,17 +18,20 @@ notifications.get('/notifications/preferences', async (c) => {
 /** Update notification preferences (partial update). */
 notifications.patch('/notifications/preferences', async (c) => {
 	const userId = c.get('userId')
-	const body = await c.req.json()
-	const { newIdeas, draftReady, postPublished } = body as Record<string, unknown>
+	const body: unknown = await c.req.json().catch(() => null)
+	if (!body || typeof body !== 'object' || Array.isArray(body)) {
+		return c.json({ error: 'Body must be a JSON object' }, 400)
+	}
+	const { newIdeas, draftReady, postPublished, newComment } = body as Record<string, unknown>
 
 	// Validate types — only booleans accepted
-	for (const [key, val] of Object.entries({ newIdeas, draftReady, postPublished })) {
+	for (const [key, val] of Object.entries({ newIdeas, draftReady, postPublished, newComment })) {
 		if (val !== undefined && typeof val !== 'boolean') {
 			return c.json({ error: `${key} must be a boolean` }, 400)
 		}
 	}
 
-	if (newIdeas === undefined && draftReady === undefined && postPublished === undefined) {
+	if (newIdeas === undefined && draftReady === undefined && postPublished === undefined && newComment === undefined) {
 		return c.json({ error: 'No valid fields provided' }, 400)
 	}
 
@@ -36,12 +39,14 @@ notifications.patch('/notifications/preferences', async (c) => {
 		newIdeas: newIdeas as boolean | undefined,
 		draftReady: draftReady as boolean | undefined,
 		postPublished: postPublished as boolean | undefined,
+		newComment: newComment as boolean | undefined,
 	})
 
 	return c.json({
 		newIdeas: updated.newIdeas,
 		draftReady: updated.draftReady,
 		postPublished: updated.postPublished,
+		newComment: updated.newComment,
 	})
 })
 

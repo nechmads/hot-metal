@@ -24,6 +24,8 @@ export interface User {
 	firstName: string | null
 	lastName: string | null
 	tier: string
+	/** Account-wide default voice; null means none. */
+	defaultStyleId: string | null
 	createdAt: number
 	updatedAt: number
 }
@@ -42,6 +44,7 @@ export interface UpdateUserInput {
 	firstName?: string | null
 	lastName?: string | null
 	tier?: string
+	defaultStyleId?: string | null
 }
 
 // ─── Sessions ────────────────────────────────────────────────────────
@@ -62,6 +65,8 @@ export interface Session {
 	seedContext: string | null
 	featuredImageUrl: string | null
 	styleId: string | null
+	/** When a draft written for the writer started waiting for review; null when there is nothing new. */
+	readyAt: number | null
 	createdAt: number
 	updatedAt: number
 }
@@ -89,6 +94,7 @@ export interface UpdateSessionInput {
 	seedContext?: string | null
 	featuredImageUrl?: string | null
 	styleId?: string | null
+	readyAt?: number | null
 }
 
 export interface ListSessionsFilters {

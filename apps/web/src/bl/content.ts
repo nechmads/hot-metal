@@ -56,6 +56,9 @@ export interface ContentPublication {
   cmsProvisioningStatus: 'none' | 'provisioning' | 'ready' | 'failed' | null
   cmsInstanceMeta?: string | null
   cmsBaseUrl?: string | null
+  customDomain?: string | null
+  /** Cloudflare for SaaS custom-hostname id of `customDomain`. */
+  cfHostnameId?: string | null
   autoPublishMode: AutoPublishMode
   cadencePostsPerWeek: number
   scoutSchedule: ScoutSchedule
@@ -77,6 +80,7 @@ export interface PublicationCommand {
   scoutEnabled?: boolean
   styleId?: string | null
   templateId?: string
+  tagline?: string | null
   feedFullEnabled?: boolean
   feedPartialEnabled?: boolean
   commentsEnabled?: boolean
@@ -112,11 +116,19 @@ export interface ContentUser {
   tier: string
   email?: string
   name?: string | null
+  defaultStyleId?: string | null
 }
 export interface ContentDependencies extends AuthorizationDependencies {
-  users: { getById(id: string): Promise<ContentUser | null> }
+  users: {
+    getById(id: string): Promise<ContentUser | null>
+    update(
+      id: string,
+      input: { defaultStyleId?: string | null },
+    ): Promise<ContentUser | null>
+  }
   publications: {
     getById(id: string): Promise<ContentPublication | null>
+    getBySlug(slug: string): Promise<ContentPublication | null>
     listByUser(userId: string): Promise<ContentPublication[]>
     countByUser(userId: string): Promise<number>
     create(
@@ -142,6 +154,10 @@ export interface ContentDependencies extends AuthorizationDependencies {
     ): Promise<Idea[]>
     countByPublication(id: string): Promise<number>
     recentByPublications(ids: string[], limit: number): Promise<Idea[]>
+    listByPublications(
+      ids: string[],
+      filters?: { status?: IdeaStatus },
+    ): Promise<Idea[]>
     updateStatus(id: string, status: IdeaStatus): Promise<Idea | null>
     dismissByPublications(ids: string[]): Promise<number>
     deleteByPublications(ids: string[]): Promise<number>
@@ -171,6 +187,10 @@ export interface ContentDependencies extends AuthorizationDependencies {
   provisioning: {
     provision(id: string, retry?: boolean): Promise<void>
     deprovision(id: string): Promise<void>
+  }
+  customDomains: {
+    /** Unregisters a custom hostname from Cloudflare. One that is already gone counts as removed. */
+    remove(cfHostnameId: string): Promise<void>
   }
   feeds: { regenerate(slug: string): void }
   renderMarkdown(markdown: string): Promise<string>
@@ -266,9 +286,48 @@ export async function getMe(
   await authorizeAction(caller, 'read', deps)
   const user = await deps.users.getById(caller.userId)
   if (!user) throw new BusinessForbiddenError('User account not found')
-  return caller.credentialKind === 'mcp'
-    ? { id: user.id, name: user.name ?? null, tier: user.tier }
-    : { id: user.id, email: user.email, name: user.name, tier: user.tier }
+  if (caller.credentialKind === 'mcp')
+    return { id: user.id, name: user.name ?? null, tier: user.tier }
+  const profile = {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    tier: user.tier,
+  }
+  // Account settings are a dashboard concern; the Agents API profile is unchanged.
+  return caller.credentialKind === 'clerk'
+    ? { ...profile, defaultStyleId: user.defaultStyleId ?? null }
+    : profile
+}
+/**
+ * Account settings the writer changes themselves. Today only the default
+ * voice: used when neither a story nor its blog has a voice of its own.
+ */
+export async function updateMe(
+  caller: AuthenticatedCaller,
+  input: unknown,
+  deps: ContentDependencies,
+) {
+  if (caller.credentialKind !== 'clerk')
+    throw new BusinessForbiddenError(
+      'Account settings change only in the dashboard',
+    )
+  await requireAuthenticatedUser(caller, deps)
+  const body = requireObjectBody(input) as { defaultStyleId?: unknown }
+  if (Object.keys(body).some((key) => key !== 'defaultStyleId'))
+    throw new BusinessValidationError('Only defaultStyleId can be changed')
+  const { defaultStyleId } = body
+  if (defaultStyleId === undefined) return getMe(caller, deps)
+  if (defaultStyleId !== null && typeof defaultStyleId !== 'string')
+    throw new BusinessValidationError('defaultStyleId must be a string or null')
+  // listStyles returns the built-in voices plus the caller's own.
+  if (
+    defaultStyleId !== null &&
+    !(await listStyles(caller, deps)).some(({ id }) => id === defaultStyleId)
+  )
+    throw new BusinessValidationError('Writing style not found')
+  await deps.users.update(caller.userId, { defaultStyleId })
+  return getMe(caller, deps)
 }
 export async function listStyles(
   caller: AuthenticatedCaller,
@@ -314,6 +373,21 @@ export async function listIdeas(
       `Invalid status. Must be one of: ${IDEA_STATUSES.join(', ')}`,
     )
   return deps.ideas.listByPublication(pub.id, {
+    status: input.status as IdeaStatus | undefined,
+  })
+}
+/** Ideas across every blog the caller can read, newest first. */
+export async function listAllIdeas(
+  caller: AuthenticatedCaller,
+  input: { status?: string },
+  deps: ContentDependencies,
+): Promise<Idea[]> {
+  if (input.status && !IDEA_STATUSES.includes(input.status as IdeaStatus))
+    throw new BusinessValidationError(
+      `Invalid status. Must be one of: ${IDEA_STATUSES.join(', ')}`,
+    )
+  const ids = (await accessiblePublications(caller, deps)).map((pub) => pub.id)
+  return deps.ideas.listByPublications(ids, {
     status: input.status as IdeaStatus | undefined,
   })
 }
@@ -878,6 +952,15 @@ function publicationInput(
       'cadencePostsPerWeek must be a positive integer',
     )
   if (
+    body.tagline !== undefined &&
+    body.tagline !== null &&
+    (typeof body.tagline !== 'string' ||
+      body.tagline.trim().length > TAGLINE_MAX_LENGTH)
+  )
+    throw new BusinessValidationError(
+      `tagline must be a string of at most ${TAGLINE_MAX_LENGTH} characters`,
+    )
+  if (
     body.commentsModeration !== undefined &&
     typeof body.commentsModeration !== 'string'
   )
@@ -939,6 +1022,105 @@ function publicationInput(
         quota: 'cadence',
       },
     )
+}
+const TAGLINE_MAX_LENGTH = 160
+function normalizeTagline(value: string | null | undefined) {
+  if (value === undefined) return undefined
+  return value?.trim() || null
+}
+/**
+ * Subdomains of hotmetalapp.com that are not blogs. A blog lives at
+ * <slug>.hotmetalapp.com, and a real DNS record wins over the wildcard, so a
+ * blog with one of these slugs would never be reachable.
+ */
+const RESERVED_SLUGS = new Set([
+  'accounts',
+  'admin',
+  'api',
+  'app',
+  'auth',
+  'blog',
+  'clerk',
+  'cms',
+  'content-analyzer',
+  'custom',
+  'dashboard',
+  'docs',
+  'help',
+  'images',
+  'dcv',
+  'mail',
+  'mcp',
+  'notifications',
+  'publisher',
+  'scout',
+  'status',
+  'super-emdash',
+  'support',
+  'www',
+])
+export type SlugUnavailableReason = 'invalid' | 'reserved' | 'taken'
+function slugProblem(slug: string): SlugUnavailableReason | null {
+  if (slug.length > 63 || !SLUG_PATTERN.test(slug)) return 'invalid'
+  if (RESERVED_SLUGS.has(slug)) return 'reserved'
+  return null
+}
+async function requireAvailableSlug(slug: string, deps: ContentDependencies) {
+  const problem =
+    slugProblem(slug) ??
+    ((await deps.publications.getBySlug(slug)) ? 'taken' : null)
+  if (problem === 'invalid')
+    throw new BusinessValidationError(
+      'Slug must contain only lowercase letters, numbers, and hyphens (at most 63 characters)',
+    )
+  if (problem)
+    throw new BusinessOperationError(
+      'CONFLICT',
+      problem === 'reserved'
+        ? `The address '${slug}' is reserved`
+        : `The address '${slug}' is already taken`,
+      { slug, reason: problem },
+    )
+}
+/** Two requests can both pass the check; the unique index rejects the second. */
+function rethrowSlugConflict(error: unknown, slug: string | undefined): never {
+  if (
+    slug &&
+    error instanceof Error &&
+    /UNIQUE constraint failed: publications\.slug/.test(error.message)
+  )
+    throw new BusinessOperationError(
+      'CONFLICT',
+      `The address '${slug}' is already taken`,
+      { slug, reason: 'taken' },
+    )
+  throw error
+}
+/**
+ * Whether a blog address is free. Addresses are global (every account shares
+ * hotmetalapp.com), so this says only "taken", never whose blog has it.
+ */
+export async function checkSlugAvailability(
+  caller: AuthenticatedCaller,
+  slug: unknown,
+  deps: ContentDependencies,
+): Promise<{
+  slug: string
+  available: boolean
+  reason?: SlugUnavailableReason
+}> {
+  if (caller.credentialKind === 'mcp')
+    throw new BusinessForbiddenError('MCP cannot create publications')
+  await requireAuthenticatedUser(caller, deps)
+  if (typeof slug !== 'string' || !slug.trim())
+    throw new BusinessValidationError('slug is required')
+  const value = slug.trim()
+  const reason =
+    slugProblem(value) ??
+    ((await deps.publications.getBySlug(value)) ? 'taken' : null)
+  return reason
+    ? { slug: value, available: false, reason }
+    : { slug: value, available: true }
 }
 export async function updatePublication(
   caller: AuthenticatedCaller,
@@ -1006,9 +1188,15 @@ export async function updatePublication(
       Object.assign(fields, { [field]: body[field] })
   for (const field of ['name', 'slug', 'defaultAuthor'] as const)
     if (body[field] !== undefined) fields[field] = body[field]?.trim()
+  if (body.tagline !== undefined)
+    fields.tagline = normalizeTagline(body.tagline)
+  if (fields.slug !== undefined && fields.slug !== pub.slug)
+    await requireAvailableSlug(fields.slug, deps)
   if (nextScoutAt !== undefined) fields.nextScoutAt = nextScoutAt
   await publicationFor(caller, pub.id, 'write', deps)
-  const result = await deps.publications.update(pub.id, fields)
+  const result = await deps.publications
+    .update(pub.id, fields)
+    .catch((error: unknown) => rethrowSlugConflict(error, fields.slug))
   return result ? publicationView(caller, result) : null
 }
 export async function createPublication(
@@ -1042,6 +1230,7 @@ export async function createPublication(
   const name = body.name.trim(),
     slug = body.slug.trim()
   publicationInput(body, user.tier, caller.credentialKind !== 'api-key')
+  await requireAvailableSlug(slug, deps)
   const cmsProvider =
     body.cmsProvider ??
     (caller.credentialKind === 'api-key' ? 'sonicjs' : deps.defaultCmsProvider)
@@ -1050,23 +1239,27 @@ export async function createPublication(
       "cmsProvider must be 'sonicjs' or 'emdash'",
     )
   const id = deps.newId()
-  const pub = await deps.publications.create({
-    id,
-    userId: user.id,
-    name,
-    slug,
-    description: body.description?.trim(),
-    writingTone: body.writingTone?.trim(),
-    defaultAuthor: body.defaultAuthor?.trim(),
-    autoPublishMode: body.autoPublishMode,
-    cadencePostsPerWeek: body.cadencePostsPerWeek,
-    scoutSchedule: body.scoutSchedule,
-    timezone: body.timezone,
-    cmsProvider,
-    ...(cmsProvider === 'emdash'
-      ? { cmsProvisioningStatus: 'provisioning' as const }
-      : {}),
-  })
+  const pub = await deps.publications
+    .create({
+      id,
+      userId: user.id,
+      name,
+      slug,
+      description: body.description?.trim(),
+      writingTone: body.writingTone?.trim(),
+      defaultAuthor: body.defaultAuthor?.trim(),
+      autoPublishMode: body.autoPublishMode,
+      cadencePostsPerWeek: body.cadencePostsPerWeek,
+      scoutSchedule: body.scoutSchedule,
+      timezone: body.timezone,
+      templateId: body.templateId,
+      tagline: normalizeTagline(body.tagline) ?? undefined,
+      cmsProvider,
+      ...(cmsProvider === 'emdash'
+        ? { cmsProvisioningStatus: 'provisioning' as const }
+        : {}),
+    })
+    .catch((error: unknown) => rethrowSlugConflict(error, slug))
   try {
     if (cmsProvider === 'emdash') await deps.provisioning.provision(id)
     else {
@@ -1102,6 +1295,25 @@ export async function deletePublication(
         'DEPROVISION_FAILED',
         'Failed to tear down the EmDash instance. Publication not deleted — please try again.',
       )
+    }
+  }
+  // Free the custom domain so it can be connected to another blog later; left
+  // registered, Cloudflare refuses it as taken. It goes before the row so
+  // nothing is stranded if the Worker stops in between: should the row delete
+  // fail instead, the blog's domain check finds the hostname gone and clears
+  // it, and a retry deletes cleanly. A Cloudflare failure doesn't block the
+  // delete (the domain stops reaching us once its owner moves the DNS); it's
+  // logged so the hostname can be removed by hand.
+  if (pub.cfHostnameId) {
+    try {
+      await deps.customDomains.remove(pub.cfHostnameId)
+    } catch (error) {
+      deps.warn('Failed to remove custom hostname of deleted publication', {
+        publicationId: pub.id,
+        customDomain: pub.customDomain ?? null,
+        cfHostnameId: pub.cfHostnameId,
+        error: error instanceof Error ? error.message : String(error),
+      })
     }
   }
   await deps.publications.delete(pub.id)

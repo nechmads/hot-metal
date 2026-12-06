@@ -120,7 +120,25 @@ The DAL owns the consolidated D1 database `hotmetal-writer-db` with these tables
 | publication_outlets | new (multi-user) | Publication-to-connection mapping |
 | publication_tokens | new (multi-user) | Content API auth tokens |
 
-Migrations live in `services/data-layer/migrations/` (0001-0006).
+Migrations live in `services/data-layer/migrations/` (0001-0025). Apply them
+(`pnpm dal:migrate:remote`) before deploying code that reads new columns.
+
+### Dashboard v2 additions (migration 0025)
+
+- `sessions.ready_at` (epoch seconds, nullable): a draft written for the writer
+  is waiting for review. `updateSession({ readyAt })` sets or clears it.
+- `users.default_style_id` (nullable): the account's default voice.
+  `updateUser({ defaultStyleId })` sets it; `deleteWritingStyle` clears it in
+  the same batch that detaches publications and sessions from the style.
+- `idx_publications_slug_unique`: a blog's slug is its address
+  (`<slug>.hotmetalapp.com`), so it is unique across all accounts. Writes that
+  hit it fail with `UNIQUE constraint failed: publications.slug`; the web
+  Worker turns that into a 409.
+- `listIdeasByPublications(ids, { status })`: ideas across several blogs,
+  newest first, with the ID list bound as one JSON value.
+
+Tests: `apps/web/test/dashboard-v2-dal.spec.ts` runs every migration on real
+SQLite and covers each of these.
 
 ## Secrets
 

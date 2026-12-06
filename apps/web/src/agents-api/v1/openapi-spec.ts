@@ -115,7 +115,9 @@ export const openapiSpec = {
 						slug: {
 							type: 'string',
 							pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$',
-							description: 'URL slug (lowercase, hyphens only)',
+							maxLength: 63,
+							description:
+								'URL slug (lowercase, hyphens only). It is also the blog address (<slug>.hotmetalapp.com), so it must be unused and not a reserved name.',
 						},
 						description: { type: 'string' },
 						writingTone: { type: 'string' },
@@ -126,6 +128,16 @@ export const openapiSpec = {
 						timezone: {
 							type: 'string',
 							description: 'IANA timezone (e.g. America/New_York)',
+						},
+						templateId: {
+							type: 'string',
+							enum: [...PUBLICATION_TEMPLATE_IDS],
+							description: 'The blog design. Defaults to starter.',
+						},
+						tagline: {
+							type: ['string', 'null'],
+							maxLength: 160,
+							description: 'Short line shown under the blog name. Empty clears it.',
 						},
 					},
 				}),
@@ -145,6 +157,7 @@ export const openapiSpec = {
 					},
 					400: errorResponse('Validation error (bad slug, timezone, etc.)'),
 					403: quotaErrorResponse,
+					409: errorResponse('The slug is already taken or reserved'),
 				},
 			},
 		},
@@ -187,7 +200,12 @@ export const openapiSpec = {
 						type: 'object',
 						properties: {
 							name: { type: 'string' },
-							slug: { type: 'string', pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$' },
+							slug: {
+								type: 'string',
+								pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$',
+								maxLength: 63,
+								description: 'Must be unused and not a reserved name.',
+							},
 							description: { type: ['string', 'null'] },
 							writingTone: { type: ['string', 'null'] },
 							defaultAuthor: { type: 'string' },
@@ -204,6 +222,11 @@ export const openapiSpec = {
 							templateId: {
 								type: 'string',
 								enum: [...PUBLICATION_TEMPLATE_IDS],
+							},
+							tagline: {
+								type: ['string', 'null'],
+								maxLength: 160,
+								description: 'Short line shown under the blog name. Empty or null clears it.',
 							},
 							feedFullEnabled: { type: 'boolean' },
 							feedPartialEnabled: { type: 'boolean' },
@@ -233,11 +256,14 @@ export const openapiSpec = {
 					400: errorResponse('Validation error'),
 					403: quotaErrorResponse,
 					404: errorResponse('Publication not found'),
+					409: errorResponse('The new slug is already taken or reserved'),
 				},
 			},
 			delete: {
 				operationId: 'deletePublication',
 				summary: 'Delete a publication',
+				description:
+					'Deletes the publication with its topics and ideas; writing sessions stay. A dedicated EmDash instance is torn down first, and a connected custom domain is released so it can be connected to another publication.',
 				tags: ['Publications'],
 				parameters: [{ $ref: '#/components/parameters/PublicationId' }],
 				responses: {

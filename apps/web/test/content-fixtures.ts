@@ -97,6 +97,14 @@ export function fixture() {
         tier: 'creator',
         name: 'Ada',
         email: 'private@example.com',
+        defaultStyleId: null as string | null,
+      })),
+      update: vi.fn(async (_id: string, input: { defaultStyleId?: string | null }) => ({
+        id: 'owner',
+        tier: 'creator',
+        name: 'Ada',
+        email: 'private@example.com',
+        defaultStyleId: input.defaultStyleId ?? null,
       })),
     },
     connections: { getById: vi.fn(async () => connection) },
@@ -108,6 +116,7 @@ export function fixture() {
             ? { ...publication, id: 'other' }
             : null,
       ),
+      getBySlug: vi.fn(async (_slug: string): Promise<ContentPublication | null> => null),
       listByUser: vi.fn(async () => [
         { ...publication },
         { ...publication, id: 'other' },
@@ -131,6 +140,7 @@ export function fixture() {
       listByPublication: vi.fn(async () => []),
       countByPublication: vi.fn(async () => 0),
       recentByPublications: vi.fn(async () => []),
+      listByPublications: vi.fn(async (_ids: string[], _filters?: { status?: string }): Promise<Idea[]> => []),
       updateStatus: vi.fn(async () => null),
       dismissByPublications: vi.fn(async (_ids: string[]) => 2),
       deleteByPublications: vi.fn(async (_ids: string[]) => 4),
@@ -174,6 +184,7 @@ export function fixture() {
       provision: vi.fn(async () => {}),
       deprovision: vi.fn(async () => {}),
     },
+    customDomains: { remove: vi.fn(async () => {}) },
     feeds: { regenerate: vi.fn() },
     renderMarkdown: vi.fn(async (markdown: string) => `<p>${markdown}</p>`),
     warn: vi.fn(),

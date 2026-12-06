@@ -1,0 +1,559 @@
+# Dashboard v2 ("Calm")
+
+The new dashboard lives at `/v2` in `apps/web`, next to the classic one, until
+switch day. The design is the Calm prototype in
+`design-prototypes/dashboard-ux-2026-12-04/04-calm/`; the build plan, URL map,
+backend gaps and phases are in [plans/dashboard-v2.md](plans/dashboard-v2.md).
+
+## Who can open it
+
+Only allow-listed accounts. `apps/web` reads the `DASHBOARD_V2_ALLOWLIST`
+Worker secret (Clerk user IDs and/or emails, comma- or whitespace-separated)
+and returns `dashboardV2: true|false` from `GET /api/me`
+(`src/lib/dashboard-v2-access.ts`). Unset means nobody.
+
+- `/v2/*` renders `DashboardV2Route`, which sends anyone without
+  `dashboardV2` to `/dashboard` before the v2 code is downloaded.
+- Allow-listed accounts see "Try the new dashboard" in the classic sidebar and
+  "Classic" in the v2 rail.
+- The flag only picks the UI. Every API the v2 pages call is authorized per
+  request exactly as for classic.
+
+```sh
+cd apps/web && wrangler secret put DASHBOARD_V2_ALLOWLIST   # e.g. user_2abc,ada@example.com
+```
+
+Locally, add the same key to `apps/web/.dev.vars`.
+
+## How the code is laid out
+
+- `src/v2/` holds everything: `V2App.tsx` (routes, relative to `/v2/*`),
+  `shell/` (rail, scope switcher, popover, shared context and toasts),
+  `pages/`, `data/` (loading hooks) and `lib/` (small helpers).
+- **One-way imports.** v2 may import classic API functions, types and stores
+  (`@/lib/api`, `@/stores/user-store`). Classic code never imports from
+  `src/v2`; the only reference is the `lazy()` import in
+  `components/auth/DashboardV2Route.tsx`.
+- **One lazy chunk.** The build emits `V2App-*.js` and `V2App-*.css`; the
+  classic `index-*` bundle contains no v2 code or CSS. Check after a build:
+  `grep -c "What do you want to write about" dist/client/assets/index-*.js`
+  should print 0.
+- **Scoped styles.** `src/v2/v2.css` hangs every rule off `.v2` (keyframes are
+  prefixed `v2-`). Once the chunk's CSS loads it stays in the page after the
+  user goes back to classic, so an unscoped rule would restyle classic.
+  `src/styles.css` also has `@source not "./v2"`, so Tailwind never turns
+  words in v2 files into extra classic utilities (without it the classic CSS
+  changed when v2 was added). The
+  fonts (Geist, Literata, Bricolage Grotesque) are self-hosted in
+  `public/fonts/v2/`.
+- **Links.** Every v2 link goes through `v2Path()` in `src/v2/paths.ts`
+  (`V2_BASE = '/v2'`). `destinations` in the same file says where a story, idea
+  or blog opens until its v2 screen exists (classic pages today); each later
+  phase repoints one entry.
+- **Scope.** "All blogs" or one blog, remembered per user in `localStorage`
+  (`hotmetal:v2:scope:<userId>`). Blogs have no stored colour, so
+  `assignBlogColors()` (`src/v2/lib/blog-color.ts`) gives each one a colour
+  from its ID, stepping to the next free colour so a writer's blogs never
+  share one; blogs are placed oldest first, so a new blog never recolours an
+  older one.
+
+## Status
+
+Phase 1 (shell) is built: the rail with the sliding pill, the scope switcher,
+and Home with real data.
+
+Phase 3 (Stories and the writing room) is built; see
+[Stories and the writing room](#stories-and-the-writing-room-phase-3).
+
+Phase 4 (Publish) is built; see [Publishing](#publishing-phase-4). Changing a
+post that is already live still opens the classic editor.
+
+Phase 5 (Blogs and starting a blog) is built; see
+[Blogs and starting a blog](#blogs-and-starting-a-blog-phase-5).
+
+Phase 6 (Autopilot and Voice) is built; see
+[Autopilot and Voice](#autopilot-and-voice-phase-6).
+
+Phase 7 (settings) is built; see [Settings](#settings-phase-7). Every classic
+screen now has a v2 home except changing a post that is already live (the
+classic editor), and renaming or removing a voice (classic Styles).
+
+Phase 2 (backend) adds what the new screens need. Each change is additive, so
+classic keeps working unchanged. Endpoint details are in
+[API_GUIDE.md](API_GUIDE.md#dashboard-v2-endpoints).
+
+## Backend support (Phase 2)
+
+| Gap | What exists now |
+| --- | --- |
+| G1 Move a story | `PATCH /api/sessions/:id { publicationId }` moves a story to another blog you own, or to none (`null`). Published stories can't move (409): their post lives in the old blog's CMS. |
+| G2 Ready for review | `sessions.ready_at` (migration `0025`). Set when a draft is written *for* the writer: after any successful auto-write (`autoWriteSession`, so Autopilot and the Agents API generate endpoint). Cleared on publish, when the writer chats in the story, and by `PATCH { readyAt: null }` (v2 sends this when the story is opened). Clearing it alone leaves `updated_at` as it was, so opening a story doesn't count as editing it. |
+| G3 Ideas across blogs | `GET /api/ideas?status=`, one query over every blog the caller can read. |
+| G4 Template and tagline | Create stores `templateId` and `tagline`; PATCH accepts `tagline` (≤ 160 characters, empty clears). |
+| G5 Blog address | `GET /api/publications/slug-available?slug=` → `available`, or `reason`: `invalid`, `reserved`, `taken`. Create and rename refuse an unavailable slug with 409, and a unique index on `publications.slug` backs it up. |
+| G6 Account default voice | `users.default_style_id`, read on `GET /api/me` and set with `PATCH /api/me { defaultStyleId }`. The writer uses the story's voice, then the blog's, then this. |
+| G7 Published stories | No API change: `GET /api/sessions?status=completed` (with `cmsPostId`). Posts written outside Hot Metal stay on the blog page. |
+
+Decisions and why:
+
+- **Publishing from the chat is now recorded on the session.** The writer's
+  publish tool used to update only the agent's own state, so D1 still showed
+  the story as unpublished. That made "published stories can't move" (G1) and
+  "published = completed with `cmsPostId`" (G7) wrong for chat publishes. It now
+  writes `status: completed` and `cmsPostId`. For older chat publishes the
+  agent refuses to follow a move, since it knows the post's blog.
+- **Moves wait for Agents API jobs.** A story still being written by a queued or
+  running generation job can't move: the job may auto-publish to its blog.
+- **Ready is set in the web Worker, not content-scout.** Every path that writes
+  a draft without the writer in the room goes through `autoWriteSession`, so
+  one line covers Autopilot and the Agents API. content-scout is unchanged, and
+  the deploy order is just data-layer, then web.
+- **The writer agent re-reads the story before each turn.** The agent caches
+  the story's blog and voice when it starts. A move from the dashboard would
+  otherwise keep using the old blog's voice until the agent restarted, so
+  interactive turns and Autopilot writes refresh both from the database first.
+  MCP turns already did this.
+- **Addresses are global and some are reserved.** A blog is served at
+  `<slug>.hotmetalapp.com`, matched by slug alone, so two blogs can't share one.
+  Real subdomains (`www`, `cms`, `images`, ...) win over the wildcard, so those
+  names are refused. Production had no duplicate or reserved slugs on
+  2026-12-05. The availability answer only says "taken", never whose blog it is.
+- **The default voice is a dashboard setting.** The Agents API `/me` and MCP
+  profile don't show it. MCP writer turns may use it, since it is the writer's
+  own voice rather than another blog's.
+
+## Stories and the writing room (Phase 3)
+
+**Stories** (`/v2/stories`, `pages/StoriesPage.tsx`) lists sessions and new
+Autopilot ideas together for the current scope. `lib/stories.ts` decides each
+story's stage:
+
+- *published*: `status = completed` or it has a `cmsPostId`;
+- *ready*: `readyAt` is set (an Autopilot draft waiting for review);
+- *drafting*: any other session that isn't archived;
+- *idea*: an idea with status `new`.
+
+"All" groups the list in the order the writer acts on it: Ready, Drafting,
+Ideas, Published. The sliding filter (`shell/Segmented.tsx`) keeps its choice
+in the URL (`?show=ready`), so Home can link straight to a filter. Ideas offer
+"Write this" (promote, then open the room) and "Not for me" (dismiss).
+
+**Starting a story.** The Home composer creates a session on the chosen blog,
+or on none, titled with the topic's first line (`topicTitle`). It then opens
+the room with the topic in router state; the room sends it as the first
+message once and clears the state, so a reload doesn't send it again. A story
+started from an idea opens with a short message asking the partner to use the
+idea's research. `data/useStoryActions.ts` holds these actions for Home and
+Stories.
+
+**The writing room** (`/v2/stories/:id`, `pages/write/`):
+
+- `WritingRoom.tsx` loads the session and clears `readyAt`. The top bar has
+  the stage stepper, the conversation toggle and Publish (Share once the story
+  is live). Publish is disabled until there is a draft; see
+  [Publishing](#publishing-phase-4).
+- `DraftDoc.tsx` shows the latest draft, a version menu, word count, sources
+  and Edit. The tag above the title is the move picker (`MovePicker.tsx`,
+  G1): pick another blog, no blog, or start a new one. A published story shows
+  a plain tag instead, since it can't move.
+- `ChatPane.tsx` reuses `useWriterChat` (the existing WebSocket protocol,
+  unchanged). It stays mounted while hidden, so closing the panel doesn't drop
+  the connection or a running reply. On desktop it is a side panel that starts
+  open. Below 900px it is a bottom sheet that starts closed, and opens by itself
+  only when the story has no draft yet.
+- `useDraft.ts` loads versions and saves hand edits after a 1.5s pause.
+
+Decisions and why:
+
+- **Edits belong to the version they were made in.** When the partner saves a
+  new version mid-edit, the room ends editing, shows the new version, saves the
+  writer's edits to the version they typed in, and says so in a toast. Saving
+  them into the new version would silently overwrite the partner's work.
+  Pending edits are kept per version, so edits to an older version that
+  haven't saved yet survive the writer editing the new one. A failed save keeps
+  the editor open and retries every 5 seconds, up to three times; then Done
+  retries. An emptied draft isn't sent (the server refuses it).
+- **The idea opener waits for the draft list.** Autopilot and the Agents API
+  leave the idea's research on the story but write the draft without a
+  conversation. Sending the opener whenever the chat is empty would start a new
+  turn on a draft the writer only came to review, so the room sends it only
+  when the story has no draft yet.
+- **The agent now mirrors its drafts into D1.** Lists read `sessions` in D1,
+  but the writer agent only kept the draft number and title in its own
+  storage, so every list showed "Untitled" and no draft count. `saveDraft` and
+  renaming the latest draft now update `current_draft_version` and `title`,
+  in order and off the chat turn's path.
+- **TiptapEditor dropped the first edit.** It skipped the first `onUpdate` to
+  ignore the load, but the load doesn't fire one, so the writer's first change
+  was lost. It now skips an update only while the text still matches what it
+  loaded. Classic uses the same editor and gets the fix too.
+- **Markdown is styled in v2's own CSS.** Streamdown marks bold and links with
+  `data-streamdown` attributes and expects Tailwind classes, which the `.v2`
+  styles don't use. `.vprose` styles them directly, and v2 uses `.vprose`
+  rather than `.prose`, which the classic stylesheet styles globally.
+
+## Publishing (Phase 4)
+
+Publish in the writing room opens `pages/write/PublishDialog.tsx`, loaded
+lazily so `marked` and the dialog stay out of the main v2 chunk. If the writer
+is editing, the room saves first and stays put if the save fails.
+
+**Publish** (a story that isn't live):
+
+- The blog: the story's blog, else the scoped blog, else the first one. With
+  more than one blog it is a menu. Picking another blog moves the story there
+  on publish, and the dialog says so. With no blogs it shows a "Start a blog"
+  card, which closes the dialog and opens the start-a-blog flow with this
+  story (see Phase 5).
+- An EmDash blog that is still being set up shows "still being set up" and
+  Publish stays off. The dialog asks the shared setup watcher
+  (`watchSetup`, see Phase 5) to keep checking it, and Publish turns on once
+  it is ready. A failed setup
+  links to the blog. The server refuses unready EmDash blogs with a 409 anyway.
+- "Post details" (closed by default, opens itself if the address is invalid)
+  holds the address, hook, summary and tags. The hook, summary and tags are
+  written by `generateSeo` as the dialog opens; anything the writer types
+  wins. Publish waits up to 12 seconds for them, then goes without.
+- "Also share on" LinkedIn and X. Turning one on writes the post from the hook
+  (`generateTweet`, `generateLinkedInPost` in link mode); the writer can edit
+  it. The X box counts down from 256 because the server adds the link and
+  counts it as 24 characters. A network that isn't connected links to Settings.
+- It publishes the version that was on screen when the dialog opened
+  (`draftVersion`), even if the writing partner saves a newer one meanwhile.
+  Publish waits while the partner is writing. Publishing keeps only version 1
+  and the published version (the agent's `finalizeDraft`), so when an older
+  version is chosen the dialog says which later versions will be deleted, and
+  the room reloads the version list afterwards. The post goes to `https://<host>/<slug>`, where the host is
+  the active custom domain or `<slug>.hotmetalapp.com` (`lib/blog-url.ts`).
+- If the server answers that the post went out but couldn't be recorded
+  (`PUBLISH_UNKNOWN`), Publish stays off and the dialog points to the blog, so
+  a retry can't post it twice.
+- Success shows the live link, how each share went, and Done (to Stories).
+  Analytics events match classic: `PublishModalOpened`, `PostPublished`,
+  `LinkedInPostPublished`, `TwitterPostPublished`, `PublishFailed`.
+
+**Share** (a story that is already live, including one the partner published
+from the chat): the live link, LinkedIn and X posts
+(sent without a `publicationId`, so the server shares the live post), and a
+link to the classic editor for changing the post itself.
+
+**Take it elsewhere** (both): copies the story as Markdown, HTML (rich text
+plus plain text on the clipboard), a LinkedIn post, or an X thread
+(`lib/export.ts`, tested in `test/v2-export.spec.ts`). The thread splits by
+paragraph, then sentence, then word, counts links as 23 characters, numbers
+the posts and puts the link in the last one.
+
+`shell/Dialog.tsx` is the shared modal: it renders into the v2 layer, keeps
+Tab inside, closes on Escape or the backdrop (not while publishing), locks page
+scroll and gives focus back to the button that opened it. Its keys are handled
+on the document, because a focused button that turns disabled (Publish while
+publishing) drops focus to the page, where the dialog would never hear them. On phones it is a
+bottom sheet.
+
+Decisions and why:
+
+- **Scheduling is left out.** The plan asked for "publish now"; a schedule
+  needs a server-side queue v2 doesn't have yet.
+- **LinkedIn posts are link posts.** Classic also offers a text-only post; one
+  mode keeps the dialog short, and a link post brings readers to the blog.
+- **Updating a live post stays in classic.** Changing what readers already
+  see deserves its own flow (what changed, which version goes out); the dialog
+  only shares and copies a live post for now.
+- **The not-ready state checks one blog.** Reloading the whole blog list
+  blanks it while it loads, which would empty the picker. Since Phase 5 the
+  check is the shared setup watcher, which updates that one blog in place.
+- **The hidden chat pane widened the page on phones.** Its screen-reader label
+  was absolutely positioned against the page, not the pane, which made the
+  page 28px wider than the screen and pushed the dialog off the edge. `.chat`
+  is now its own positioning context.
+
+## Blogs and starting a blog (Phase 5)
+
+**Look previews.** `looks/BlogMock.tsx` draws each of the eight templates
+(`PUBLICATION_TEMPLATES`) as a small CSS sketch, ported from the Calm
+prototype. One structure per look, sized in container units, so the same
+markup is a thumbnail and the big preview. It takes `MockContent` (name, line,
+newest three titles) and pads missing titles with placeholders. A blog shows
+its real post titles (`fetchPublishedPosts`) once its site can be asked, else
+the stories published from Hot Metal. Before a blog exists, previews use the
+writer's own name and story titles. `looks/Stage.tsx` crossfades the big
+preview when the look changes; `looks/LookFan.tsx` fans three looks out (the
+Home checklist and the Publish dialog's "Start a blog" card).
+
+**Routes** (`V2App.tsx`):
+
+- `/v2/blogs`: before the first blog, an invitation that cycles through the
+  looks (picking one stops it, and "Start your blog" starts on that look).
+  With the scope on "All blogs", every blog as a card. With the scope on one
+  blog, it goes to that blog's page.
+- `/v2/blogs/:id`: the blog's page. Opening it makes that blog the scope;
+  switching scope there goes to the new scope's page. It shows the address
+  (copy, Visit once the site is ready), the live preview, the eight looks and
+  links to Voice, Autopilot and Settings (classic settings until Phase 7).
+  Clicking a look previews it and shows a "Trying X · Cancel · Use this look"
+  bar, announced to screen readers; "Use this look" saves `templateId` (the
+  looks are locked while it saves), and Cancel or Escape goes back. While an EmDash site is being set
+  up the page says so; a failed setup offers Try again
+  (`reprovisionPublication`).
+- `/v2/blogs/new`: the start-a-blog flow.
+
+**The start-a-blog flow** (`pages/blogs/StartBlogFlow.tsx`) is a full-screen
+modal with a live preview beside it:
+
+1. Name and an optional line. The address is made from the name (or edited
+   with Change), and checked with `GET /api/publications/slug-available` once
+   typing pauses. Next stays off until it is available (or the check itself
+   failed; the server checks again on create).
+2. Look.
+3. Topics (suggestions plus the writer's own) and "Find me ideas every
+   morning" (on by default).
+4. Setting up. `POST /api/publications` with the name, address, line,
+   `templateId`, the writer's name as author, their timezone,
+   `autoPublishMode: 'ideas-only'` and a daily 8:00 schedule. Then, best
+   effort, the topics, `scoutEnabled: false` if the switch was off, and the
+   story move. The steps are real: the address is reserved when the create
+   returns, then the EmDash site is polled until it is ready.
+5. Live: confetti, then back to the story, "Write a story", or the blog.
+
+It opens over the page the writer came from: `useStartBlog()` /
+`StartBlogLink` navigate with `state.bg` (the current location), and
+`V2App` renders the main routes at `bg` plus the flow on top, so the page
+behind stays mounted. Closing goes back (`navigate(-1)`); opened from a
+typed URL, it goes to `/v2/blogs`. `?story=<id>&move=1` (from the Publish
+dialog and the story's blog menu) moves that story into the new blog and
+ends with "Back to <story>". After the move the flow calls
+`V2Context.noteStoryMoved(sessionId, publicationId)`; a writing room open on
+that story behind the flow updates its blog from it, so going back (by any
+route: the button, X, Escape, the browser's Back) shows the new blog without a
+reload. Leaving for the page behind is always `navigate(-1)`, so that page is
+never pushed twice.
+A writer's first blog becomes the scope as the flow closes (not before: the
+page behind would follow the scope to another URL and close the flow).
+
+Closing the flow while the site is still being set up says "Still setting
+up. We'll tell you when it's live." Setting up carries on, and a toast says
+when the blog is live (or that setup didn't finish). That also happens if the
+writer leaves with the browser's Back button, even while the blog is still
+being created.
+
+**Setup watcher.** `V2Context.watchSetup(id, announce?)` checks a blog that
+is being set up every 4 seconds (`fetchPublication`) and updates it in `pubs`
+(`upsertPub`) until it is ready or failed. Each blog has one watcher, however
+many screens ask. Blogs that are still being set up when the list loads are
+watched straight away, so every screen updates by itself.
+
+**Home.** Blog cards draw the blog's look. "A few things to try"
+(`pages/SetupChecklist.tsx`) shows for a writer who has no blog or no
+published story yet, until every step is done or they hide it (per user, in
+`localStorage`). Every step is worked out from real data, so there is no
+server-side checklist state:
+
+| Step | Done when |
+| --- | --- |
+| Write your first story | they have any story |
+| Teach it your voice | `defaultStyleId` is set, or they have a style that isn't prebuilt |
+| Start your blog (optional) | they have a blog |
+| Get ideas every morning (optional) | any blog has Autopilot on |
+
+The kicker says "Welcome to Hot Metal" until the first story.
+
+**Modals.** `shell/useFocusTrap.ts` (Tab wraps, focus that escapes comes
+back, Escape) is shared by `Dialog` and the flow. `shell/scrollLock.ts`
+counts page-scroll locks, so a dialog closing as the flow opens can't leave
+the page locked or unlocked, and it gives focus back to the opener only if
+nothing else has taken it since.
+
+Not built: the prototype's "See a real blog" screenshots (no screenshots in
+the app yet).
+
+## Autopilot and Voice (Phase 6)
+
+No backend changes: both pages use endpoints that already existed, plus
+`PATCH /api/me` for the account default voice (`updateCurrentUser` in
+`src/lib/api.ts`).
+
+### Autopilot (`/v2/blogs/:id/autopilot`)
+
+`pages/blogs/AutopilotPage.tsx`, with the pure mapping in
+`pages/blogs/autopilot.ts`. Home's "Turn on Autopilot", the setup checklist
+and the blog page all link here. Opening it makes that blog the scope
+(`useBlogScope`, shared with the blog page); switching scope goes to the other
+blog's Autopilot, or to the blogs list for All blogs.
+
+The page is one sentence the writer taps to change:
+
+> **Every day** at **8:00 AM**, look for ideas about **AI tools +1** and
+> **write a draft for my review**, **up to 3 a week**.
+
+| Token | Stored as | Notes |
+| --- | --- | --- |
+| How often | `scoutSchedule` | Every day → `{type:'daily',hour}`; Every 2–6 days / Every week → `{type:'every_n_days',days,hour}`; Twice a day … 6 times a day → `{type:'times_per_day',count}`. There are no weekday schedules on the server, so none are offered. A shape classic stored that isn't listed (every 10 days) keeps its own label. |
+| At | the schedule's `hour` | Hidden for several-times-a-day. Changing frequency keeps the hour; coming back from several-a-day uses 8:00. |
+| About | the blog's topics | A panel (Popover `kind="dialog"`) toggles `isActive` on existing topics, adds suggestions and the writer's own (`createTopic`, quota errors shown as a toast). With none active the token reads "pick topics" and a warning shows. |
+| Then | `autoPublishMode` | "suggest them to me" (`ideas-only`), "write a draft for my review" (`draft`), "write and publish them" (`full-auto`). |
+| How many | `cadencePostsPerWeek` | Only for `draft` and `full-auto`. Options go up to the plan's `postsPerWeekPerPublication` (unlimited shows 14, as in classic). |
+
+Plan limits come from `getTierLimits` (`@hotmetal/shared`): on Creator,
+several-times-a-day options are shown but locked ("Comes with Growth"), as the
+server rejects them (`timesPerDayScheduleAllowed`).
+
+Every change shows at once (`V2Context.upsertPub`) and is saved in order,
+one request at a time, so the server ends in the same state as the page even
+after quick taps. A failed save puts back what the server last confirmed,
+drops the changes queued behind it (they were made on top of it), and shows a
+toast (plan-limit errors include the upgrade email). The page is keyed by blog
+ID, so topics and saves in flight never carry over to another blog.
+
+Below the sentence: the safety line ("Nothing is published without your
+review", or a warning for `full-auto`), then "Next look …" and "Times are in
+<blog's time zone>". Times are the blog's `timezone`, and "Next look"
+(`upcomingAt(nextScoutAt, now, zone)` in `lib/time.ts`) counts days in that
+zone. When it differs from the browser's zone, "Use <browser zone>" saves the
+browser's zone. The On/Off switch sets `scoutEnabled`.
+
+**Lately** (`lately()` in `autopilot.ts`) is built from what the app already
+has: drafts waiting for review (`readyAt`) and new ideas, one entry per day,
+newest first. There is no record of runs, so a run that found nothing doesn't
+show. "Look now" calls `triggerScout`, which runs the whole Autopilot: in
+`draft` it also writes a draft and in `full-auto` it publishes, so the toast
+says so and `full-auto` asks first ("Look and publish now?"). The server skips
+a look while Autopilot is off or has no active topic, so the button is blocked
+then, with the reason beside it.
+
+### Voice (`/v2/voice`)
+
+`pages/voice/VoicePage.tsx`, helpers in `pages/voice/voice.ts`.
+
+- **All blogs scope** sets the account default (`defaultStyleId`, used for
+  new stories) and updates `userStore$.user`.
+- **One blog** sets that blog's `styleId`. A note says whether the blog has
+  its own voice ("Use my default instead" clears it), uses the default, or
+  has none.
+
+**Learn my voice.** The writer pastes a blog address (`blogUrl()` adds
+`https://` and needs a dot in the host). `analyzeStyleUrl` reads it, which can
+take minutes, so the card shows an indeterminate bar and "Try another
+address". The result shows a few traits and the sample rewrite; "Use this
+voice" saves it with `createStyle` (named "My voice (host)") and makes it the
+voice here. Only the latest request counts. Plans: Creator has no custom
+voices (the card explains and gives the upgrade email); at the plan's limit it
+points to Styles in classic. `analyze-url` doesn't check the quota, so the
+limit is checked here before analysing and again by `POST /styles`.
+
+The writer's own voices come first (newest first), then the built-in ones
+(oldest first), each with a quoted first sentence or two of its sample
+(`sampleQuote()`). Renaming or removing a voice is still in classic Styles.
+
+### Shared pieces
+
+- `shell/Popover.tsx` has `kind: 'menu' | 'dialog'`. Menus use arrow keys;
+  a dialog panel (the topics panel) starts focus on its first control and
+  closes when Tab leaves either end, focusing the token again.
+- Controls that would lose focus while saving use `aria-disabled` /
+  `aria-busy` with a guard instead of `disabled`. When a control goes away
+  (the learn card changing state, "Use this voice"), focus moves to what
+  replaces it (the next button, the address field after an error, the new
+  voice's card).
+
+Tests: `test/v2-autopilot-voice.spec.ts` (schedule mapping, topics label,
+Lately, `upcomingAt` across zones, the voice helpers).
+
+## Settings (Phase 7)
+
+### A blog's settings (`/v2/blogs/:id/settings`)
+
+- **About**: name, line (tagline), about (description), author and the tone
+  for Autopilot. It saves as the writer types (800 ms after the last key, on
+  blur, and when the page closes) through `usePubSave`. Only changed fields are
+  sent (`aboutChanges()` in `pages/blogs/settings.ts`). A blog always keeps a
+  name and an author, so those are skipped while empty. A failed save goes back
+  to what the server last confirmed (`lastConfirmed()`), so the next edit
+  sends everything that is still unsaved.
+- **Address**: `{slug}.hotmetalapp.com` with a copy button, and the custom
+  domain card (`DomainCard.tsx`). The card connects, shows the DNS records to
+  add (plus the certificate record when Cloudflare asks for one), checks every
+  10 seconds for 3 minutes, and removes the domain. Checks that started before a
+  connect or remove are ignored (a generation counter), so a slow answer can't
+  bring a removed domain back. `domainInput()` takes a pasted URL down to the
+  domain and accepts what the server's `DOMAIN_PATTERN` accepts.
+- **Feeds**: the excerpt and full feeds, each with its RSS and Atom addresses.
+- **Comments**: on or off, and whether new comments wait for approval. A link
+  to the blog's comments page (with how many are waiting) stays there when
+  comments are off, so old comments can still be managed.
+- **Delete**: the writer types the blog's name. The server takes the EmDash
+  site offline first, then releases the custom domain in Cloudflare so it can
+  be connected to another blog later. Stories stay; topics and ideas go.
+
+`usePubSave(pub)` (shared with Autopilot) shows each change at once and saves
+them one at a time, in order. A failed save puts back what the server
+confirmed and drops the saves queued behind it.
+
+### Comments (`/v2/blogs/:id/comments`)
+
+Waiting, Approved and All, newest first (`commentsIn()` in
+`pages/blogs/comments.ts`). The page starts on Waiting, or on All when nothing
+is waiting. Approve is one tap. Delete asks once: the button turns into
+"Delete it?". After a card leaves, focus moves to the next card, or to the
+tabs.
+
+### Account settings (`/v2/settings`)
+
+Reached from Settings in the rail (and in the phone header on Home). Sections
+can be linked with a hash: `destinations.settings('sharing' | 'emails' |
+'assistants' | 'api-keys')`. `destinations.connections()` is
+`/v2/settings#sharing`.
+
+- **Plan** (`PlanCard.tsx`): the plan and its state from `planSummary()`
+  (renews on, ends on, payment failed, trial, paused). Upgrade opens a dialog
+  with the Growth prices (`fetchGrowthPrices()` in `lib/growth-plan.ts`, shared
+  with classic `UpgradePrompt`), then Paddle's checkout. After checkout it
+  polls until the plan changes (`pollForTierChange`). Manage billing opens
+  Paddle's portal; Paddle has no return address, so the writer comes back on
+  their own. Cancel (only on an active plan, as in classic) ends the plan at
+  the end of the period. If the subscription can't be read, the card shows
+  the account's own tier rather than offer a paid account an upgrade.
+- **Sharing** (`SharingCard.tsx`): LinkedIn and X, each with Disconnect. A
+  LinkedIn sign-in that runs out within a week (or did) says so and adds
+  Connect again. X's expiry is ignored: its sign-in lasts about two hours and
+  the publisher renews it when it posts. See the OAuth note below.
+- **Emails** (`EmailsCard.tsx`): the four email switches. Each saves on its own
+  and ignores taps until its save is back; a failure flips it back.
+- **Assistants** (`AssistantsCard.tsx`): the MCP address and setup prompt, the
+  connected assistants, Change (only ever less access) and Disconnect. Change
+  keeps classic's rules (`account.ts`): Read stays on, sharing needs Publish
+  and goes with it, a connection to some blogs can only drop blogs, at least
+  one blog that still exists must stay ticked, and `expectedPolicyVersion` is
+  sent, so a connection changed elsewhere is refused. Blog names come from the
+  v2 context; until they load (or if they fail) a connection shows how many
+  blogs it reaches, and Change waits.
+- **API keys** (`ApiKeysCard.tsx`): list, create (named, at most 100
+  characters; the key shows once, in the dialog), revoke. The server allows
+  10 keys; New key says so at 10.
+
+**LinkedIn and X return through classic `/settings`.** The publisher always
+redirects to `${WEB_APP_URL}/settings?connected=…` (or `?error=…`), and the
+OAuth state has no return path. Before leaving, v2 stores its own path in
+`sessionStorage` (`rememberOAuthReturn()` in `lib/oauth-return.ts`):
+`/v2/settings#sharing`. Classic `SettingsPage` forwards a result to that path
+when it is fresh (15 minutes) and is a `/v2/` path, keeping the section.
+Connecting from classic forgets it first. The v2 page shows the toast, removes
+the query (keeping the hash) and forgets the path. On switch day `/settings`
+is the v2 page itself, so the hop goes away.
+
+### Shared pieces
+
+- `shell/SwitchRow.tsx`: a setting with a switch (and what shows under it while
+  on). `busy` keeps it focusable but ignores taps.
+- `shell/useRefocus.ts`: for dialogs whose opener goes away (Disconnect turning
+  into Connect, a revoked key). It moves focus after the dialog has unmounted
+  and handed focus back, which a `requestAnimationFrame` can't promise.
+- `lib/copy.ts`: `useCopy()` copies text and says so in a toast.
+
+Backend fix: `PATCH /api/notifications/preferences` ignored `newComment`, so
+turning off comment emails failed (400) whenever it was the only change. It now
+saves it, and answers 400 instead of 500 for a body that isn't a JSON object.
+See [API_GUIDE.md](API_GUIDE.md#email-preferences-get--patch-apinotificationspreferences).
+
+Tests: `test/v2-settings.spec.ts` (about changes, comments filter, domain
+input, OAuth return, plan summary, connection line, assistant access rules)
+and `test/notification-preferences-http.spec.ts`.

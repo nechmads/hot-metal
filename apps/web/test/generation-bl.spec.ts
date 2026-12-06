@@ -464,6 +464,35 @@ describe('generation business layer', () => {
       expect(jobs.get('job')!.state).toBe(state)
     },
   )
+  it('marks a written draft ready for review and clears it on publish', async () => {
+    const { d, sessions } = fixture()
+    await submitGeneration(caller, command, d)
+    await executeGenerationJob('job', d)
+    const readyAt = (sessions.get('job') as { readyAt?: number | null }).readyAt
+    expect(readyAt).toEqual(expect.any(Number))
+    await publishDraft(caller, { sessionId: 'job', slug: 'title' }, d)
+    expect(d.sessions.update).toHaveBeenLastCalledWith(
+      'job',
+      expect.objectContaining({ status: 'completed', readyAt: null }),
+    )
+  })
+  it('does not touch the ready flag when publishing a story that never had one', async () => {
+    const { d } = fixture()
+    await publishDraft(caller, { sessionId: 'session', slug: 'title' }, d)
+    expect(d.sessions.update).toHaveBeenLastCalledWith(
+      'session',
+      expect.not.objectContaining({ readyAt: null }),
+    )
+  })
+  it('keeps the written draft when the ready flag cannot be stored', async () => {
+    const { d } = fixture()
+    d.sessions.update = vi.fn(async () => {
+      throw new Error('database down')
+    })
+    await submitGeneration(caller, command, d)
+    expect(await executeGenerationJob('job', d)).toMatchObject({ status: 'draft_ready' })
+    expect(d.log).toHaveBeenCalledWith('Could not mark draft ready for review', { sessionId: 'job' })
+  })
   it('keeps successful explicit publication even when job bookkeeping fails', async () => {
     const { d } = fixture()
     d.jobs!.update = vi.fn(async () => {

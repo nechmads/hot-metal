@@ -10,6 +10,8 @@ export interface Session {
   seedContext: string | null
   featuredImageUrl: string | null
   styleId: string | null
+  /** When a draft written for the writer started waiting for review (epoch seconds); null when nothing is new. */
+  readyAt?: number | null
   chatToken: string | null
   createdAt: number
   updatedAt: number
@@ -116,6 +118,8 @@ export interface PublicationConfig {
   scoutEnabled: boolean
   styleId: string | null
   templateId: string
+  /** One line about the blog, shown under its name. */
+  tagline?: string | null
   feedFullEnabled: boolean
   feedPartialEnabled: boolean
   commentsEnabled: boolean

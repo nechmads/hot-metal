@@ -140,6 +140,7 @@ export interface DataLayerApi {
 	createIdeas(items: CreateIdeaInput[]): Promise<number>
 	getIdeaById(id: string): Promise<Idea | null>
 	listIdeasByPublication(pubId: string, filters?: ListIdeasFilters): Promise<Idea[]>
+	listIdeasByPublications(publicationIds: string[], filters?: ListIdeasFilters): Promise<Idea[]>
 	dismissIdeasByPublications(publicationIds: string[]): Promise<number>
 	deleteIdeasByPublications(publicationIds: string[]): Promise<number>
 	updateIdeaStatus(id: string, status: IdeaStatus): Promise<Idea | null>
@@ -281,6 +282,7 @@ export class DataLayer extends WorkerEntrypoint<Env> {
 	createIdeas(items: CreateIdeaInput[]) { return ideas.createIdeas(this.env.DB, items) }
 	getIdeaById(id: string) { return ideas.getIdeaById(this.env.DB, id) }
 	listIdeasByPublication(pubId: string, filters?: ListIdeasFilters) { return ideas.listIdeasByPublication(this.env.DB, pubId, filters) }
+	listIdeasByPublications(publicationIds: string[], filters?: ListIdeasFilters) { return ideas.listIdeasByPublications(this.env.DB, publicationIds, filters) }
 	dismissIdeasByPublications(publicationIds: string[]) { return ideas.dismissIdeasByPublications(this.env.DB, publicationIds) }
 	deleteIdeasByPublications(publicationIds: string[]) { return ideas.deleteIdeasByPublications(this.env.DB, publicationIds) }
 	updateIdeaStatus(id: string, status: IdeaStatus) { return ideas.updateIdeaStatus(this.env.DB, id, status) }

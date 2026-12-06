@@ -4,6 +4,7 @@ import {
   getIdea,
   bulkIdeaAction,
   listIdeas,
+  listAllIdeas,
   countIdeas,
   countNewIdeas,
   recentIdeas,
@@ -18,6 +19,13 @@ function context(c: Context<AppEnv>) {
     deps: createContentDependencies(c.env, c.executionCtx),
   }
 }
+/** Ideas across all of the caller's blogs, newest first. */
+ideas.get('/ideas', async (c) => {
+  const { caller, deps } = context(c)
+  return c.json({
+    data: await listAllIdeas(caller, { status: c.req.query('status') }, deps),
+  })
+})
 ideas.get('/ideas/new-count', async (c) => {
   const { caller, deps } = context(c)
   return c.json({ count: await countNewIdeas(caller, deps) })

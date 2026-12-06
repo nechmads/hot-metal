@@ -95,10 +95,23 @@ export interface CurrentUser {
   email: string
   name: string
   tier: string
+  /** The account's default voice (writing style ID), or null. */
+  defaultStyleId?: string | null
+  /** Allow-listed for the new dashboard at /v2 (until switch day). */
+  dashboardV2?: boolean
 }
 
 export async function fetchCurrentUser(): Promise<CurrentUser> {
   return request<CurrentUser>('/api/me')
+}
+
+/** Change account settings; today only the default voice. */
+export async function updateCurrentUser(data: { defaultStyleId: string | null }): Promise<CurrentUser> {
+  return request<CurrentUser>('/api/me', {
+    method: 'PATCH',
+    headers: JSON_HEADERS,
+    body: JSON.stringify(data),
+  })
 }
 
 export async function fetchSessions(): Promise<Session[]> {
@@ -129,7 +142,14 @@ export async function fetchSession(id: string): Promise<Session> {
 
 export async function updateSession(
   id: string,
-  updates: { title?: string; status?: string }
+  updates: {
+    title?: string
+    status?: string
+    /** Move the story to another blog, or to none (null). */
+    publicationId?: string | null
+    /** Only null: marks an Autopilot draft as reviewed. */
+    readyAt?: null
+  }
 ): Promise<Session> {
   return request<Session>(`/api/sessions/${id}`, {
     method: 'PATCH',
@@ -285,12 +305,21 @@ export async function createPublication(data: {
   cadencePostsPerWeek?: number
   scoutSchedule?: ScoutSchedule
   timezone?: string
+  templateId?: string
+  tagline?: string
 }): Promise<PublicationConfig> {
   return request<PublicationConfig>('/api/publications', {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify(data),
   })
+}
+
+/** Whether a blog address (slug) can be used: well formed, not reserved, not taken. */
+export async function checkSlugAvailable(
+  slug: string,
+): Promise<{ slug: string; available: boolean; reason?: 'invalid' | 'reserved' | 'taken' }> {
+  return request(`/api/publications/slug-available?slug=${encodeURIComponent(slug)}`)
 }
 
 /** Retry provisioning an EmDash instance that failed or got stuck. */
@@ -313,6 +342,7 @@ export async function updatePublication(
     scoutEnabled: boolean
     styleId: string | null
     templateId: string
+    tagline: string | null
     feedFullEnabled: boolean
     feedPartialEnabled: boolean
     commentsEnabled: boolean
@@ -421,6 +451,13 @@ export async function fetchRecentIdeas(limit = 8): Promise<Idea[]> {
 export async function fetchIdeas(pubId: string, status?: IdeaStatus): Promise<Idea[]> {
   const params = status ? `?status=${status}` : ''
   const result = await request<{ data: Idea[] }>(`/api/publications/${pubId}/ideas${params}`)
+  return result.data
+}
+
+/** Ideas from every blog the writer owns, newest first. */
+export async function fetchAllIdeas(status?: IdeaStatus): Promise<Idea[]> {
+  const params = status ? `?status=${status}` : ''
+  const result = await request<{ data: Idea[] }>(`/api/ideas${params}`)
   return result.data
 }
 

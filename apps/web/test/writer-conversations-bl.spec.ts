@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { writerFixture } from './writer-conversation-fixtures'
 import {
   createWriterSession,
@@ -168,6 +168,27 @@ describe('shared conversational writer business operations', () => {
       ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
     },
   )
+  it('falls back to the account default voice when the story and blog have none', async () => {
+    const f = writerFixture()
+    f.sessions.get('private')!.styleId = null
+    vi.mocked(f.d.users.getById).mockResolvedValue({
+      id: 'user',
+      tier: 'creator',
+      defaultStyleId: 'custom',
+    })
+    // The writer's own default is not "another blog's voice", so MCP may use it.
+    expect(
+      (await authorizeWriterExecution(f.caller, 'private', f.d)).stylePrompt,
+    ).toBe('Validated writing voice')
+    vi.mocked(f.d.users.getById).mockResolvedValue({
+      id: 'user',
+      tier: 'creator',
+      defaultStyleId: 'foreign',
+    })
+    await expect(
+      authorizeWriterExecution(f.caller, 'private', f.d),
+    ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
+  })
   it('validates effective writing style before model execution', async () => {
     const f = writerFixture()
     f.sessions.get('private')!.styleId = 'prebuilt'
