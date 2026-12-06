@@ -89,7 +89,7 @@
 .v2 .vbtn .arr { transition: transform .25s var(--spring) }
 .v2 .vbtn:hover .arr { transform: translateX(3px) }
 .v2 .vbtn.amber { background: var(--amber); color: #fff }
-.v2 .vbtn.amber:hover:not(:disabled) { background: var(--amber-2); box-shadow: 0 6px 16px rgba(217, 119, 6, .25) }
+.v2 .vbtn.amber:hover:not(:disabled):not([aria-disabled=true]) { background: var(--amber-2); box-shadow: 0 6px 16px rgba(217, 119, 6, .25) }
 .v2 .ib { width: 34px; height: 34px; border-radius: 50%; display: inline-grid; place-items: center; color: var(--ink-2); flex: none; transition: background .2s, color .2s, transform .18s var(--ease) }
 .v2 .ib:hover:not(:disabled) { background: var(--sunk); color: var(--ink) }
 .v2 .ib:active:not(:disabled) { transform: scale(.92) }
@@ -507,6 +507,13 @@
 
 .v2 .livebar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--green-soft); color: #166534; font-size: 13.5px }
 .v2 .livebar a { display: inline-flex; align-items: center; gap: 4px; color: inherit; text-decoration: underline; text-underline-offset: 2px; min-width: 0; overflow-wrap: anywhere }
+.v2 .liveupd { display: flex; align-items: center; gap: 12px; margin: 8px 0 14px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); font-size: 13.5px; color: var(--ink-2); line-height: 1.45 }
+.v2 .liveupd p { margin: 0; flex: 1; min-width: 0 }
+.v2 .liveupd.done p { color: #166534 }
+.v2 .liveupd p .i { vertical-align: -2px }
+.v2 .liveupd.changed { border-color: color-mix(in srgb, var(--amber) 45%, transparent); background: color-mix(in srgb, var(--amber) 7%, transparent); color: var(--ink) }
+.v2 .liveupd .vbtn { flex: none }
+@media (max-width: 520px) { .v2 .liveupd { flex-direction: column; align-items: stretch } }
 
 .v2 .success { text-align: center; padding: 10px 0 4px }
 .v2 .success h2 { font-size: 26px }

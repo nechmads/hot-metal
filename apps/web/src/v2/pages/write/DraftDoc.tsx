@@ -262,17 +262,15 @@ export function DraftDoc({ session, draft, published, writing, onMoved, onCover 
             </span>
           )}
           {editing && content && !draft.loadingContent && <InlineImageButton editor={editor} />}
-          {/* Done stays even if the story is published mid-edit, so editing can end. */}
+          {/* A live story can be edited too: the post changes only when it's updated. */}
           {editing ? (
             <button type="button" className="vbtn line sm" onClick={() => void draft.stopEditing()}>
               <Icon name="check" small /> Done
             </button>
           ) : (
-            !published && (
-              <button type="button" className="vbtn ghost sm" onClick={draft.startEditing} disabled={!draft.canEdit}>
-                <Icon name="pen" small /> Edit
-              </button>
-            )
+            <button type="button" className="vbtn ghost sm" onClick={draft.startEditing} disabled={!draft.canEdit}>
+              <Icon name="pen" small /> Edit
+            </button>
           )}
         </div>
       )}

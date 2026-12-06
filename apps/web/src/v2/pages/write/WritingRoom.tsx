@@ -131,16 +131,30 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
     }
     setPublishOpen(true)
   }
+  // A live story changed here since it went live: edited by hand, given a new
+  // image, or revised by the partner into a version newer than the live one.
+  // Only a save made while it's live counts, not one left over from before it went live.
+  const [edited, setEdited] = useState(false)
+  const lastStatus = useRef(draft.saveStatus)
+  useEffect(() => {
+    const was = lastStatus.current
+    lastStatus.current = draft.saveStatus
+    if (published && draft.saveStatus === 'saved' && was !== 'saved') setEdited(true)
+  }, [published, draft.saveStatus])
+
   const { refresh } = draft
   const onPublished = useCallback(
     (post: PublishedPost) => {
       setSession((s) => ({ ...s, status: 'completed', cmsPostId: post.postId || s.cmsPostId, publicationId: post.publicationId }))
+      setEdited(false)
       // Publishing keeps only version 1 and the published one: reload the list.
       void refresh()
     },
     [refresh],
   )
   const latest = draft.drafts?.length ? draft.drafts[draft.drafts.length - 1].version : 0
+  const liveVersion = Math.max(0, ...(draft.drafts ?? []).filter((d) => d.is_final).map((d) => d.version))
+  const changed = published && (edited || (liveVersion > 0 && latest > liveVersion))
   const shown = draft.content && draft.content.version === draft.selected ? draft.content : null
   const stage: Stage = published ? 'published' : sessionStage(session)
 
@@ -216,11 +230,16 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
             <Icon name="chat" />
           </button>
           <StoryMenu session={session} />
-          {published ? (
+          {changed ? (
+            <button type="button" className="vbtn amber" onClick={() => void openPublish()} disabled={!hasDraft}>
+              Update post
+            </button>
+          ) : published ? (
             <button
               type="button"
               className="vbtn line"
-              aria-label="Share"
+              aria-label="Share or update"
+              title="Share or update"
               onClick={() => void openPublish()}
               disabled={!hasDraft}
             >
@@ -247,7 +266,10 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
             published={published}
             writing={!!agent?.isGenerating && agent.writingPhase === 'drafting'}
             onMoved={setSession}
-            onCover={(url) => setSession((s) => ({ ...s, featuredImageUrl: url }))}
+            onCover={(url) => {
+              setSession((s) => ({ ...s, featuredImageUrl: url }))
+              if (published) setEdited(true)
+            }}
           />
         </div>
         {/* The agent hooks suspend while the connection is set up. */}
@@ -284,6 +306,7 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
             version={draft.selected}
             latest={latest}
             live={published}
+            changed={changed}
             partnerWriting={!!agent?.isGenerating}
             unconfirmed={unconfirmed}
             onUnconfirmed={onUnconfirmed}
