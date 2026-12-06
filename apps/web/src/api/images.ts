@@ -5,8 +5,8 @@ import { Hono } from 'hono'
 import type { AppEnv } from '../server'
 import type { WriterAgent } from '../agent/writer-agent'
 import { createImagePrompt } from '../lib/writing'
-import { FalImageError, generateSeedreamImages, SEEDREAM_MODEL, type FalImage } from '../lib/fal-images'
-import { logger } from '@hotmetal/shared'
+import { downloadFalImage, FalImageError, generateSeedreamImages, SEEDREAM_MODEL } from '../lib/fal-images'
+import { getTierLimits, logger } from '@hotmetal/shared'
 import { createWilsonMiddleware, reportLlmUsage } from '@hotmetal/shared/server'
 
 const images = new Hono<AppEnv>()
@@ -83,17 +83,35 @@ images.post('/sessions/:sessionId/generate-images', async (c) => {
     return c.json({ error: 'Image generation isn’t available right now.' }, 503)
   }
 
+  // Each request costs real money on fal. The rate limiter stops bursts (it is
+  // approximate); the writer's ImageQuota object holds the exact daily cap.
+  const userId = c.get('userId')
+  const { success } = await c.env.IMAGE_RATE_LIMITER.limit({ key: `images:${userId}` })
+  if (!success) {
+    return c.json({ error: 'That’s a lot of images in a short while. Wait a minute and try again.' }, 429, { 'Retry-After': '60' })
+  }
+  const quota = c.env.IMAGE_QUOTA.get(c.env.IMAGE_QUOTA.idFromName(userId))
+  const day = new Date().toISOString().slice(0, 10)
+  const { ok } = await quota.take(day, getTierLimits(c.get('userTier')).imageGenerationsPerDay)
+  if (!ok) {
+    return c.json({ error: 'You’ve made all the images you can today. You can make more tomorrow, or upload your own.' }, 429)
+  }
+  // A request that ends up with no images doesn't count against the day.
+  const giveBack = () => quota.giveBack(day).catch(() => {})
+
   const imageGenStart = Date.now()
-  let generated: FalImage[]
+  let generated: string[]
   try {
     generated = await generateSeedreamImages({ apiKey, prompt: body.prompt.trim(), count: IMAGE_COUNT })
   } catch (err) {
     const rejected = err instanceof FalImageError && err.rejected
+    await giveBack()
     logger('web').error('generate-images error', {
       component: 'images',
       sessionId,
       rejected,
       error: err instanceof Error ? err.message : String(err),
+      detail: err instanceof FalImageError ? err.detail : '',
     })
     return rejected
       ? c.json({ error: (err as Error).message }, 422)
@@ -119,14 +137,12 @@ images.post('/sessions/:sessionId/generate-images', async (c) => {
   const imageBaseUrl = c.env.IMAGE_BASE_URL?.trim().replace(/\/$/, '') || ''
   const origin = new URL(c.req.url).origin
   const stored = await Promise.all(
-    generated.map(async (img) => {
+    generated.map(async (falUrl) => {
       try {
-        const res = await fetch(img.url, { signal: AbortSignal.timeout(30_000) })
-        if (!res.ok || !res.body) throw new Error(`download failed: ${res.status}`)
-        const contentType = res.headers.get('content-type')?.split(';')[0] || img.contentType
+        const { bytes, contentType } = await downloadFalImage(falUrl)
         const id = crypto.randomUUID()
         const key = `sessions/${sessionId}/${id}.${contentType === 'image/png' ? 'png' : 'jpg'}`
-        await c.env.IMAGE_BUCKET.put(key, await res.arrayBuffer(), { httpMetadata: { contentType } })
+        await c.env.IMAGE_BUCKET.put(key, bytes, { httpMetadata: { contentType } })
         // Production: absolute URL via the R2 custom domain. Dev: served by this app.
         return { id, url: imageBaseUrl ? `${imageBaseUrl}/${key}` : `${origin}/api/images/${key}` }
       } catch (err) {
@@ -141,11 +157,43 @@ images.post('/sessions/:sessionId/generate-images', async (c) => {
   )
   const imageEntries = stored.filter((e) => e !== null)
   if (!imageEntries.length) {
+    await giveBack()
     return c.json({ error: 'Couldn’t make images right now. Try again.' }, 502)
   }
 
   return c.json({ images: imageEntries })
 })
+
+/**
+ * The R2 key of an image URL that this app handed out for the session, or
+ * null when the URL points anywhere else (another host, scheme or session).
+ */
+export function sessionImageKey(
+  imageUrl: string,
+  sessionId: string,
+  imageBaseUrl: string | undefined,
+  origin: string,
+): { key: string; url: string } | null {
+  let url: URL
+  try {
+    url = new URL(imageUrl)
+  } catch {
+    return null
+  }
+  const keyPrefix = `sessions/${sessionId}/`
+  const base = imageBaseUrl?.trim().replace(/\/$/, '')
+  const roots = [new URL('/api/images', origin)]
+  if (base && URL.canParse(base)) roots.unshift(new URL(base))
+  for (const root of roots) {
+    if (url.origin !== root.origin) continue
+    const rootPath = root.pathname.replace(/\/$/, '')
+    if (!url.pathname.startsWith(`${rootPath}/${keyPrefix}`)) continue
+    const key = url.pathname.slice(rootPath.length + 1)
+    // Rebuilt from the root, so credentials, a query or a fragment don't come along.
+    return key.length > keyPrefix.length ? { key, url: `${root.origin}${rootPath}/${key}` } : null
+  }
+  return null
+}
 
 /** Set the story's featured image to one of its own images, or clear it with null. */
 images.post('/sessions/:sessionId/select-image', async (c) => {
@@ -165,24 +213,19 @@ images.post('/sessions/:sessionId/select-image', async (c) => {
     return c.json({ error: 'imageUrl is required' }, 400)
   }
 
-  // An image must be one this session made or uploaded (generated or inline).
-  // Dev URLs: /api/images/sessions/{sessionId}/{id}.jpg
-  // Prod URLs: /sessions/{sessionId}/{id}.jpg (on images.hotmetalapp.com)
+  // An image must be one this session made or uploaded, at an address this
+  // app handed out: IMAGE_BASE_URL/sessions/{id}/… in production, or
+  // {origin}/api/images/sessions/{id}/… when there's no image domain (dev).
+  let featuredImageUrl: string | null = null
   if (imageUrl) {
-    let urlPath: string
-    try {
-      urlPath = new URL(imageUrl, 'http://localhost').pathname
-    } catch {
+    const image = sessionImageKey(imageUrl, sessionId, c.env.IMAGE_BASE_URL, new URL(c.req.url).origin)
+    if (!image || !(await c.env.IMAGE_BUCKET.head(image.key))) {
       return c.json({ error: 'imageUrl must reference an image from this session' }, 400)
     }
-    const devPrefix = `/api/images/sessions/${sessionId}/`
-    const prodPrefix = `/sessions/${sessionId}/`
-    if (!urlPath.startsWith(devPrefix) && !urlPath.startsWith(prodPrefix)) {
-      return c.json({ error: 'imageUrl must reference an image from this session' }, 400)
-    }
+    featuredImageUrl = image.url
   }
 
-  const updated = await c.env.DAL.updateSession(sessionId, { featuredImageUrl: imageUrl })
+  const updated = await c.env.DAL.updateSession(sessionId, { featuredImageUrl })
   if (!updated) {
     return c.json({ error: 'Session not found' }, 404)
   }
@@ -192,7 +235,7 @@ images.post('/sessions/:sessionId/select-image', async (c) => {
   const doRes = await agent.fetch(new Request('https://internal/update-featured-image', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ featuredImageUrl: imageUrl }),
+    body: JSON.stringify({ featuredImageUrl }),
   }))
 
   if (!doRes.ok) {

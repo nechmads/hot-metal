@@ -16,21 +16,43 @@ const ENDPOINT = `https://fal.run/${SEEDREAM_MODEL}`
  */
 export const IMAGE_SIZE = { width: 1280, height: 1280 } as const
 
-export interface FalImage {
-  url: string
-  contentType: string
-}
-
 /** Why fal turned a request down, in words a writer can act on. */
 export class FalImageError extends Error {
   constructor(
     message: string,
     /** The writer can fix it by changing the description. */
     readonly rejected: boolean,
+    /** What fal said, for the logs. */
+    readonly detail = '',
   ) {
     super(message)
     this.name = 'FalImageError'
   }
+}
+
+/**
+ * fal's validation errors are `{ detail: [{ type, msg, input?, ... }] }`
+ * (https://fal.ai/docs/documentation/model-apis/errors). Returns their types,
+ * and a summary for the logs that leaves out `input`, which can echo the prompt.
+ */
+function readError(body: string): { types: string[]; summary: string } {
+  try {
+    const detail = (JSON.parse(body) as { detail?: unknown }).detail
+    if (Array.isArray(detail)) {
+      const items = detail.filter((d): d is { type?: unknown; msg?: unknown } => !!d && typeof d === 'object')
+      const types = items.flatMap((d) => (typeof d.type === 'string' ? [d.type] : []))
+      return {
+        types,
+        summary: items
+          .map((d) => `${String(d.type)}: ${String(d.msg)}`)
+          .join('; ')
+          .slice(0, 500),
+      }
+    }
+  } catch {
+    // Not JSON: keep the start of it.
+  }
+  return { types: [], summary: body.slice(0, 300) }
 }
 
 interface GenerateOptions {
@@ -42,7 +64,13 @@ interface GenerateOptions {
   timeoutMs?: number
 }
 
-export async function generateSeedreamImages({ apiKey, prompt, count, fetcher = fetch, timeoutMs = 90_000 }: GenerateOptions): Promise<FalImage[]> {
+export async function generateSeedreamImages({
+  apiKey,
+  prompt,
+  count,
+  fetcher = fetch,
+  timeoutMs = 90_000,
+}: GenerateOptions): Promise<string[]> {
   const res = await fetcher(ENDPOINT, {
     method: 'POST',
     headers: { Authorization: `Key ${apiKey}`, 'Content-Type': 'application/json' },
@@ -58,18 +86,70 @@ export async function generateSeedreamImages({ apiKey, prompt, count, fetcher = 
   })
 
   if (!res.ok) {
-    const detail = await res.text().catch(() => '')
-    // 422: fal refused the input (most often the safety checker).
-    if (res.status === 422 || res.status === 400) {
-      throw new FalImageError('Couldn’t make images from that description. Try describing it differently.', true)
+    const { types, summary } = readError(await res.text().catch(() => ''))
+    // Only a safety refusal is the writer's to fix; any other refusal is ours.
+    if (res.status === 422 && types.includes('content_policy_violation')) {
+      throw new FalImageError('Couldn’t make images from that description. Try describing it differently.', true, summary)
     }
-    throw new FalImageError(`Image service error ${res.status}${detail ? `: ${detail.slice(0, 300)}` : ''}`, false)
+    throw new FalImageError(`Image service error ${res.status}`, false, summary)
   }
 
-  const data = (await res.json()) as { images?: { url?: unknown; content_type?: unknown }[] }
-  const images = (data.images ?? []).flatMap((img) =>
-    typeof img.url === 'string' && img.url ? [{ url: img.url, contentType: typeof img.content_type === 'string' ? img.content_type : 'image/jpeg' }] : [],
-  )
+  const data = (await res.json()) as { images?: { url?: unknown }[] }
+  const images = (data.images ?? []).flatMap((img) => (typeof img?.url === 'string' && img.url ? [img.url] : []))
   if (!images.length) throw new FalImageError('The image service returned no images.', false)
   return images
+}
+
+/** Larger than any 1280² image Seedream returns; guards what we copy to R2. */
+const MAX_DOWNLOAD = 15 * 1024 * 1024
+
+/** fal serves results from its own CDN, e.g. `https://v3b.fal.media/files/...`. */
+export function isFalMediaUrl(url: string): boolean {
+  try {
+    const { protocol, hostname } = new URL(url)
+    return protocol === 'https:' && (hostname === 'fal.media' || hostname.endsWith('.fal.media'))
+  } catch {
+    return false
+  }
+}
+
+/** Fetch one generated image from fal's CDN, checking where it comes from, what it is and its size. */
+export async function downloadFalImage(
+  url: string,
+  { fetcher = fetch, timeoutMs = 30_000 }: { fetcher?: typeof fetch; timeoutMs?: number } = {},
+): Promise<{ bytes: ArrayBuffer; contentType: 'image/jpeg' | 'image/png' }> {
+  if (!isFalMediaUrl(url)) throw new Error('image URL is not on fal’s CDN')
+  const res = await fetcher(url, { signal: AbortSignal.timeout(timeoutMs) })
+  if (res.redirected && !isFalMediaUrl(res.url)) throw new Error('image URL redirected off fal’s CDN')
+  if (!res.ok) throw new Error(`download failed: ${res.status}`)
+  const type = res.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
+  if (type !== 'image/jpeg' && type !== 'image/png') throw new Error(`unexpected content type: ${type ?? 'none'}`)
+  const declared = Number(res.headers.get('content-length'))
+  if (declared > MAX_DOWNLOAD) throw new Error(`image too large: ${declared} bytes`)
+  return { bytes: await readCapped(res, MAX_DOWNLOAD), contentType: type }
+}
+
+/** The body, stopping as soon as it passes `max` bytes rather than after reading it all. */
+async function readCapped(res: Response, max: number): Promise<ArrayBuffer> {
+  if (!res.body) return new ArrayBuffer(0)
+  const reader = res.body.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > max) {
+      await reader.cancel()
+      throw new Error(`image too large: over ${max} bytes`)
+    }
+    chunks.push(value)
+  }
+  const out = new Uint8Array(size)
+  let at = 0
+  for (const c of chunks) {
+    out.set(c, at)
+    at += c.byteLength
+  }
+  return out.buffer
 }

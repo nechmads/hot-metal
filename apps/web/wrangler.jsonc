@@ -27,6 +27,11 @@
         "name": "WRITER_AGENT",
         "class_name": "WriterAgent",
       },
+      // One per writer: their daily count of image generation requests.
+      {
+        "name": "IMAGE_QUOTA",
+        "class_name": "ImageQuota",
+      },
     ],
   },
 
@@ -34,13 +39,22 @@
   "workflows": [{ "name": "hotmetal-generation", "binding": "GENERATION_WORKFLOW", "class_name": "GenerationWorkflow" }],
   // Dedicated production OAuth state; keep this namespace stable across deployments.
   "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "228b0faa3800468f930e374b08afc109" }],
-  "ratelimits": [{ "name": "MCP_RATE_LIMITER", "namespace_id": "2026102901", "simple": { "limit": 120, "period": 60 } }],
+  "ratelimits": [
+    { "name": "MCP_RATE_LIMITER", "namespace_id": "2026102901", "simple": { "limit": 120, "period": 60 } },
+    // Burst guard for image generation (four Seedream images on fal per request). Approximate and
+    // per location; the exact daily cap per writer is the IMAGE_QUOTA Durable Object.
+    { "name": "IMAGE_RATE_LIMITER", "namespace_id": "2026120601", "simple": { "limit": 5, "period": 60 } },
+  ],
 
   // SQLite migrations for agent-local state (drafts, research_notes)
   "migrations": [
     {
       "tag": "v1",
       "new_sqlite_classes": ["WriterAgent"],
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["ImageQuota"],
     },
   ],
 
@@ -156,4 +170,5 @@
   // PADDLE_WEBHOOK_SECRET — Paddle webhook signing secret
   // WILSON_API_KEY       — Wilson LLM usage tracking API token
   // AXIOM_TOKEN          — Axiom structured logging ingest token
+  // FAL_KEY              — fal.ai API key for story images (Seedream 5.0 Pro)
 }

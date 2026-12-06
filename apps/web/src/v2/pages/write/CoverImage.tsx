@@ -24,7 +24,10 @@ interface CoverImageProps {
   url: string | null
   /** The story has a draft to describe. */
   hasDraft: boolean
-  /** A live post's image changes with the post, not here. */
+  /**
+   * The story is live. Its image can still be changed (the post takes it when
+   * updated), but not removed: updating a post can't take its image away.
+   */
   published: boolean
   onChange: (url: string | null) => void
 }
@@ -52,32 +55,37 @@ export function CoverImage({ sessionId, url, hasDraft, published, onChange }: Co
     }
   }
 
+  // Kept outside the branches below so choosing an image (which swaps the
+  // button for the figure) doesn't remount the dialog mid-close.
   const dialog = open && <CoverDialog sessionId={sessionId} onChosen={onChange} onClose={() => setOpen(false)} />
 
+  let shown = null
   if (url) {
-    return (
+    shown = (
       <figure className={`cover${removing ? ' going' : ''}`}>
         <img src={url} alt="" />
-        {!published && (
-          <figcaption className="coveract">
-            <button type="button" className="vbtn sm" onClick={() => setOpen(true)}>
-              <Icon name="image" small /> Change
-            </button>
+        <figcaption className="coveract">
+          <button type="button" className="vbtn sm" onClick={() => setOpen(true)}>
+            <Icon name="image" small /> Change
+          </button>
+          {!published && (
             <button type="button" className="vbtn sm" aria-busy={removing || undefined} onClick={() => void remove()}>
               <Icon name="trash" small /> {removing ? 'Removing…' : 'Remove'}
             </button>
-          </figcaption>
-        )}
-        {dialog}
+          )}
+        </figcaption>
       </figure>
     )
-  }
-  if (published || !hasDraft) return null
-  return (
-    <>
+  } else if (hasDraft) {
+    shown = (
       <button type="button" className="addcover" onClick={() => setOpen(true)}>
         <Icon name="image" small /> Add an image
       </button>
+    )
+  }
+  return (
+    <>
+      {shown}
       {dialog}
     </>
   )
@@ -92,7 +100,8 @@ function CoverDialog({ sessionId, onChosen, onClose }: { sessionId: string; onCh
   const promptId = useId()
   const [prompt, setPrompt] = useState('')
   const [suggesting, setSuggesting] = useState(true)
-  const [fromPartner, setFromPartner] = useState(false)
+  // The partner's suggestion, to tell whether the writer made their own.
+  const [suggestion, setSuggestion] = useState<string | null>(null)
   const [phase, setPhase] = useState<Phase>('describe')
   const [options, setOptions] = useState<GeneratedImage[]>([])
   const [chosen, setChosen] = useState<string | null>(null)
@@ -114,7 +123,7 @@ function CoverDialog({ sessionId, onChosen, onClose }: { sessionId: string; onCh
       ({ prompt: suggested }) => {
         if (!live.current) return
         setPrompt((p) => (p.trim() ? p : suggested))
-        setFromPartner(true)
+        setSuggestion(suggested)
         setSuggesting(false)
       },
       () => live.current && setSuggesting(false),
@@ -127,7 +136,7 @@ function CoverDialog({ sessionId, onChosen, onClose }: { sessionId: string; onCh
     setPhase('making')
     setError(null)
     setChosen(null)
-    AnalyticsManager.track(AnalyticsEvent.ImageGenerationStarted, { promptSource: fromPartner ? 'ai' : 'manual' })
+    AnalyticsManager.track(AnalyticsEvent.ImageGenerationStarted, { promptSource: text === suggestion?.trim() ? 'ai' : 'manual' })
     try {
       const { images } = await generateImages(sessionId, text)
       if (!live.current) return
@@ -142,8 +151,8 @@ function CoverDialog({ sessionId, onChosen, onClose }: { sessionId: string; onCh
 
   const use = async (imageUrl: string, close: () => void, saved: string) => {
     try {
-      await selectFeaturedImage(sessionId, imageUrl)
-      onChosen(imageUrl)
+      const { featuredImageUrl } = await selectFeaturedImage(sessionId, imageUrl)
+      onChosen(featuredImageUrl ?? imageUrl)
       toast(saved)
       close()
     } catch (err) {
@@ -196,10 +205,7 @@ function CoverDialog({ sessionId, onChosen, onClose }: { sessionId: string; onCh
                 value={prompt}
                 placeholder={suggesting ? 'Reading your draft for an idea…' : 'A quiet harbour at dawn, boats in soft fog'}
                 aria-busy={suggesting || undefined}
-                onChange={(e) => {
-                  setPrompt(e.target.value)
-                  setFromPartner(false)
-                }}
+                onChange={(e) => setPrompt(e.target.value)}
                 data-autofocus
               />
             </>
@@ -237,7 +243,12 @@ function CoverDialog({ sessionId, onChosen, onClose }: { sessionId: string; onCh
           )}
           {phase === 'choose' && (
             <div className="optbar">
-              <button type="button" className="vbtn ghost sm" aria-disabled={!!busy || undefined} onClick={() => !busy && setPhase('describe')}>
+              <button
+                type="button"
+                className="vbtn ghost sm"
+                aria-disabled={!!busy || undefined}
+                onClick={() => !busy && setPhase('describe')}
+              >
                 <Icon name="pen" small /> Change description
               </button>
               <button type="button" className="vbtn ghost sm" aria-disabled={!!busy || undefined} onClick={() => !busy && void make()}>
@@ -286,7 +297,12 @@ function CoverDialog({ sessionId, onChosen, onClose }: { sessionId: string; onCh
               </button>
             )}
             {phase === 'describe' && (
-              <button type="button" className="vbtn solid" aria-disabled={!prompt.trim() || !!busy || undefined} onClick={() => !busy && void make()}>
+              <button
+                type="button"
+                className="vbtn solid"
+                aria-disabled={!prompt.trim() || !!busy || undefined}
+                onClick={() => !busy && void make()}
+              >
                 <Icon name="spark" small /> Make {OPTIONS} options
               </button>
             )}

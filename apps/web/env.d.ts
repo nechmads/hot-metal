@@ -9,6 +9,9 @@ declare namespace Cloudflare {
     DASHBOARD_V2_ALLOWLIST?: string;
     OAUTH_KV: KVNamespace;
     MCP_RATE_LIMITER: { limit(options: { key: string }): Promise<{ success: boolean }> };
+    IMAGE_RATE_LIMITER: { limit(options: { key: string }): Promise<{ success: boolean }> };
+    // One per writer: the exact daily cap on image generation requests.
+    IMAGE_QUOTA: DurableObjectNamespace<import('./src/agent/image-quota').ImageQuota>;
     GENERATION_WORKFLOW: Workflow<import('./src/jobs/generation').GenerationWorkflowParams>;
 
 		DAL: import('@hotmetal/data-layer').DataLayerApi;
@@ -24,8 +27,8 @@ declare namespace Cloudflare {
 		CLERK_ISSUER: string;
 		// Durable Object — one WriterAgent instance per writing session
 		WRITER_AGENT: DurableObjectNamespace<import('./src/agent/writer-agent').WriterAgent>;
-		// Workers AI (image generation)
-		AI: Ai;
+		// fal.ai API key (story images, Seedream 5.0 Pro)
+		FAL_KEY: string;
 		// R2 bucket (generated images)
 		IMAGE_BUCKET: R2Bucket;
 		// Public image base URL (production: https://images.hotmetalapp.com, empty for dev)

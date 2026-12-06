@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { FalImageError, generateSeedreamImages, IMAGE_SIZE, SEEDREAM_MODEL } from '../src/lib/fal-images'
+import { downloadFalImage, FalImageError, generateSeedreamImages, IMAGE_SIZE, isFalMediaUrl, SEEDREAM_MODEL } from '../src/lib/fal-images'
 
 const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
 
@@ -20,34 +20,84 @@ describe('generateSeedreamImages', () => {
     })
   })
 
-  it('returns each image URL with its type, skipping ones without a URL', async () => {
-    const fetcher = vi.fn(async () =>
-      ok({ images: [{ url: 'https://x/1.jpeg', content_type: 'image/jpeg' }, { url: '' }, { url: 'https://x/2.png' }] }),
-    )
+  it('returns each image URL, skipping ones without a URL', async () => {
+    const fetcher = vi.fn(async () => ok({ images: [{ url: 'https://x/1.jpeg' }, { url: '' }, null, { url: 'https://x/2.png' }] }))
     const images = await generateSeedreamImages({ apiKey: 'k', prompt: 'p', count: 3, fetcher })
-    expect(images).toEqual([
-      { url: 'https://x/1.jpeg', contentType: 'image/jpeg' },
-      { url: 'https://x/2.png', contentType: 'image/jpeg' },
-    ])
+    expect(images).toEqual(['https://x/1.jpeg', 'https://x/2.png'])
   })
 
-  it('says the description was refused when fal rejects the input', async () => {
-    const fetcher = vi.fn(async () => new Response('{"detail":"content policy"}', { status: 422 }))
+  it('says the description was refused when fal’s safety check blocks it', async () => {
+    const body = JSON.stringify({
+      detail: [{ loc: ['body', 'prompt'], msg: 'flagged', type: 'content_policy_violation', input: 'my private prompt' }],
+    })
+    const fetcher = vi.fn(async () => new Response(body, { status: 422 }))
     const err = await generateSeedreamImages({ apiKey: 'k', prompt: 'p', count: 4, fetcher }).catch((e) => e)
     expect(err).toBeInstanceOf(FalImageError)
     expect(err.rejected).toBe(true)
+    expect(err.detail).toBe('content_policy_violation: flagged')
+    expect(err.detail).not.toContain('private prompt')
   })
 
-  it('reports other failures as not the writer’s to fix', async () => {
-    const fetcher = vi.fn(async () => new Response('down', { status: 500 }))
-    const err = await generateSeedreamImages({ apiKey: 'k', prompt: 'p', count: 4, fetcher }).catch((e) => e)
-    expect(err).toBeInstanceOf(FalImageError)
-    expect(err.rejected).toBe(false)
-    expect(err.message).toContain('500')
+  it('treats any other refusal or failure as ours, keeping fal’s detail', async () => {
+    const invalid = JSON.stringify({ detail: [{ loc: ['body', 'image_size'], msg: 'too small', type: 'value_error' }] })
+    for (const [status, body] of [
+      [422, invalid],
+      [400, '{"detail":"bad"}'],
+      [500, 'down'],
+    ] as const) {
+      const err = await generateSeedreamImages({
+        apiKey: 'k',
+        prompt: 'p',
+        count: 4,
+        fetcher: vi.fn(async () => new Response(body, { status })),
+      }).catch((e) => e)
+      expect(err).toBeInstanceOf(FalImageError)
+      expect(err.rejected).toBe(false)
+      expect(err.message).toContain(String(status))
+      expect(err.detail).toBe(status === 422 ? 'value_error: too small' : body)
+    }
   })
 
   it('fails when fal returns no images', async () => {
     const fetcher = vi.fn(async () => ok({ images: [] }))
     await expect(generateSeedreamImages({ apiKey: 'k', prompt: 'p', count: 4, fetcher })).rejects.toThrow('no images')
+  })
+})
+
+describe('downloadFalImage', () => {
+  const img = (type: string | null, bytes = 10, extra: Record<string, string> = {}) =>
+    vi.fn(async () => new Response(new Uint8Array(bytes), { headers: { ...(type ? { 'Content-Type': type } : {}), ...extra } }))
+
+  it('only fetches from fal’s CDN over https', async () => {
+    expect(isFalMediaUrl('https://v3b.fal.media/files/a.jpeg')).toBe(true)
+    expect(isFalMediaUrl('https://fal.media/files/a.jpeg')).toBe(true)
+    expect(isFalMediaUrl('http://v3b.fal.media/files/a.jpeg')).toBe(false)
+    expect(isFalMediaUrl('https://evilfal.media/a.jpeg')).toBe(false)
+    expect(isFalMediaUrl('https://fal.media.evil.com/a.jpeg')).toBe(false)
+    expect(isFalMediaUrl('not a url')).toBe(false)
+    const fetcher = img('image/jpeg')
+    await expect(downloadFalImage('http://169.254.169.254/x', { fetcher })).rejects.toThrow('CDN')
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+
+  it('returns the bytes and type of a JPEG or PNG', async () => {
+    const res = await downloadFalImage('https://v3b.fal.media/a.png', { fetcher: img('image/png; charset=binary', 12) })
+    expect(res.contentType).toBe('image/png')
+    expect(res.bytes.byteLength).toBe(12)
+  })
+
+  it('refuses a redirect off fal’s CDN', async () => {
+    const res = new Response(new Uint8Array(4), { headers: { 'Content-Type': 'image/jpeg' } })
+    Object.defineProperties(res, { redirected: { value: true }, url: { value: 'http://169.254.169.254/x' } })
+    await expect(downloadFalImage('https://v3b.fal.media/a', { fetcher: vi.fn(async () => res) })).rejects.toThrow('redirected')
+  })
+
+  it('refuses anything that isn’t an image, or is too large', async () => {
+    await expect(downloadFalImage('https://v3b.fal.media/a', { fetcher: img('text/html') })).rejects.toThrow('content type')
+    await expect(downloadFalImage('https://v3b.fal.media/a', { fetcher: img(null) })).rejects.toThrow('content type')
+    await expect(
+      downloadFalImage('https://v3b.fal.media/a', { fetcher: img('image/jpeg', 10, { 'Content-Length': String(20 * 1024 * 1024) }) }),
+    ).rejects.toThrow('too large')
+    await expect(downloadFalImage('https://v3b.fal.media/a', { fetcher: img('image/jpeg', 16 * 1024 * 1024) })).rejects.toThrow('too large')
   })
 })
