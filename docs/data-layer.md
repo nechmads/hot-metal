@@ -120,7 +120,7 @@ The DAL owns the consolidated D1 database `hotmetal-writer-db` with these tables
 | publication_outlets | new (multi-user) | Publication-to-connection mapping |
 | publication_tokens | new (multi-user) | Content API auth tokens |
 
-Migrations live in `services/data-layer/migrations/` (0001-0025). Apply them
+Migrations live in `services/data-layer/migrations/` (0001-0026). Apply them
 (`pnpm dal:migrate:remote`) before deploying code that reads new columns.
 
 ### Dashboard v2 additions (migration 0025)
@@ -139,6 +139,38 @@ Migrations live in `services/data-layer/migrations/` (0001-0025). Apply them
 
 Tests: `apps/web/test/dashboard-v2-dal.spec.ts` runs every migration on real
 SQLite and covers each of these.
+
+### First-publish time (migration 0026)
+
+- `sessions.published_at` (epoch seconds, nullable): when the story first went
+  live from Hot Metal. `updateSession` stamps it once, in the same UPDATE that
+  gives the session its first `cms_post_id` (SQLite evaluates the SET
+  expressions against the old row, so "first" is decided atomically). Later
+  re-publishes, image changes, edits and archiving leave it alone. A session
+  created with a `cmsPostId` (opened on a post that was already live) never
+  gets one.
+- `countCompletedForWeek` (RPC `countCompletedSessionsForWeek`, name kept for
+  callers in other Workers) and the admission SQL in `reserveMcpGenerationJob`
+  count `published_at >= weekStart`, regardless of status: an update doesn't
+  use a slot, and a deleted story keeps the slot of the week it went live.
+  Before this they counted `status = 'completed' AND updated_at >= weekStart`,
+  so any edit moved an old post into this week and archiving freed a slot.
+- Why a column rather than counting distinct `cms_post_id`s: no existing
+  column holds the publish time (`created_at` is when writing started,
+  `updated_at` moves on every edit), so "first seen this week" needs a stored
+  timestamp either way.
+- Backfill (only the current week can matter, since checks look back to
+  Monday): live (`completed`) stories with a post get `updated_at`, which is
+  exactly what was counted before. Archived rows stay NULL, as the old count
+  ignored them too, and a deleted publish can't be told apart from a deleted
+  edit session opened on an existing post. So deploy-week counts stay as they
+  were, except a `completed` session with no post link (reachable through
+  `PATCH /api/sessions/:id`), which was never a publish and stops counting.
+  `idx_sessions_publication_published` serves the count.
+
+Tests: `apps/web/test/publish-quota-dal.spec.ts` (migrations on real SQLite,
+including the backfill) and the quota cases in `generation-bl.spec.ts` /
+`generation-jobs-dal.spec.ts`.
 
 ## Secrets
 

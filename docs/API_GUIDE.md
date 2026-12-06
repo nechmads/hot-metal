@@ -141,6 +141,14 @@ Posts created through `POST .../posts` are **not** metered. The weekly
 counts writer-agent sessions, because that is where the cost is. Text you supply
 yourself is free to store.
 
+A session counts in the week it **first went live** (its `published_at`, set
+once when it first gets a post link; weeks start Monday 00:00 UTC). So:
+
+- updating a live post (`POST /sessions/{id}/publish` again, a new cover image,
+  a revision) never uses a slot, and isn't refused when the week is full;
+- deleting (archiving) a story published this week doesn't give its slot back;
+- a session opened on a post that was already live doesn't count.
+
 ## Topics
 
 Both topic HTTP surfaces now call the same business-layer operations. Ownership,
@@ -738,7 +746,8 @@ already-clear `readyAt` writes nothing. Clearing it on its own does not change
 The first publish from the writer chat (the agent's publish tool) now also
 marks the session `completed` with its `cmsPostId`, like
 `POST /api/sessions/:id/publish`, so it appears with published stories and
-counts toward the weekly quota. A later chat re-publish keeps the recorded link.
+counts toward the weekly quota in the week of that first publish. A later chat
+re-publish keeps the recorded link and its publish time.
 
 ### Ideas across all blogs: `GET /api/ideas?status=`
 
