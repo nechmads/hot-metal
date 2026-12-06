@@ -53,6 +53,7 @@ describe('generateSeedreamImages', () => {
       }).catch((e) => e)
       expect(err).toBeInstanceOf(FalImageError)
       expect(err.rejected).toBe(false)
+      expect(err.unbilled).toBe(status < 500)
       expect(err.message).toContain(String(status))
       expect(err.detail).toBe(status === 422 ? 'value_error: too small' : body)
     }
@@ -86,10 +87,20 @@ describe('downloadFalImage', () => {
     expect(res.bytes.byteLength).toBe(12)
   })
 
-  it('refuses a redirect off fal’s CDN', async () => {
-    const res = new Response(new Uint8Array(4), { headers: { 'Content-Type': 'image/jpeg' } })
-    Object.defineProperties(res, { redirected: { value: true }, url: { value: 'http://169.254.169.254/x' } })
-    await expect(downloadFalImage('https://v3b.fal.media/a', { fetcher: vi.fn(async () => res) })).rejects.toThrow('redirected')
+  it('follows redirects only while they stay on fal’s CDN', async () => {
+    const hop = (to: string) => new Response(null, { status: 302, headers: { Location: to } })
+    const off = vi.fn<typeof fetch>(async () => hop('http://169.254.169.254/x'))
+    await expect(downloadFalImage('https://v3b.fal.media/a', { fetcher: off })).rejects.toThrow('redirected')
+    expect(off).toHaveBeenCalledOnce()
+    expect(off.mock.calls[0][1]).toMatchObject({ redirect: 'manual' })
+
+    const on = vi
+      .fn()
+      .mockResolvedValueOnce(hop('https://v3.fal.media/b'))
+      .mockResolvedValueOnce(new Response(new Uint8Array(3), { headers: { 'Content-Type': 'image/jpeg' } }))
+    const res = await downloadFalImage('https://v3b.fal.media/a', { fetcher: on as unknown as typeof fetch })
+    expect(res.bytes.byteLength).toBe(3)
+    expect(on.mock.calls[1][0]).toBe('https://v3.fal.media/b')
   })
 
   it('refuses anything that isn’t an image, or is too large', async () => {

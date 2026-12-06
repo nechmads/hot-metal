@@ -24,6 +24,11 @@ export class FalImageError extends Error {
     readonly rejected: boolean,
     /** What fal said, for the logs. */
     readonly detail = '',
+    /**
+     * fal turned the request down before making anything (a 4xx answer), so it
+     * cost nothing. Timeouts, 5xx answers and network errors may still be billed.
+     */
+    readonly unbilled = false,
   ) {
     super(message)
     this.name = 'FalImageError'
@@ -89,9 +94,9 @@ export async function generateSeedreamImages({
     const { types, summary } = readError(await res.text().catch(() => ''))
     // Only a safety refusal is the writer's to fix; any other refusal is ours.
     if (res.status === 422 && types.includes('content_policy_violation')) {
-      throw new FalImageError('Couldn’t make images from that description. Try describing it differently.', true, summary)
+      throw new FalImageError('Couldn’t make images from that description. Try describing it differently.', true, summary, true)
     }
-    throw new FalImageError(`Image service error ${res.status}`, false, summary)
+    throw new FalImageError(`Image service error ${res.status}`, false, summary, res.status >= 400 && res.status < 500)
   }
 
   const data = (await res.json()) as { images?: { url?: unknown }[] }
@@ -119,14 +124,27 @@ export async function downloadFalImage(
   { fetcher = fetch, timeoutMs = 30_000 }: { fetcher?: typeof fetch; timeoutMs?: number } = {},
 ): Promise<{ bytes: ArrayBuffer; contentType: 'image/jpeg' | 'image/png' }> {
   if (!isFalMediaUrl(url)) throw new Error('image URL is not on fal’s CDN')
-  const res = await fetcher(url, { signal: AbortSignal.timeout(timeoutMs) })
-  if (res.redirected && !isFalMediaUrl(res.url)) throw new Error('image URL redirected off fal’s CDN')
-  if (!res.ok) throw new Error(`download failed: ${res.status}`)
+  const signal = AbortSignal.timeout(timeoutMs)
+  // Redirects are followed by hand, so each hop is checked before it's requested.
+  let res = await fetcher(url, { signal, redirect: 'manual' })
+  for (let hops = 0; res.status >= 300 && res.status < 400; hops++) {
+    const next = res.headers.get('location')
+    await res.body?.cancel()
+    const target = next ? new URL(next, url).href : ''
+    if (hops >= 3 || !isFalMediaUrl(target)) throw new Error('image URL redirected off fal’s CDN')
+    res = await fetcher(target, { signal, redirect: 'manual' })
+  }
+  if (!res.ok) {
+    await res.body?.cancel()
+    throw new Error(`download failed: ${res.status}`)
+  }
   const type = res.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
-  if (type !== 'image/jpeg' && type !== 'image/png') throw new Error(`unexpected content type: ${type ?? 'none'}`)
   const declared = Number(res.headers.get('content-length'))
-  if (declared > MAX_DOWNLOAD) throw new Error(`image too large: ${declared} bytes`)
-  return { bytes: await readCapped(res, MAX_DOWNLOAD), contentType: type }
+  if ((type !== 'image/jpeg' && type !== 'image/png') || declared > MAX_DOWNLOAD) {
+    await res.body?.cancel()
+    throw new Error(declared > MAX_DOWNLOAD ? `image too large: ${declared} bytes` : `unexpected content type: ${type ?? 'none'}`)
+  }
+  return { bytes: await readCapped(res, MAX_DOWNLOAD), contentType: type as 'image/jpeg' | 'image/png' }
 }
 
 /** The body, stopping as soon as it passes `max` bytes rather than after reading it all. */

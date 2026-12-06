@@ -166,8 +166,9 @@ export default {
       const token = url.searchParams.get('token')
       if (!token) return new Response('Unauthorized', { status: 401 })
 
-      // Extract sessionId from path: /agents/writer-agent/{sessionId}
-      const match = url.pathname.match(/^\/agents\/[^/]+\/([^/]+)/)
+      // Extract sessionId from path: /agents/writer-agent/{sessionId}. Only the
+      // writer agent is reachable here, not other Durable Objects (ImageQuota).
+      const match = url.pathname.match(/^\/agents\/writer-agent\/([^/]+)/)
       const sessionId = match?.[1]
       if (!sessionId) return new Response('Unauthorized', { status: 401 })
 

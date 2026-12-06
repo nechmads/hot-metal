@@ -220,7 +220,7 @@ describe('POST /sessions/:id/generate-images', () => {
     fetchSpy.mockRestore()
   })
 
-  it('gives the request back when no image could be stored', async () => {
+  it('keeps counting a request fal answered even if no image could be stored', async () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockImplementation(async (input) =>
@@ -230,7 +230,27 @@ describe('POST /sessions/:id/generate-images', () => {
       )
     const res = await call()
     expect(res.status).toBe(502)
-    expect(giveBack).toHaveBeenCalledOnce()
+    expect(giveBack).not.toHaveBeenCalled()
+    fetchSpy.mockRestore()
+  })
+
+  it('gives back only what fal turned down outright, not failures that may be billed', async () => {
+    for (const [status, refunded] of [
+      [400, true],
+      [429, true],
+      [500, false],
+      [503, false],
+    ] as const) {
+      giveBack.mockClear()
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"detail":"x"}', { status }))
+      expect((await call()).status).toBe(502)
+      expect(giveBack.mock.calls.length, String(status)).toBe(refunded ? 1 : 0)
+      fetchSpy.mockRestore()
+    }
+    giveBack.mockClear()
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new DOMException('timed out', 'TimeoutError'))
+    expect((await call()).status).toBe(502)
+    expect(giveBack).not.toHaveBeenCalled()
     fetchSpy.mockRestore()
   })
 })

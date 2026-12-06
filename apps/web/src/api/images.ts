@@ -96,7 +96,8 @@ images.post('/sessions/:sessionId/generate-images', async (c) => {
   if (!ok) {
     return c.json({ error: 'You’ve made all the images you can today. You can make more tomorrow, or upload your own.' }, 429)
   }
-  // A request that ends up with no images doesn't count against the day.
+  // Only a request fal turned down outright is given back: once fal may have
+  // made the images (even if we timed out or couldn't store them), it counts.
   const giveBack = () => quota.giveBack(day).catch(() => {})
 
   const imageGenStart = Date.now()
@@ -105,7 +106,7 @@ images.post('/sessions/:sessionId/generate-images', async (c) => {
     generated = await generateSeedreamImages({ apiKey, prompt: body.prompt.trim(), count: IMAGE_COUNT })
   } catch (err) {
     const rejected = err instanceof FalImageError && err.rejected
-    await giveBack()
+    if (err instanceof FalImageError && err.unbilled) await giveBack()
     logger('web').error('generate-images error', {
       component: 'images',
       sessionId,
@@ -157,7 +158,6 @@ images.post('/sessions/:sessionId/generate-images', async (c) => {
   )
   const imageEntries = stored.filter((e) => e !== null)
   if (!imageEntries.length) {
-    await giveBack()
     return c.json({ error: 'Couldn’t make images right now. Try again.' }, 502)
   }
 
