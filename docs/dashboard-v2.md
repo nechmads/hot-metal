@@ -305,7 +305,11 @@ Home checklist and the Publish dialog's "Start a blog" card).
   name, tagline, address (copy, Visit once the site is ready) and links to
   Settings, Voice and Autopilot on the left, beside a small live preview, so
   the links and the looks are above the fold (one column on phones, preview
-  after the links). Then the eight looks, then two widgets: **Latest posts**
+  after the links). Clicking the preview (zoom cursor) grows it into a large
+  window over the page (`pages/blogs/BlogPreview.tsx`: a layout animation of
+  left/top/width, since the mock is sized in container units and the browser
+  bar in pixels); a click anywhere, Escape or its close button shrinks it
+  back. Then the eight looks, then two widgets: **Latest posts**
   (the newest four on the live blog, each opening the post) and **Comments**
   (the newest three, how many wait for approval, and a link to the comments
   page, which replaced the old Comments row).

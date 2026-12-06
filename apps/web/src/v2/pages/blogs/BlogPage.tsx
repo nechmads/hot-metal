@@ -8,7 +8,6 @@ import { userStore$ } from '@/stores/user-store'
 import { useStoriesData } from '../../data/useStoriesData'
 import { Icon } from '../../icons'
 import { asLook, BlogMock, LOOKS, lookName, type LookId } from '../../looks/BlogMock'
-import { BlogBrowser } from '../../looks/Stage'
 import { blogHost, blogReady, postUrl } from '../../lib/blog-url'
 import { errorText } from '../../lib/errors'
 import { stagger } from '../../lib/stagger'
@@ -18,6 +17,7 @@ import { ScopeSwitcher } from '../../shell/ScopeSwitcher'
 import { useV2 } from '../../shell/V2Context'
 import { modeOf } from './autopilot'
 import { blogContent, setupState } from './blogData'
+import { BlogPreview } from './BlogPreview'
 import { commentsIn } from './comments'
 import { useBlogScope } from './useBlogScope'
 
@@ -366,10 +366,7 @@ export function BlogPage() {
             </div>
           </div>
           <div className="bprev st" style={stagger(1)}>
-            <BlogBrowser host={host} look={shown} content={content} />
-            <div className="prevcap">
-              <span>{content.titles.length ? 'Preview with your latest stories' : 'Preview with sample stories'}</span>
-            </div>
+            <BlogPreview key={pub.id} name={pub.name} host={host} look={shown} content={content} />
           </div>
         </div>
 
