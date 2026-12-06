@@ -27,6 +27,11 @@ Locally, add the same key to `apps/web/.dev.vars`.
 
 ## How the code is laid out
 
+Moving to another page starts at its top (`useScrollToTopOnNavigate` in
+`V2App.tsx`): the window is the scroller and keeps its position across in-app
+links otherwise. Back and Forward, and links to a section (`#…`), are left to
+the browser and the page.
+
 - `src/v2/` holds everything: `V2App.tsx` (routes, relative to `/v2/*`),
   `shell/` (rail, scope switcher, popover, shared context and toasts),
   `pages/`, `data/` (loading hooks) and `lib/` (small helpers).
@@ -137,6 +142,10 @@ story's stage:
 Ideas, Published. The sliding filter (`shell/Segmented.tsx`) keeps its choice
 in the URL (`?show=ready`), so Home can link straight to a filter. Ideas offer
 "Write this" (promote, then open the room) and "Not for me" (dismiss).
+Beside it, a blog filter (`BlogFilter` in `shell/ScopeSwitcher.tsx`) picks
+"All blogs" or one blog. It changes the same scope as the switcher at the top
+rather than keeping its own, so the page never shows one blog while the
+switcher says another.
 
 **Starting a story.** The Home composer creates a session on the chosen blog,
 or on none, titled with the topic's first line (`topicTitle`). It then opens
@@ -292,9 +301,14 @@ Home checklist and the Publish dialog's "Start a blog" card).
   With the scope on "All blogs", every blog as a card. With the scope on one
   blog, it goes to that blog's page.
 - `/v2/blogs/:id`: the blog's page. Opening it makes that blog the scope;
-  switching scope there goes to the new scope's page. It shows the address
-  (copy, Visit once the site is ready), the live preview, the eight looks and
-  links to Voice, Autopilot and Settings (classic settings until Phase 7).
+  switching scope there goes to the new scope's page. The top half puts the
+  name, tagline, address (copy, Visit once the site is ready) and links to
+  Settings, Voice and Autopilot on the left, beside a small live preview, so
+  the links and the looks are above the fold (one column on phones, preview
+  after the links). Then the eight looks, then two widgets: **Latest posts**
+  (the newest four on the live blog, each opening the post) and **Comments**
+  (the newest three, how many wait for approval, and a link to the comments
+  page, which replaced the old Comments row).
   Clicking a look previews it and shows a "Trying X · Cancel · Use this look"
   bar, announced to screen readers; "Use this look" saves `templateId` (the
   looks are locked while it saves), and Cancel or Escape goes back. While an EmDash site is being set
@@ -426,6 +440,9 @@ a look while Autopilot is off or has no active topic, so the button is blocked
 then, with the reason beside it.
 
 ### Voice (`/v2/voice`)
+
+Scoped to one blog, the page starts with a link back to that blog, like the
+other per-blog pages.
 
 `pages/voice/VoicePage.tsx`, helpers in `pages/voice/voice.ts`.
 

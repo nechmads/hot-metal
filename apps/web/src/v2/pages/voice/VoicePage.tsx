@@ -9,6 +9,7 @@ import { userStore$ } from '@/stores/user-store'
 import { Icon } from '../../icons'
 import { errorText } from '../../lib/errors'
 import { stagger } from '../../lib/stagger'
+import { destinations } from '../../paths'
 import { ScopeSwitcher } from '../../shell/ScopeSwitcher'
 import { useV2 } from '../../shell/V2Context'
 import { blogUrl, hostOf, sampleQuote, splitStyles, traitsOf } from './voice'
@@ -335,6 +336,12 @@ export function VoicePage() {
       </div>
       <div className="page enter">
         <div className="narrow">
+          {pub && (
+            <Link className="crumb st" style={stagger(0)} to={destinations.blog(pub.id)}>
+              <Icon name="left" small />
+              {pub.name}
+            </Link>
+          )}
           <div className="ph st" style={stagger(0)}>
             <div>
               <h1>Voice</h1>

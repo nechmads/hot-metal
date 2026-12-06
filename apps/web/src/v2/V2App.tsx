@@ -3,7 +3,8 @@
  * switch day. This module and everything under src/v2 load as one lazy chunk,
  * so classic users download none of it. Classic code never imports from here.
  */
-import { matchPath, Navigate, Route, Routes, useLocation } from 'react-router'
+import { useLayoutEffect, useRef } from 'react'
+import { matchPath, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router'
 import { useValue } from '@legendapp/state/react'
 import { userStore$ } from '@/stores/user-store'
 import { AutopilotPage } from './pages/blogs/AutopilotPage'
@@ -23,6 +24,22 @@ import { V2Provider } from './shell/V2Context'
 import { V2_BASE, v2Path } from './paths'
 import './v2.css'
 
+/**
+ * A new page opens at its top. The window is the scroller, and the browser
+ * keeps its position across in-app navigation. Back and Forward (POP) are left
+ * alone, and so is a link to a section (`#…`), which the page scrolls to itself.
+ */
+function useScrollToTopOnNavigate(pathname: string, hash: string) {
+  const type = useNavigationType()
+  // Only a new page counts: not a change of search params or hash on the same one.
+  const last = useRef(pathname)
+  useLayoutEffect(() => {
+    if (last.current === pathname) return
+    last.current = pathname
+    if (type !== 'POP' && !hash) window.scrollTo(0, 0)
+  }, [pathname, hash, type])
+}
+
 export default function V2App() {
   const user = useValue(userStore$.user)
   const location = useLocation()
@@ -30,6 +47,7 @@ export default function V2App() {
   // mounted behind it (see useStartBlog).
   const bg = backgroundOf(location)
   const page = bg ?? location
+  useScrollToTopOnNavigate(page.pathname, page.hash)
   // The writing room takes the whole screen on phones (no tab bar).
   const writing = matchPath(`${V2_BASE}/stories/:id`, page.pathname) !== null
   if (!user) return null

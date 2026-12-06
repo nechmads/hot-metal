@@ -2,71 +2,165 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useParams } from 'react-router'
 import { useValue } from '@legendapp/state/react'
-import { fetchPublishedPosts, fetchStyles, reprovisionPublication, updatePublication } from '@/lib/api'
-import type { PublicationConfig } from '@/lib/types'
+import { fetchComments, fetchPublishedPosts, fetchStyles, reprovisionPublication, updatePublication } from '@/lib/api'
+import type { AdminComment, PublicationConfig } from '@/lib/types'
 import { userStore$ } from '@/stores/user-store'
 import { useStoriesData } from '../../data/useStoriesData'
 import { Icon } from '../../icons'
 import { asLook, BlogMock, LOOKS, lookName, type LookId } from '../../looks/BlogMock'
 import { BlogBrowser } from '../../looks/Stage'
-import { blogHost, blogReady } from '../../lib/blog-url'
+import { blogHost, blogReady, postUrl } from '../../lib/blog-url'
 import { errorText } from '../../lib/errors'
 import { stagger } from '../../lib/stagger'
+import { relativeTime } from '../../lib/time'
 import { destinations } from '../../paths'
 import { ScopeSwitcher } from '../../shell/ScopeSwitcher'
 import { useV2 } from '../../shell/V2Context'
 import { modeOf } from './autopilot'
 import { blogContent, setupState } from './blogData'
+import { commentsIn } from './comments'
 import { useBlogScope } from './useBlogScope'
 
-/** The blog's real post titles, newest first, once its site can be asked. */
-function usePostTitles(pub: PublicationConfig | null) {
+type Post = { id: string; title: string; slug: string; createdAt: string }
+
+/**
+ * The blog's real posts, newest first, once its site can be asked. undefined
+ * while loading (or while the site is being set up), null when it couldn't be
+ * asked.
+ */
+function usePosts(pub: PublicationConfig | null) {
   const id = pub?.id
   const ready = pub ? blogReady(pub) : false
-  const [titles, setTitles] = useState<string[] | undefined>(undefined)
+  // Kept with the blog it's for, so another blog's posts never show while this one's load.
+  const [loaded, setLoaded] = useState<{ id: string; posts: Post[] | null } | null>(null)
   useEffect(() => {
-    setTitles(undefined)
     if (!id || !ready) return
     let cancelled = false
     fetchPublishedPosts(id).then(
-      (posts) => {
-        if (cancelled) return
-        setTitles(
-          [...posts]
-            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-            .map((p) => p.title?.trim())
-            .filter((t): t is string => !!t),
-        )
-      },
-      () => {
-        // The stories published from Hot Metal stand in.
-      },
+      (list) => !cancelled && setLoaded({ id, posts: [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) }),
+      () => !cancelled && setLoaded({ id, posts: null }),
     )
     return () => {
       cancelled = true
     }
   }, [id, ready])
-  return titles
+  return ready && loaded && loaded.id === id ? loaded.posts : undefined
+}
+
+/** The blog's comments, or null when they couldn't be loaded. */
+function useComments(pubId: string | undefined) {
+  const [loaded, setLoaded] = useState<{ id: string; comments: AdminComment[] | null } | null>(null)
+  useEffect(() => {
+    if (!pubId) return
+    let cancelled = false
+    fetchComments(pubId).then(
+      (list) => !cancelled && setLoaded({ id: pubId, comments: list }),
+      () => !cancelled && setLoaded({ id: pubId, comments: null }),
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [pubId])
+  return loaded && loaded.id === pubId ? loaded.comments : undefined
+}
+
+const POSTS_SHOWN = 4
+const COMMENTS_SHOWN = 3
+
+/** The newest posts on the live blog, each linking to it. */
+function LatestPosts({ pub, posts }: { pub: PublicationConfig; posts: Post[] | null | undefined }) {
+  const shown = posts?.filter((p) => p.title?.trim()).slice(0, POSTS_SHOWN) ?? []
+  return (
+    <section className="card widget" aria-labelledby={`latest-posts-${pub.id}`}>
+      <div className="wh">
+        <h2 id={`latest-posts-${pub.id}`}>Latest posts</h2>
+        <Link to={destinations.stories('published')}>
+          Published stories <Icon name="arrow" small />
+        </Link>
+      </div>
+      {!blogReady(pub) ? (
+        <p className="wempty">Posts show here once the blog is set up.</p>
+      ) : posts === undefined ? (
+        <p className="wempty">…</p>
+      ) : posts === null ? (
+        <p className="wempty">Couldn’t load the blog’s posts.</p>
+      ) : shown.length === 0 ? (
+        <p className="wempty">Nothing published yet.</p>
+      ) : (
+        <ul>
+          {shown.map((p) => {
+            const at = Date.parse(p.createdAt)
+            return (
+              <li key={p.id}>
+                <a href={postUrl(pub, p.slug)} target="_blank" rel="noreferrer">
+                  <span className="t">{p.title.trim()}</span>
+                  <small>{Number.isNaN(at) ? '' : relativeTime(Math.floor(at / 1000))}</small>
+                </a>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+/** The newest comments readers left, with how many wait for approval. */
+function LatestComments({ pub, comments }: { pub: PublicationConfig; comments: AdminComment[] | null | undefined }) {
+  const { shown, waiting } = commentsIn(comments ?? [], 'all')
+  return (
+    <section className="card widget" aria-labelledby={`latest-comments-${pub.id}`}>
+      <div className="wh">
+        <h2 id={`latest-comments-${pub.id}`}>
+          Comments
+          {waiting > 0 && <span className="vtag warn">{waiting} waiting</span>}
+        </h2>
+        <Link to={destinations.comments(pub.id)}>
+          {waiting > 0 ? 'Review' : 'See all'} <Icon name="arrow" small />
+        </Link>
+      </div>
+      {comments === undefined ? (
+        <p className="wempty">…</p>
+      ) : comments === null ? (
+        <p className="wempty">Couldn’t load comments.</p>
+      ) : shown.length === 0 ? (
+        <p className="wempty">{pub.commentsEnabled ? 'No comments yet.' : 'Comments are off for this blog.'}</p>
+      ) : (
+        <ul>
+          {shown.slice(0, COMMENTS_SHOWN).map((c) => (
+            <li key={c.id} className="cmt">
+              <div className="cm">
+                <b>{c.authorName || 'Someone'}</b>
+                {c.status === 'pending' && <span className="vtag warn">Waiting</span>}
+                <small>{relativeTime(c.createdAt)}</small>
+              </div>
+              <p>{c.content}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
 }
 
 /** The name of the voice the blog writes in. */
 function useVoiceName(styleId: string | null | undefined) {
   const user = useValue(userStore$.user)
-  const [name, setName] = useState<string | null | undefined>(undefined)
+  const [loaded, setLoaded] = useState<{ id: string; name: string | null } | null>(null)
   useEffect(() => {
-    setName(undefined)
     if (!styleId) return
     let cancelled = false
     fetchStyles().then(
-      (styles) => !cancelled && setName(styles.find((s) => s.id === styleId)?.name ?? null),
-      () => !cancelled && setName(null),
+      (styles) => !cancelled && setLoaded({ id: styleId, name: styles.find((s) => s.id === styleId)?.name ?? null }),
+      () => !cancelled && setLoaded({ id: styleId, name: null }),
     )
     return () => {
       cancelled = true
     }
   }, [styleId])
   if (!styleId) return user?.defaultStyleId ? 'Your default voice' : 'Not set'
-  return name === undefined ? '…' : (name ?? 'A voice that was deleted')
+  if (loaded?.id !== styleId) return '…'
+  return loaded.name ?? 'A voice that was deleted'
 }
 
 /** Shown while the blog's site is being set up, or when setting it up failed. */
@@ -111,15 +205,18 @@ function SetupNote({ pub }: { pub: PublicationConfig }) {
 }
 
 /**
- * One blog: a live preview with its latest stories, the eight looks to try
- * on it, and links to its voice and Autopilot.
+ * One blog: its address and the ways in (settings, voice, Autopilot) beside a
+ * small live preview, the eight looks to try on it, then its latest posts and
+ * comments.
  */
 export function BlogPage() {
   const { id = '' } = useParams()
   const { pubs, pubsError, reloadPubs, upsertPub, toast, layer } = useV2()
   const pub = pubs?.find((p) => p.id === id) ?? null
   const { data } = useStoriesData()
-  const titles = usePostTitles(pub)
+  const posts = usePosts(pub)
+  const comments = useComments(pub?.id)
+  const titles = posts?.map((p) => p.title?.trim()).filter((t): t is string => !!t)
   const voice = useVoiceName(pub?.styleId)
 
   useBlogScope(pub, destinations.blog)
@@ -216,32 +313,64 @@ export function BlogPage() {
         <ScopeSwitcher />
       </div>
       <div className="page enter">
-        <div className="ph st" style={stagger(0)}>
-          <div>
+        <div className="bhero">
+          <div className="bhead st" style={stagger(0)}>
             <h1>{pub.name}</h1>
+            {pub.tagline?.trim() && <p className="tagline">{pub.tagline}</p>}
             <div className="addr-row">
               <span className="addr">
                 <Icon name="globe" small />
-                {host}
+                <span className="host">{host}</span>
                 <button type="button" className="ib" aria-label="Copy address" title="Copy address" onClick={() => void copyAddress()}>
                   <Icon name="copy" small />
                 </button>
               </span>
+              {blogReady(pub) && (
+                <a className="vbtn line sm" href={`https://${host}`} target="_blank" rel="noreferrer">
+                  <Icon name="ext" small /> Visit blog
+                </a>
+              )}
+            </div>
+            <SetupNote pub={pub} />
+            <div className="rows tight">
+              <Link className="linkrow" to={destinations.blogSettings(pub.id)}>
+                <span className="ic">
+                  <Icon name="sliders" />
+                </span>
+                <span className="grow">
+                  <b>Settings</b>
+                  <small>{pub.customDomain && pub.domainStatus === 'active' ? pub.customDomain : 'Name, address, feeds, comments'}</small>
+                </span>
+                <Icon name="arrow" small className="arr" />
+              </Link>
+              <Link className="linkrow" to={destinations.voice()}>
+                <span className="ic">
+                  <Icon name="wave" />
+                </span>
+                <span className="grow">
+                  <b>Voice</b>
+                  <small>{voice}</small>
+                </span>
+                <Icon name="arrow" small className="arr" />
+              </Link>
+              <Link className="linkrow" to={destinations.autopilot(pub.id)}>
+                <span className="ic">
+                  <Icon name="spark" />
+                </span>
+                <span className="grow">
+                  <b>Autopilot</b>
+                  <small>{pub.scoutEnabled ? `On · ${modeOf(pub.autoPublishMode).short}` : 'Off'}</small>
+                </span>
+                <Icon name="arrow" small className="arr" />
+              </Link>
             </div>
           </div>
-          {blogReady(pub) && (
-            <a className="vbtn line" href={`https://${host}`} target="_blank" rel="noreferrer">
-              <Icon name="ext" small /> Visit blog
-            </a>
-          )}
-        </div>
-        <SetupNote pub={pub} />
-
-        <div className="st" style={stagger(1)}>
-          <BlogBrowser host={host} look={shown} content={content} />
-        </div>
-        <div className="prevcap st" style={stagger(1)}>
-          <span>{content.titles.length ? 'Preview with your latest stories' : 'Preview with sample stories'}</span>
+          <div className="bprev st" style={stagger(1)}>
+            <BlogBrowser host={host} look={shown} content={content} />
+            <div className="prevcap">
+              <span>{content.titles.length ? 'Preview with your latest stories' : 'Preview with sample stories'}</span>
+            </div>
+          </div>
         </div>
 
         <div className="sec st" style={stagger(2)}>
@@ -275,49 +404,9 @@ export function BlogPage() {
           ))}
         </div>
 
-        <div className="rows st" style={stagger(4)}>
-          <Link className="linkrow" to={destinations.voice()}>
-            <span className="ic">
-              <Icon name="wave" />
-            </span>
-            <span className="grow">
-              <b>Voice</b>
-              <small>{voice}</small>
-            </span>
-            <Icon name="arrow" small className="arr" />
-          </Link>
-          <Link className="linkrow" to={destinations.autopilot(pub.id)}>
-            <span className="ic">
-              <Icon name="spark" />
-            </span>
-            <span className="grow">
-              <b>Autopilot</b>
-              <small>{pub.scoutEnabled ? `On · ${modeOf(pub.autoPublishMode).short}` : 'Off'}</small>
-            </span>
-            <Icon name="arrow" small className="arr" />
-          </Link>
-          <Link className="linkrow" to={destinations.blogSettings(pub.id)}>
-            <span className="ic">
-              <Icon name="sliders" />
-            </span>
-            <span className="grow">
-              <b>Settings</b>
-              <small>{pub.customDomain && pub.domainStatus === 'active' ? pub.customDomain : 'Name, address, feeds, comments'}</small>
-            </span>
-            <Icon name="arrow" small className="arr" />
-          </Link>
-          {pub.commentsEnabled && (
-            <Link className="linkrow" to={destinations.comments(pub.id)}>
-              <span className="ic">
-                <Icon name="chat" />
-              </span>
-              <span className="grow">
-                <b>Comments</b>
-                <small>Approve or remove what readers write</small>
-              </span>
-              <Icon name="arrow" small className="arr" />
-            </Link>
-          )}
+        <div className="widgets st" style={stagger(4)}>
+          <LatestPosts pub={pub} posts={posts} />
+          <LatestComments pub={pub} comments={comments} />
         </div>
       </div>
 
