@@ -261,6 +261,7 @@
   .v2 .srow.is-idea { flex-wrap: wrap }
   .v2 .srow.is-idea .m { display: none }
   .v2 .srow.is-idea .hov { position: static; transform: none; opacity: 1; pointer-events: auto; margin-left: auto }
+  .v2 .srow.is-story .hov { opacity: 1; pointer-events: auto }
 }
 .v2 .empty { text-align: center; padding: 72px 20px; color: var(--ink-3); animation: v2-fadein .5s }
 .v2 .empty .sorts { display: flex; justify-content: center; gap: 6px; margin-bottom: 18px }

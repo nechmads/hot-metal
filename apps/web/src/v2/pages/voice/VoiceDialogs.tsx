@@ -43,8 +43,12 @@ export function VoiceEditDialog({
     setBusy(true)
     setError(null)
     try {
-      const fields = { name: name.trim(), description: about.trim(), systemPrompt: prompt.trim() }
-      const saved = style ? await updateStyle(style.id, fields) : await createStyle(fields)
+      const fields = { name: name.trim(), description: about.trim() }
+      const systemPrompt = prompt.trim()
+      // The server recomposes a voice whose instructions change, so they're only sent when they did.
+      const saved = style
+        ? await updateStyle(style.id, systemPrompt === style.systemPrompt?.trim() ? fields : { ...fields, systemPrompt })
+        : await createStyle({ ...fields, systemPrompt })
       onSaved(saved)
       toast(style ? 'Voice saved.' : `${saved.name} is ready.`)
       close()

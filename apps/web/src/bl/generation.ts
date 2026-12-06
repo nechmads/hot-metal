@@ -661,6 +661,10 @@ export async function publishDraft(
     'publish',
     d,
   )
+  // A deleted (archived) story stays deleted: an Autopilot or Agents API run
+  // that was still writing it must not publish it and bring it back.
+  if (record.status === 'archived')
+    throw new BusinessError('This story was deleted', 'CONFLICT')
   const pubId = input.publicationId ?? record.publicationId
   if (!pubId) throw new BusinessValidationError('No publication selected')
   const pub = await publication(caller, pubId, 'publish', d)
@@ -1059,12 +1063,17 @@ export async function executeGenerationJob(
     await d.jobs.update(id, { state: status })
     return { jobId: id, status }
   } catch (error) {
-    const state = publishing ? 'publish_unknown' : 'failed'
+    // publishDraft only refuses with CONFLICT (the story was deleted, or the
+    // blog is still being set up) before it calls the provider: nothing went out.
+    const refused = error instanceof BusinessError && error.code === 'CONFLICT'
+    const state = publishing && !refused ? 'publish_unknown' : 'failed'
     await d.jobs.update(id, {
       state,
-      error: publishing
-        ? 'Publishing outcome requires reconciliation; do not automatically retry.'
-        : 'Generation failed. Reauthorize if access changed, or submit a new request.',
+      error: refused
+        ? `${error.message}. Nothing was published.`
+        : publishing
+          ? 'Publishing outcome requires reconciliation; do not automatically retry.'
+          : 'Generation failed. Reauthorize if access changed, or submit a new request.',
     })
     throw error
   }

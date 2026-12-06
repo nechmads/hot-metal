@@ -791,7 +791,8 @@ uploaded. All four routes are Clerk-authenticated, scoped to a session you own
 
 **`POST /api/sessions/:id/generate-image-prompt`** suggests a description
 from the latest draft. No body. Returns `{ "prompt": "A lone lighthouse…" }`.
-400 when the story has no draft yet; 502 when no prompt could be written.
+400 when the story has no draft yet; 500 when the draft couldn’t be read;
+502 when no prompt could be written.
 
 **`POST /api/sessions/:id/generate-images`** makes four options from a
 description and copies them to Hot Metal's image storage.

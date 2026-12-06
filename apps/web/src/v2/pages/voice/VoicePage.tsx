@@ -383,20 +383,31 @@ export function VoicePage() {
   const [editing, setEditing] = useState<WritingStyle | 'new' | null>(null)
   const [removing, setRemoving] = useState<WritingStyle | null>(null)
 
+  // The card focus goes back to when a dialog closes: the menu item that opened it is gone.
+  const returnTo = useRef<string | null>(null)
+  const focusCard = (styleId: string | null) =>
+    ((styleId && document.querySelector<HTMLElement>(`[data-style="${styleId}"]`)) || document.querySelector<HTMLElement>('[data-style]'))?.focus({
+      preventScroll: true,
+    })
+
   const saved = (style: WritingStyle) => {
-    focusNew.current = style.id
+    returnTo.current = style.id
     setStyles((s) => (s?.some((x) => x.id === style.id) ? s.map((x) => (x.id === style.id ? style : x)) : [style, ...(s ?? [])]))
   }
 
   const act = async (style: WritingStyle, action: VoiceAction) => {
+    returnTo.current = style.id
     if (action === 'edit') return setEditing(style)
     if (action === 'remove') return setRemoving(style)
     try {
       const copy = await duplicateStyle(style.id)
+      // A copy is made to be changed: open it. Focus goes to its card when the editor closes.
       saved(copy)
-      // A copy is made to be changed: open it.
       setEditing(copy)
     } catch (err) {
+      // The menu item that asked for it is gone: back to the voice it was copying.
+      focusCard(returnTo.current)
+      returnTo.current = null
       toast(voiceError(err, 'Couldn’t copy the voice. Try again.'), 'error')
     }
   }
@@ -407,7 +418,7 @@ export function VoicePage() {
     for (const p of pubs ?? []) if (p.styleId === style.id) upsertPub({ ...p, styleId: null })
     const latest = userStore$.user.peek()
     if (latest?.defaultStyleId === style.id) userStore$.user.set({ ...latest, defaultStyleId: null })
-    focusVoice(null)
+    returnTo.current = null
   }
 
   const limits = getTierLimits(user?.tier ?? 'creator')
@@ -517,14 +528,30 @@ export function VoicePage() {
           )}
         </div>
       </div>
-      {editing && <VoiceEditDialog style={editing === 'new' ? null : editing} onSaved={saved} onClose={() => setEditing(null)} />}
+      {editing && (
+        <VoiceEditDialog
+          style={editing === 'new' ? null : editing}
+          onSaved={saved}
+          onClose={() => {
+            setEditing(null)
+            // A new voice cancelled: the dialog returns focus to "Describe a voice" itself.
+            if (returnTo.current) focusCard(returnTo.current)
+            returnTo.current = null
+          }}
+        />
+      )}
       {removing && (
         <RemoveVoiceDialog
           style={removing}
           usedBy={(pubs ?? []).filter((p) => p.styleId === removing.id).map((p) => p.name)}
           isDefault={accountDefault === removing.id}
           onRemoved={() => removed(removing)}
-          onClose={() => setRemoving(null)}
+          onClose={() => {
+            setRemoving(null)
+            // Back to the voice that was kept, or the first one if it was removed.
+            focusCard(returnTo.current)
+            returnTo.current = null
+          }}
         />
       )}
     </>

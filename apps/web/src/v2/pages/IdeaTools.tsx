@@ -26,6 +26,8 @@ export function IdeaTools({ count, publicationId, onCleared }: IdeaToolsProps) {
   const anchor = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState<Action | null>(null)
+  // Reported once the dialog has animated out: clearing removes this control (and the dialog with it).
+  const cleared = useRef<Action | null>(null)
   const close = useCallback(() => setOpen(false), [])
   const pick = (action: Action) => {
     setOpen(false)
@@ -46,7 +48,7 @@ export function IdeaTools({ count, publicationId, onCleared }: IdeaToolsProps) {
       {open && (
         <Popover anchorRef={anchor} onClose={close} label="Clear ideas">
           <button type="button" role="menuitem" onClick={() => pick('dismiss')}>
-            <Icon name="x" small /> Dismiss {count === 1 ? 'this idea' : `all ${count}`}
+            <Icon name="x" small /> Dismiss ideas…
           </button>
           <button type="button" role="menuitem" className="danger" onClick={() => pick('delete')}>
             <Icon name="trash" small /> Delete all ideas…
@@ -58,10 +60,13 @@ export function IdeaTools({ count, publicationId, onCleared }: IdeaToolsProps) {
           action={confirming}
           count={count}
           publicationId={publicationId}
-          onDone={onCleared}
+          onDone={(action) => (cleared.current = action)}
           onClose={() => {
             setConfirming(null)
-            anchor.current?.focus({ preventScroll: true })
+            const done = cleared.current
+            cleared.current = null
+            if (done) onCleared(done)
+            else anchor.current?.focus({ preventScroll: true })
           }}
         />
       )}
@@ -108,11 +113,11 @@ function ClearIdeasDialog({
     <Dialog labelledBy={heading} onClose={onClose} dismissable={!busy}>
       {(close) => (
         <>
-          <h2 id={heading}>{action === 'delete' ? 'Delete all ideas?' : count === 1 ? 'Dismiss this idea?' : `Dismiss ${count} ideas?`}</h2>
+          <h2 id={heading}>{action === 'delete' ? 'Delete all ideas?' : 'Dismiss ideas?'}</h2>
           <p className="dtext">
             {action === 'delete'
               ? `Every idea ${where} goes, including ones you dismissed or already started. Stories you started from them stay. This can’t be undone.`
-              : `${count === 1 ? 'It leaves' : 'They leave'} your stories ${where}. Autopilot keeps finding new ones.`}
+              : `${count === 1 ? 'Your new idea leaves' : `Your ${count} new ideas leave`} your stories ${where}, with any you opened but didn’t start. Autopilot keeps finding new ones.`}
           </p>
           {error && (
             <p className="error-line" role="alert">
@@ -130,7 +135,7 @@ function ClearIdeasDialog({
               aria-busy={busy || undefined}
               onClick={() => void run(close)}
             >
-              {busy ? (action === 'delete' ? 'Deleting…' : 'Dismissing…') : action === 'delete' ? 'Delete all ideas' : count === 1 ? 'Dismiss it' : 'Dismiss them'}
+              {busy ? (action === 'delete' ? 'Deleting…' : 'Dismissing…') : action === 'delete' ? 'Delete all ideas' : 'Dismiss ideas'}
             </button>
           </div>
         </>

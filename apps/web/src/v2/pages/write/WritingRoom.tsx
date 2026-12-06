@@ -57,7 +57,11 @@ function StoryMenu({ session }: { session: Session }) {
         <DeleteStoryDialog
           session={session}
           onDeleted={() => navigate(destinations.stories(), { replace: true })}
-          onClose={() => setDeleting(false)}
+          onClose={() => {
+            setDeleting(false)
+            // The menu item that opened it is gone; go back to the menu button.
+            if (anchor.current?.isConnected) anchor.current.focus({ preventScroll: true })
+          }}
         />
       )}
     </>
@@ -133,14 +137,17 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
   }
   // A live story changed here since it went live: edited by hand, given a new
   // image, or revised by the partner into a version newer than the live one.
-  // Only a save made while it's live counts, not one left over from before it went live.
+  // Only a save made while it's live counts, not one left over from before it
+  // went live, and only to the newest version: that's the one an update sends.
+  const latest = draft.drafts?.length ? draft.drafts[draft.drafts.length - 1].version : 0
+  const onNewest = draft.selected === latest
   const [edited, setEdited] = useState(false)
   const lastStatus = useRef(draft.saveStatus)
   useEffect(() => {
     const was = lastStatus.current
     lastStatus.current = draft.saveStatus
-    if (published && draft.saveStatus === 'saved' && was !== 'saved') setEdited(true)
-  }, [published, draft.saveStatus])
+    if (published && onNewest && draft.saveStatus === 'saved' && was !== 'saved') setEdited(true)
+  }, [published, onNewest, draft.saveStatus])
 
   const { refresh } = draft
   const onPublished = useCallback(
@@ -152,7 +159,6 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
     },
     [refresh],
   )
-  const latest = draft.drafts?.length ? draft.drafts[draft.drafts.length - 1].version : 0
   const liveVersion = Math.max(0, ...(draft.drafts ?? []).filter((d) => d.is_final).map((d) => d.version))
   const changed = published && (edited || (liveVersion > 0 && latest > liveVersion))
   const shown = draft.content && draft.content.version === draft.selected ? draft.content : null
