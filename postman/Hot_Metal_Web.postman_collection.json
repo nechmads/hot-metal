@@ -1156,6 +1156,259 @@
       ]
     },
     {
+      "name": "Images",
+      "description": "Story featured images: suggest a description, generate options (Seedream 5.0 Pro on fal.ai), select or clear one, upload your own.",
+      "item": [
+        {
+          "name": "Suggest an Image Description",
+          "description": "Suggests a description for the story's featured image from its latest draft (Claude Haiku).\n\n### Path Parameters\n\n| Parameter | Type | Required | Description |\n|---|---|---|---|\n| `sessionId` | string | **Yes** | The writing session (must be yours). |\n\nNo body.\n\n### Possible Errors\n\n- `400` \u2014 the story has no draft yet\n- `404` \u2014 session not found or not yours\n- `502` \u2014 no prompt could be written",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{WEB_BASE_URL}}/api/sessions/{{sessionId}}/generate-image-prompt",
+              "host": [
+                "{{WEB_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "generate-image-prompt"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 \u2014 Suggestion",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"prompt\": \"A lone lighthouse on a rocky shore at dusk, warm light from its window, editorial photography, soft teal and amber palette\"\n}"
+            },
+            {
+              "name": "400 \u2014 No draft",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"No draft found\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Generate Images",
+          "description": "Makes four image options with ByteDance Seedream 5.0 Pro on fal.ai (1280\u00d71280 JPEG) and copies them to Hot Metal's R2 storage. Takes 10\u201340 seconds.\n\n### Body\n\n| Field | Type | Required | Description |\n|---|---|---|---|\n| `prompt` | string (1\u20131000 chars) | **Yes** | What the image should show. |\n\n### Limits\n\nA burst limit (about 5 requests a minute per writer) and a daily cap per plan: Creator 10, Growth 30, Enterprise 100 requests a UTC day (each makes four images). A request fal refused outright (4xx) is not counted; a timeout or a failure after fal made the images is.\n\n### Possible Errors\n\n- `400` \u2014 missing or too-long prompt\n- `404` \u2014 session not found or not yours\n- `422` \u2014 fal's safety check refused the description\n- `429` \u2014 too many requests, or the day's cap is used up\n- `502` \u2014 fal or storage failed\n- `503` \u2014 image generation isn't configured (`FAL_KEY` unset)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{WEB_BASE_URL}}/api/sessions/{{sessionId}}/generate-images",
+              "host": [
+                "{{WEB_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "generate-images"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt\": \"A quiet harbour at dawn, boats in soft fog, editorial photography\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 \u2014 Options made",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"images\": [\n    {\n      \"id\": \"0b6c4f1e-2a7d-4c1b-9e55-3f0a1b2c3d4e\",\n      \"url\": \"https://images.hotmetalapp.com/sessions/{{sessionId}}/0b6c4f1e-2a7d-4c1b-9e55-3f0a1b2c3d4e.jpg\"\n    },\n    {\n      \"id\": \"5e1a9c2b-7f3d-4e6a-8b1c-2d3e4f5a6b7c\",\n      \"url\": \"https://images.hotmetalapp.com/sessions/{{sessionId}}/5e1a9c2b-7f3d-4e6a-8b1c-2d3e4f5a6b7c.jpg\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "422 \u2014 Description refused",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Couldn\u2019t make images from that description. Try describing it differently.\"\n}"
+            },
+            {
+              "name": "429 \u2014 Daily cap reached",
+              "status": "Too Many Requests",
+              "code": 429,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"You\u2019ve made all the images you can today. You can make more tomorrow, or upload your own.\"\n}"
+            },
+            {
+              "name": "503 \u2014 Not configured",
+              "status": "Service Unavailable",
+              "code": 503,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Image generation isn\u2019t available right now.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Select Featured Image",
+          "description": "Sets the story's featured image to one of its own images (a URL returned by Generate Images or Upload Inline Image for this session, which must exist in storage), or clears it with `null`. The stored URL is rebuilt from the storage key (query, fragment and credentials dropped).\n\n### Body\n\n| Field | Type | Required | Description |\n|---|---|---|---|\n| `imageUrl` | string or null | **Yes** | The image URL, or `null` to remove the image. |\n\nA live post takes the image when it is next updated. Clearing doesn't remove it from a live post.\n\n### Possible Errors\n\n- `400` \u2014 not a string or null, blank, or not an image of this session\n- `404` \u2014 session not found or not yours",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{WEB_BASE_URL}}/api/sessions/{{sessionId}}/select-image",
+              "host": [
+                "{{WEB_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "select-image"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"imageUrl\": \"https://images.hotmetalapp.com/sessions/{{sessionId}}/0b6c4f1e-2a7d-4c1b-9e55-3f0a1b2c3d4e.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 \u2014 Image set",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"featuredImageUrl\": \"https://images.hotmetalapp.com/sessions/{{sessionId}}/0b6c4f1e-2a7d-4c1b-9e55-3f0a1b2c3d4e.jpg\"\n}"
+            },
+            {
+              "name": "200 \u2014 Image cleared (body {\"imageUrl\": null})",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"featuredImageUrl\": null\n}"
+            },
+            {
+              "name": "400 \u2014 Not this session's image",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"imageUrl must reference an image from this session\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Upload Inline Image",
+          "description": "Uploads your own image for the draft or as the featured image. Multipart form with field `file`: JPEG, PNG, WebP or GIF, up to 5 MB.\n\n### Possible Errors\n\n- `400` \u2014 no file, over 5 MB, or an unsupported type\n- `404` \u2014 session not found or not yours\n- `502` \u2014 storage failed",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "",
+                  "description": "The image (JPEG, PNG, WebP or GIF, max 5 MB)"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{WEB_BASE_URL}}/api/sessions/{{sessionId}}/upload-inline-image",
+              "host": [
+                "{{WEB_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "upload-inline-image"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 \u2014 Uploaded",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"url\": \"https://images.hotmetalapp.com/sessions/{{sessionId}}/inline/7c2d1e0f-3a4b-4c5d-8e9f-0a1b2c3d4e5f.png\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Chat",
       "description": "Clerk-authenticated non-streaming chat through shared BL and the same persisted AIChatAgent engine used by MCP/UI. Send follow-up questions and writer revision requests in the same session. Existing {text,finishReason,usage} envelope retained; no new public REST history endpoint.",
       "item": [
