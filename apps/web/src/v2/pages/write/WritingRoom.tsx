@@ -1,19 +1,72 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { fetchSession, updateSession } from '@/lib/api'
 import type { Session } from '@/lib/types'
 import type { WriterAgentState } from '@/hooks/useWriterState'
 import { Icon } from '../../icons'
 import { sessionStage, STAGES, STEP_NAME, type Stage } from '../../lib/stories'
 import { destinations } from '../../paths'
+import { Popover } from '../../shell/Popover'
 import { useV2 } from '../../shell/V2Context'
 import { ChatPane } from './ChatPane'
+import { DeleteStoryDialog } from './DeleteStoryDialog'
 import { DraftDoc } from './DraftDoc'
 import type { PublishedPost } from './PublishDialog'
 import { useDraft } from './useDraft'
 
 // Loaded on first use: it brings the Markdown-to-HTML converter for "take it elsewhere".
 const PublishDialog = lazy(() => import('./PublishDialog'))
+
+/** More for this story: for now, deleting it. */
+function StoryMenu({ session }: { session: Session }) {
+  const navigate = useNavigate()
+  const anchor = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
+  return (
+    <>
+      <button
+        ref={anchor}
+        type="button"
+        className="ib"
+        aria-label="More"
+        title="More"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <Icon name="more" />
+      </button>
+      {open && (
+        <Popover anchorRef={anchor} onClose={close} label="Story">
+          <button
+            type="button"
+            role="menuitem"
+            className="danger"
+            onClick={() => {
+              setOpen(false)
+              setDeleting(true)
+            }}
+          >
+            <Icon name="trash" small /> Delete story
+          </button>
+        </Popover>
+      )}
+      {deleting && (
+        <DeleteStoryDialog
+          session={session}
+          onDeleted={() => navigate(destinations.stories(), { replace: true })}
+          onClose={() => {
+            setDeleting(false)
+            // The menu item that opened it is gone; go back to the menu button.
+            if (anchor.current?.isConnected) anchor.current.focus({ preventScroll: true })
+          }}
+        />
+      )}
+    </>
+  )
+}
 
 /** Below this width the conversation is a bottom sheet instead of a side panel. */
 const SHEET_MAX = 900
@@ -82,16 +135,32 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
     }
     setPublishOpen(true)
   }
+  // A live story changed here since it went live: edited by hand, given a new
+  // image, or revised by the partner into a version newer than the live one.
+  // Only a save made while it's live counts, not one left over from before it
+  // went live, and only to the newest version: that's the one an update sends.
+  const latest = draft.drafts?.length ? draft.drafts[draft.drafts.length - 1].version : 0
+  const onNewest = draft.selected === latest
+  const [edited, setEdited] = useState(false)
+  const lastStatus = useRef(draft.saveStatus)
+  useEffect(() => {
+    const was = lastStatus.current
+    lastStatus.current = draft.saveStatus
+    if (published && onNewest && draft.saveStatus === 'saved' && was !== 'saved') setEdited(true)
+  }, [published, onNewest, draft.saveStatus])
+
   const { refresh } = draft
   const onPublished = useCallback(
     (post: PublishedPost) => {
       setSession((s) => ({ ...s, status: 'completed', cmsPostId: post.postId || s.cmsPostId, publicationId: post.publicationId }))
+      setEdited(false)
       // Publishing keeps only version 1 and the published one: reload the list.
       void refresh()
     },
     [refresh],
   )
-  const latest = draft.drafts?.length ? draft.drafts[draft.drafts.length - 1].version : 0
+  const liveVersion = Math.max(0, ...(draft.drafts ?? []).filter((d) => d.is_final).map((d) => d.version))
+  const changed = published && (edited || (liveVersion > 0 && latest > liveVersion))
   const shown = draft.content && draft.content.version === draft.selected ? draft.content : null
   const stage: Stage = published ? 'published' : sessionStage(session)
 
@@ -166,11 +235,17 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
           >
             <Icon name="chat" />
           </button>
-          {published ? (
+          <StoryMenu session={session} />
+          {changed ? (
+            <button type="button" className="vbtn amber" onClick={() => void openPublish()} disabled={!hasDraft}>
+              Update post
+            </button>
+          ) : published ? (
             <button
               type="button"
               className="vbtn line"
-              aria-label="Share"
+              aria-label="Share or update"
+              title="Share or update"
               onClick={() => void openPublish()}
               disabled={!hasDraft}
             >
@@ -197,6 +272,10 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
             published={published}
             writing={!!agent?.isGenerating && agent.writingPhase === 'drafting'}
             onMoved={setSession}
+            onCover={(url) => {
+              setSession((s) => ({ ...s, featuredImageUrl: url }))
+              if (published) setEdited(true)
+            }}
           />
         </div>
         {/* The agent hooks suspend while the connection is set up. */}
@@ -233,6 +312,7 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
             version={draft.selected}
             latest={latest}
             live={published}
+            changed={changed}
             partnerWriting={!!agent?.isGenerating}
             unconfirmed={unconfirmed}
             onUnconfirmed={onUnconfirmed}

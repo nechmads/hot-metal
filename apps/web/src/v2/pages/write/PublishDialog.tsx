@@ -34,8 +34,10 @@ interface PublishDialogProps {
   /** The version on screen when the dialog opened (the one published), and the newest one. */
   version: number
   latest: number
-  /** The story is already live: the dialog shares it instead of publishing. */
+  /** The story is already live: the dialog shares it and updates it instead of publishing. */
   live: boolean
+  /** A live story was changed here since it went live (edited, revised or given a new image). */
+  changed: boolean
   /** A chat turn is running and may save a new version. */
   partnerWriting: boolean
   /** An earlier publish may have gone live without being recorded; publishing again could post twice. */
@@ -554,13 +556,29 @@ function PublishBody({
   )
 }
 
-/** Sharing a story that is already live, and copying it out. */
-function ShareBody({ session, title, body, headingId, close, busy, setBusy }: BodyProps) {
+type LivePost = Awaited<ReturnType<typeof fetchCmsPost>>
+
+/** Updating, sharing and copying out a story that is already live. */
+function ShareBody({
+  session,
+  title,
+  body,
+  version,
+  latest,
+  changed,
+  partnerWriting,
+  onPublished,
+  headingId,
+  close,
+  busy,
+  setBusy,
+}: BodyProps) {
   const { pubs } = useV2()
   const mounted = useMounted()
   const pub = pubs?.find((p) => p.id === session.publicationId) ?? null
-  const [post, setPost] = useState<{ slug: string; hook?: string } | null>(null)
-  const postReq = useRef<Promise<{ slug: string; hook?: string } | null>>(Promise.resolve(null))
+  const [post, setPost] = useState<LivePost | null>(null)
+  const [postFailed, setPostFailed] = useState(false)
+  const postReq = useRef<Promise<LivePost | null>>(Promise.resolve(null))
   useOnce(() => {
     AnalyticsManager.track(AnalyticsEvent.PublishModalOpened, { isUpdate: true })
     postReq.current = fetchCmsPost(session.id).then(
@@ -568,7 +586,10 @@ function ShareBody({ session, title, body, headingId, close, busy, setBusy }: Bo
         if (mounted.current) setPost(p)
         return p
       },
-      () => null,
+      () => {
+        if (mounted.current) setPostFailed(true)
+        return null
+      },
     )
   })
   const hook = useCallback(async () => (await postReq.current)?.hook || undefined, [])
@@ -576,10 +597,62 @@ function ShareBody({ session, title, body, headingId, close, busy, setBusy }: Bo
   const url = pub && post?.slug ? postUrl(pub, post.slug) : undefined
   const [results, setResults] = useState<SocialShareResult[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [updating, setUpdating] = useState(false)
+  const [updated, setUpdated] = useState(false)
+  const [sharing, setSharing] = useState(false)
+
+  // The live post takes the version on screen, keeping its address, author, hook,
+  // summary and tags. Only the newest version can go out: updating keeps version
+  // 1 and the one published and deletes the rest, so an older one would delete
+  // newer work. Updating twice is harmless, unlike publishing twice.
+  const newest = version === latest
+  const canUpdate = !!pub && !!post && body !== null && !partnerWriting && !busy && newest && !updated
+  const updateWhy = postFailed
+    ? 'Couldn’t load the live post. Close this and try again.'
+    : partnerWriting && newest
+      ? 'Your writing partner is still writing.'
+      : null
+  const update = async () => {
+    if (!canUpdate || !pub || !post) return
+    setBusy(true)
+    setUpdating(true)
+    setError(null)
+    setUpdated(false)
+    try {
+      const result = await publishDraft(session.id, {
+        slug: post.slug,
+        author: post.author || undefined,
+        hook: post.hook,
+        excerpt: post.excerpt,
+        tags: post.tags,
+        publicationId: pub.id,
+        draftVersion: version,
+      })
+      AnalyticsManager.track(AnalyticsEvent.PostPublished, {
+        publicationId: pub.id,
+        isUpdate: true,
+        hasLinkedIn: false,
+        hasTwitter: false,
+        hasFeaturedImage: !!session.featuredImageUrl,
+      })
+      onPublished({ postId: result.results[0]?.postId ?? '', publicationId: pub.id, slug: result.results[0]?.slug || post.slug })
+      if (mounted.current) setUpdated(true)
+    } catch (err) {
+      const text = errorText(err, 'Couldn’t update the post. Try again.')
+      if (mounted.current) setError(text)
+      AnalyticsManager.track(AnalyticsEvent.PublishFailed, { platform: 'blog', error: text })
+    } finally {
+      if (mounted.current) {
+        setBusy(false)
+        setUpdating(false)
+      }
+    }
+  }
 
   const send = async () => {
     if (share.problem || !share.chosen.length) return
     setBusy(true)
+    setSharing(true)
     setError(null)
     setResults(null)
     try {
@@ -595,13 +668,16 @@ function ShareBody({ session, title, body, headingId, close, busy, setBusy }: Bo
       setError(text)
       AnalyticsManager.track(AnalyticsEvent.PublishFailed, { platform: 'social', error: text })
     } finally {
-      if (mounted.current) setBusy(false)
+      if (mounted.current) {
+        setBusy(false)
+        setSharing(false)
+      }
     }
   }
 
   return (
     <>
-      <Header id={headingId} title={title} heading="Share" onClose={close} busy={busy} />
+      <Header id={headingId} title={title} heading={changed ? 'Update and share' : 'Share'} onClose={close} busy={busy} />
       <p className="livebar">
         <Icon name="check" small />
         <span>Live{pub ? ` on ${pub.name}` : ''}</span>
@@ -611,6 +687,33 @@ function ShareBody({ session, title, body, headingId, close, busy, setBusy }: Bo
           </a>
         )}
       </p>
+      <div className={`liveupd${updated ? ' done' : changed && newest ? ' changed' : ''}`}>
+        {/* Always there, so a screen reader hears it change when the post is updated. */}
+        <p role="status">
+          {updated ? (
+            <>
+              <Icon name="check" small /> The live post now shows your latest version.
+            </>
+          ) : !newest ? (
+            `You’re looking at version ${version}. To update the post, open the newest one, version ${latest}.`
+          ) : changed ? (
+            'You’ve changed it since it went live. Update the post to show these changes.'
+          ) : (
+            'Changed it? Edit the story or ask your writing partner, then update the live post.'
+          )}
+        </p>
+        {newest && (
+          <button
+            type="button"
+            className={`vbtn ${changed && !updated ? 'amber' : 'line'} sm`}
+            aria-disabled={!canUpdate || undefined}
+            onClick={() => void update()}
+          >
+            {updating ? 'Updating…' : updated ? 'Updated' : 'Update the post'}
+          </button>
+        )}
+      </div>
+      {!updated && updateWhy && <p className={`pnote${postFailed ? ' bad' : ''}`}>{updateWhy}</p>}
       <SocialShare share={share} label="Share on" disabled={busy} />
       {share.chosen.length > 0 && (
         <button
@@ -619,7 +722,7 @@ function ShareBody({ session, title, body, headingId, close, busy, setBusy }: Bo
           disabled={!!share.problem || busy}
           onClick={() => void send()}
         >
-          <span className="lbl">{busy ? 'Sharing…' : 'Share'}</span>
+          <span className="lbl">{sharing ? 'Sharing…' : 'Share'}</span>
         </button>
       )}
       {!busy && share.chosen.length > 0 && share.problem && <p className="why">{share.problem}</p>}
@@ -637,18 +740,6 @@ function ShareBody({ session, title, body, headingId, close, busy, setBusy }: Bo
           {error}
         </p>
       )}
-      <p className="pnote">
-        To change the live post,{' '}
-        <Link
-          to={destinations.updateLivePost(session.id)}
-          aria-disabled={busy || undefined}
-          tabIndex={busy ? -1 : undefined}
-          onClick={(e) => busy && e.preventDefault()}
-        >
-          open it in the classic editor
-        </Link>
-        .
-      </p>
       <ExportTiles title={title} body={body} url={url} />
     </>
   )
@@ -666,6 +757,8 @@ export default function PublishDialog(props: PublishDialogProps) {
   // So is the version: the writing partner may save a newer one behind the dialog, and
   // the writer must publish what they read. Its text is kept once it has loaded.
   const [version] = useState(props.version)
+  // And whether a live story had changed: the heading stays put once it's updated.
+  const [changed] = useState(props.changed)
   const [text, setText] = useState(props.body === null ? null : { title: props.title, body: props.body })
   const loaded = props.version === version && props.body !== null
   useEffect(() => {
@@ -677,6 +770,7 @@ export default function PublishDialog(props: PublishDialogProps) {
         const body = {
           ...props,
           version,
+          changed,
           title: text?.title ?? props.title,
           body: text?.body ?? null,
           headingId,

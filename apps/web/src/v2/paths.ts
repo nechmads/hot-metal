@@ -27,8 +27,6 @@ export interface NewBlogOptions {
 export const destinations = {
   story: (sessionId: string) => v2Path(`/stories/${sessionId}`),
   stories: (show?: string) => v2Path(show ? `/stories?show=${show}` : '/stories'),
-  // Changing a post that is already live stays in the classic editor for now.
-  updateLivePost: (sessionId: string) => `/writing/${sessionId}`,
   blogs: () => v2Path('/blogs'),
   blog: (publicationId: string) => v2Path(`/blogs/${publicationId}`),
   newBlog: (options: NewBlogOptions = {}) => {

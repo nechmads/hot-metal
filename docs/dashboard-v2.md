@@ -70,8 +70,8 @@ and Home with real data.
 Phase 3 (Stories and the writing room) is built; see
 [Stories and the writing room](#stories-and-the-writing-room-phase-3).
 
-Phase 4 (Publish) is built; see [Publishing](#publishing-phase-4). Changing a
-post that is already live still opens the classic editor.
+Phase 4 (Publish) is built; see [Publishing](#publishing-phase-4). Since the
+pre-switch work, a live post is changed and updated in v2 too.
 
 Phase 5 (Blogs and starting a blog) is built; see
 [Blogs and starting a blog](#blogs-and-starting-a-blog-phase-5).
@@ -79,9 +79,13 @@ Phase 5 (Blogs and starting a blog) is built; see
 Phase 6 (Autopilot and Voice) is built; see
 [Autopilot and Voice](#autopilot-and-voice-phase-6).
 
-Phase 7 (settings) is built; see [Settings](#settings-phase-7). Every classic
-screen now has a v2 home except changing a post that is already live (the
-classic editor), and renaming or removing a voice (classic Styles).
+Phase 7 (settings) is built; see [Settings](#settings-phase-7).
+
+Before the switch (Phase 8), v2 gained what classic could still do and v2
+couldn't: story images, editing and updating a live post, deleting a story,
+editing, copying and removing voices, clearing ideas in bulk and removing a
+topic. See [Before the switch](#before-the-switch-capabilities-v2-was-missing).
+Every classic screen now has a v2 home.
 
 Phase 2 (backend) adds what the new screens need. Each change is additive, so
 classic keeps working unchanged. Endpoint details are in
@@ -247,9 +251,9 @@ is editing, the room saves first and stays put if the save fails.
   `LinkedInPostPublished`, `TwitterPostPublished`, `PublishFailed`.
 
 **Share** (a story that is already live, including one the partner published
-from the chat): the live link, LinkedIn and X posts
-(sent without a `publicationId`, so the server shares the live post), and a
-link to the classic editor for changing the post itself.
+from the chat): the live link, an "Update the post" section (see
+[Updating a live post](#updating-a-live-post)), and LinkedIn and X posts
+(sent without a `publicationId`, so the server shares the live post).
 
 **Take it elsewhere** (both): copies the story as Markdown, HTML (rich text
 plus plain text on the clipboard), a LinkedIn post, or an X thread
@@ -270,9 +274,8 @@ Decisions and why:
   needs a server-side queue v2 doesn't have yet.
 - **LinkedIn posts are link posts.** Classic also offers a text-only post; one
   mode keeps the dialog short, and a link post brings readers to the blog.
-- **Updating a live post stays in classic.** Changing what readers already
-  see deserves its own flow (what changed, which version goes out); the dialog
-  only shares and copies a live post for now.
+- **Updating a live post** first stayed in classic; it moved to v2 before the
+  switch (see [Updating a live post](#updating-a-live-post)).
 - **The not-ready state checks one blog.** Reloading the whole blog list
   blanks it while it loads, which would empty the picker. Since Phase 5 the
   check is the shared setup watcher, which updates that one blog in place.
@@ -468,7 +471,9 @@ limit is checked here before analysing and again by `POST /styles`.
 
 The writer's own voices come first (newest first), then the built-in ones
 (oldest first), each with a quoted first sentence or two of its sample
-(`sampleQuote()`). Renaming or removing a voice is still in classic Styles.
+(`sampleQuote()`). Each of the writer's own voices has a menu to edit, copy or
+remove it; a built-in one can be copied to edit (see
+[Before the switch](#before-the-switch-capabilities-v2-was-missing)).
 
 ### Shared pieces
 
@@ -583,3 +588,87 @@ See [API_GUIDE.md](API_GUIDE.md#email-preferences-get--patch-apinotificationspre
 Tests: `test/v2-settings.spec.ts` (about changes, comments filter, domain
 input, OAuth return, plan summary, connection line, assistant access rules)
 and `test/notification-preferences-http.spec.ts`.
+
+## Before the switch: capabilities v2 was missing
+
+Built on branch `feat/v2-missing-capabilities` so v2 can replace classic.
+
+### Story images
+
+- **Model.** ByteDance Seedream 5.0 Pro on fal.ai
+  (`bytedance/seedream/v5/pro/text-to-image`, `lib/fal-images.ts`), replacing
+  Workers AI Flux. One synchronous call makes four 1280×1280 JPEGs (about
+  $0.07 each, in fal's cheaper tier up to 1536²). It needs the `FAL_KEY`
+  secret; without it `generate-images` answers 503.
+- **Storage.** fal's result URLs aren't kept for good, so each image is copied
+  to R2 at `sessions/{id}/{uuid}.jpg|png`. Downloads must stay on
+  `*.fal.media` over https (redirects are followed by hand and checked each
+  hop), be JPEG or PNG, and be under 15 MB.
+- **Spend limits.** `IMAGE_RATE_LIMITER` (a `ratelimits` binding, about 5
+  requests a minute per writer) stops bursts, but it is approximate and per
+  location. The exact cap is the `ImageQuota` Durable Object, one per writer,
+  which counts requests per UTC day against the tier's
+  `imageGenerationsPerDay` (Creator 10, Growth 30, Enterprise 100; each request
+  makes four images). A request is given back only when fal turned it down
+  outright (4xx). A timeout, a 5xx answer or a failed download may still have
+  been billed, so it counts.
+- **Errors.** Only fal's safety refusal (`content_policy_violation`) reaches
+  the writer ("Try describing it differently"); anything else is a 502. The
+  logs keep fal's error types and messages but not the echoed prompt.
+- **Choosing.** `select-image` takes an image only at an address this app
+  handed out for the session (`IMAGE_BASE_URL/sessions/{id}/…`, or
+  `{origin}/api/images/sessions/{id}/…` in dev), which must exist in R2. It
+  stores the URL rebuilt from the key. `imageUrl: null` clears it.
+- **UI.** `CoverImage.tsx` shows the image above the title with Change and
+  Remove, or "Add an image" once there is a draft. The dialog suggests a
+  description from the draft, makes four options, and offers "Upload your own"
+  (5 MB, JPEG/PNG/WebP/GIF). While editing, an Image button puts an image into
+  the draft at the cursor. A live story's image can be changed but not removed:
+  the CMS update ignores an empty image, so removing it here wouldn't reach the
+  post.
+
+### Updating a live post
+
+- A live story can be edited by hand and given a new image; the partner can
+  revise it too. None of that touches the post until it is updated.
+- The writing room tracks whether a live story changed: a hand edit saved
+  while it's live (a save left over from before it went live doesn't count),
+  a new image, or a version newer than the live one (the highest `is_final`
+  draft). Then the header's Share becomes an amber "Update post". The hand-edit
+  part lasts for the visit only; after a reload only a newer version shows it.
+- The dialog's "Update the post" calls `publishDraft` with the post's own
+  slug, author, hook, summary and tags (`fetchCmsPost`), the blog and the
+  version on screen. The server updates the existing CMS post because the
+  session has a `cmsPostId`; no publish quota is used.
+- Only the newest version can go out. Updating keeps version 1 and the one
+  published and deletes the rest (`finalizeDraft`), so an older version would
+  delete newer work; the dialog says to open the newest one instead.
+- The status line is always rendered, so a screen reader hears "The live post
+  now shows your latest version." The button stays (as "Updated") so focus
+  isn't lost.
+
+### Deleting a story
+
+From the writing room's More menu, or the trash button on a Stories row.
+Deleting archives the session (`PATCH { status: 'archived' }`), as classic
+does: it leaves every list, and a live post stays on the blog.
+
+### Voices
+
+The writer's own voices can be edited (name, a line about it, the
+instructions), copied and removed; a built-in voice can be copied to edit.
+"Describe a voice" writes one by hand. Removing one tells the writer which
+blogs fall back to the default voice and whether they lose their default.
+
+### Clearing ideas and removing topics
+
+- Stories' Ideas group has "Clear ideas": dismiss the new and reviewed ideas,
+  or delete every idea (promoted and dismissed included), for the blog in
+  scope or all blogs (`POST /api/ideas/bulk`). Stories started from an idea
+  stay. Both ask first.
+- Autopilot's topics panel has a remove button beside each topic
+  (`DELETE /api/topics/:id`). It removes at once and says so in a toast; the
+  ideas it found stay.
+
+Tests: `test/fal-images.spec.ts`, `test/images-http.spec.ts`,
+`test/image-quota.spec.ts`.

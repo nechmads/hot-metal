@@ -89,7 +89,7 @@
 .v2 .vbtn .arr { transition: transform .25s var(--spring) }
 .v2 .vbtn:hover .arr { transform: translateX(3px) }
 .v2 .vbtn.amber { background: var(--amber); color: #fff }
-.v2 .vbtn.amber:hover:not(:disabled) { background: var(--amber-2); box-shadow: 0 6px 16px rgba(217, 119, 6, .25) }
+.v2 .vbtn.amber:hover:not(:disabled):not([aria-disabled=true]) { background: var(--amber-2); box-shadow: 0 6px 16px rgba(217, 119, 6, .25) }
 .v2 .ib { width: 34px; height: 34px; border-radius: 50%; display: inline-grid; place-items: center; color: var(--ink-2); flex: none; transition: background .2s, color .2s, transform .18s var(--ease) }
 .v2 .ib:hover:not(:disabled) { background: var(--sunk); color: var(--ink) }
 .v2 .ib:active:not(:disabled) { transform: scale(.92) }
@@ -123,6 +123,7 @@
 @keyframes v2-popin { from { opacity: 0; transform: scale(.94) translateY(-4px) } to { opacity: 1; transform: none } }
 .v2 .pop [role=menuitem], .v2 .pop [role=menuitemradio] { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 10px; border-radius: 9px; font-size: 14px; transition: background .15s; outline-offset: -2px }
 .v2 .pop [role=menuitem]:hover, .v2 .pop [role=menuitemradio]:hover, .v2 .pop [role=menuitem]:focus-visible, .v2 .pop [role=menuitemradio]:focus-visible { background: var(--sunk) }
+.v2 .pop [role=menuitem].danger { color: #b91c1c }
 .v2 .pop .sep { height: 1px; background: var(--line); margin: 5px 4px }
 .v2 .pop .tk { margin-left: auto; color: var(--amber); display: inline-flex }
 .v2 .pop .cap { font-size: 12px; color: var(--ink-3); padding: 6px 10px 2px }
@@ -233,6 +234,11 @@
 .v2 .list { margin-top: 22px }
 .v2 .group-h { font-size: 12.5px; font-weight: 500; color: var(--ink-3); margin: 26px 14px 6px }
 .v2 .list section:first-child .group-h { margin-top: 8px }
+.v2 .group-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 18px 4px 0 0 }
+.v2 .group-row .group-h { margin-top: 8px }
+.v2 .list section:first-child .group-row { margin-top: 0 }
+.v2 .group-row.only { justify-content: flex-end; margin: 0 4px 4px 0 }
+.v2 .ideatools { color: var(--ink-3) }
 .v2 .srow { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 14px; transition: background .2s, box-shadow .2s; position: relative; min-height: 56px }
 .v2 .srow:hover, .v2 .srow:focus-within { background: var(--surface); box-shadow: var(--sh), 0 0 0 1px var(--line) }
 .v2 .srow .t { flex: 1; min-width: 0; font: 500 16px/1.4 var(--serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
@@ -245,10 +251,17 @@
 .v2 .srow.is-idea:hover .hov, .v2 .srow.is-idea:focus-within .hov, .v2 .srow.is-idea.busy .hov { opacity: 1; pointer-events: auto }
 .v2 .srow.is-idea:hover .m, .v2 .srow.is-idea:focus-within .m, .v2 .srow.is-idea.busy .m { opacity: 0 }
 .v2 .srow .hov .ib { width: 32px; height: 32px; color: var(--ink-3) }
+.v2 .srow.is-story .t > a::after { content: ''; position: absolute; inset: 0; border-radius: inherit }
+.v2 .srow.is-story .t > a:focus-visible { outline: 0 }
+.v2 .srow.is-story:has(.t > a:focus-visible) { outline: 2px solid var(--amber); outline-offset: 2px }
+.v2 .srow.is-story .hov { position: relative; right: auto; top: auto; transform: none; z-index: 1; margin-right: -6px }
+.v2 .srow.is-story:hover .hov, .v2 .srow.is-story:focus-within .hov { opacity: 1; pointer-events: auto }
+.v2 .srow .hov .ib.del:hover { color: #b91c1c; background: #fdecec }
 @media (hover: none) {
   .v2 .srow.is-idea { flex-wrap: wrap }
   .v2 .srow.is-idea .m { display: none }
   .v2 .srow.is-idea .hov { position: static; transform: none; opacity: 1; pointer-events: auto; margin-left: auto }
+  .v2 .srow.is-story .hov { opacity: 1; pointer-events: auto }
 }
 .v2 .empty { text-align: center; padding: 72px 20px; color: var(--ink-3); animation: v2-fadein .5s }
 .v2 .empty .sorts { display: flex; justify-content: center; gap: 6px; margin-bottom: 18px }
@@ -303,6 +316,27 @@
 .v2 .wherebtn svg { opacity: .6 }
 .v2 .wherebtn.moving { opacity: .5 }
 .v2 .doc h1 { font: 600 36px/1.18 var(--serif); letter-spacing: -.02em; margin: 0 0 26px; overflow-wrap: anywhere }
+.v2 .cover { position: relative; margin: 0 0 24px; border-radius: 16px; overflow: hidden; background: var(--sunk); aspect-ratio: 2 / 1; animation: v2-fadein .4s var(--ease); transition: opacity .25s }
+.v2 .cover img { width: 100%; height: 100%; object-fit: cover; display: block }
+.v2 .cover.going { opacity: .5 }
+.v2 .coveract { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 6px; opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .25s var(--ease) }
+.v2 .cover:hover .coveract, .v2 .cover:focus-within .coveract { opacity: 1; transform: none }
+.v2 .coveract .vbtn { background: rgba(255, 255, 255, .92); backdrop-filter: blur(6px); box-shadow: var(--sh) }
+@media (hover: none) { .v2 .coveract { opacity: 1; transform: none } }
+.v2 .addcover { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px; margin: -4px 0 10px -9px; border-radius: 999px; font-size: 12.5px; color: var(--ink-3); transition: background .2s, color .2s }
+.v2 .addcover:hover { background: var(--sunk); color: var(--ink) }
+.v2 .coverdlg .opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0 4px }
+.v2 .coverdlg .opt { position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--sunk); box-shadow: 0 0 0 1px var(--line); transition: box-shadow .2s, transform .25s var(--ease); animation: v2-fadein .4s var(--ease) both }
+.v2 .coverdlg .opt:nth-child(2) { animation-delay: .06s } .v2 .coverdlg .opt:nth-child(3) { animation-delay: .12s } .v2 .coverdlg .opt:nth-child(4) { animation-delay: .18s }
+.v2 .coverdlg .opt img { width: 100%; height: 100%; object-fit: cover; display: block }
+.v2 .coverdlg button.opt { cursor: pointer }
+.v2 .coverdlg button.opt:hover { transform: translateY(-2px) }
+.v2 .coverdlg .opt[aria-pressed=true] { box-shadow: 0 0 0 3px var(--amber) }
+.v2 .coverdlg .opt .chk { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--amber); color: #fff; animation: v2-pop .3s var(--spring) }
+.v2 .coverdlg .opt.making { background: linear-gradient(90deg, var(--sunk) 0%, #eae6e0 50%, var(--sunk) 100%); background-size: 200% 100%; animation: v2-shimmer 1.6s linear infinite }
+.v2 .coverdlg .optcap { margin: 10px 0 0; font-size: 13px; color: var(--ink-3); text-align: center }
+.v2 .coverdlg .optbar { display: flex; justify-content: center; gap: 4px; margin-top: 8px }
+.v2 .coverdlg .dact .grow { flex: 1 }
 .v2 .titlein { display: block; width: 100%; resize: none; border: 0; outline: 0; padding: 0; margin: 0 0 26px; background: transparent; font: 600 36px/1.18 var(--serif); letter-spacing: -.02em; overflow: hidden; border-radius: 6px; box-shadow: 0 0 0 6px transparent; transition: box-shadow .2s }
 .v2 .titlein:focus { box-shadow: 0 0 0 6px var(--amber-soft) }
 
@@ -479,6 +513,13 @@
 
 .v2 .livebar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--green-soft); color: #166534; font-size: 13.5px }
 .v2 .livebar a { display: inline-flex; align-items: center; gap: 4px; color: inherit; text-decoration: underline; text-underline-offset: 2px; min-width: 0; overflow-wrap: anywhere }
+.v2 .liveupd { display: flex; align-items: center; gap: 12px; margin: 8px 0 14px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); font-size: 13.5px; color: var(--ink-2); line-height: 1.45 }
+.v2 .liveupd p { margin: 0; flex: 1; min-width: 0 }
+.v2 .liveupd.done p { color: #166534 }
+.v2 .liveupd p .i { vertical-align: -2px }
+.v2 .liveupd.changed { border-color: color-mix(in srgb, var(--amber) 45%, transparent); background: color-mix(in srgb, var(--amber) 7%, transparent); color: var(--ink) }
+.v2 .liveupd .vbtn { flex: none }
+@media (max-width: 520px) { .v2 .liveupd { flex-direction: column; align-items: stretch } }
 
 .v2 .success { text-align: center; padding: 10px 0 4px }
 .v2 .success h2 { font-size: 26px }
@@ -865,6 +906,12 @@
 .v2 .pop.topics .tg button:hover:not(:disabled) {border-color:var(--line-2)}
 .v2 .pop.topics .tg button[aria-pressed=true] {background:var(--amber-soft);border-color:var(--amber-line);color:var(--amber-2)}
 .v2 .pop.topics .tg button[aria-busy=true] {opacity:.6}
+.v2 .pop.topics .tg .chip {display:inline-flex;align-items:center;position:relative}
+.v2 .pop.topics .tg .chip[aria-busy=true] {opacity:.6}
+.v2 .pop.topics .tg .chip > button[aria-pressed] {padding-right:28px}
+.v2 .pop.topics .tg .chip .rm {position:absolute;right:3px;top:50%;translate:0 -50%;width:22px;height:22px;padding:0;justify-content:center;border:0;border-radius:50%;color:inherit;opacity:.6;transition:opacity .15s,background .15s}
+.v2 .pop.topics .tg .chip:hover .rm, .v2 .pop.topics .tg .chip .rm:focus-visible {opacity:1}
+.v2 .pop.topics .tg .chip .rm:hover {background:var(--line);color:var(--ink)}
 .v2 .pop.topics form {padding:0 6px 6px}
 .v2 .pop.topics input {width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 12px;outline:0;font-size:13.5px;background:var(--surface)}
 .v2 .pop.topics input:focus {border-color:var(--amber-line)}
@@ -904,6 +951,12 @@
 .v2 .vcard[aria-pressed=true] {border-color:var(--amber);box-shadow:0 0 0 1px var(--amber),var(--sh-lg)}
 .v2 .vcard[aria-busy=true] {opacity:.7}
 .v2 .vcard .chk {position:absolute;top:14px;right:14px;width:22px;height:22px;border-radius:50%;background:var(--amber);color:#fff;display:grid;place-items:center;animation:v2-pop .4s var(--spring)}
+.v2 .vwrap {position:relative;display:grid}
+.v2 .vwrap .vcard small {padding-right:30px}
+.v2 .vmore {position:absolute;right:10px;bottom:10px;width:30px;height:30px;color:var(--ink-3);opacity:0;transition:opacity .2s,background .2s,color .2s}
+.v2 .vwrap:hover .vmore, .v2 .vwrap:focus-within .vmore, .v2 .vmore[aria-expanded=true] {opacity:1}
+@media (hover: none) { .v2 .vmore {opacity:1} }
+.v2 .voicedlg textarea.tf {font-size:14.5px;min-height:180px}
 .v2 .vtag {font-size:11.5px;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--sunk);color:var(--ink-2)}
 .v2 .vnote {margin:-14px 0 22px;font-size:14px;color:var(--ink-2)}
 .v2 .vfoot {margin:28px 0 0;font-size:13px;color:var(--ink-3)}

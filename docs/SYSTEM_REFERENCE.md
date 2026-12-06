@@ -13,7 +13,7 @@ Production domain: `hotmetalapp.com`
                                |               |
                           [apps/web] ---- Vite+React+Hono ---- WriterAgent (DO)
                            port 5173       |
-                              |            |--- Workers AI (image gen)
+                              |            |--- fal.ai (image gen)
     [apps/cms-admin]     Service Bindings  |--- R2: IMAGE_BUCKET
       SonicJS CMS             |
       separate D1        +----+----+----+----+
@@ -162,7 +162,7 @@ CMS endpoints: `GET/POST /posts`, `GET/PUT /posts/:id`, `GET/POST /publications`
 | `GET/POST /api/topics` | Topic CRUD |
 | `GET/POST /api/connections` | OAuth connections (LinkedIn, Twitter) |
 | `POST /api/publish` | Publish to social outlets |
-| `POST /api/images` | Generate images (Workers AI) |
+| `POST /api/images` | Generate images (Seedream 5.0 Pro on fal.ai) |
 | `GET/PUT /api/me` | User profile |
 | `GET/POST /api/api-keys` | API key management |
 | `GET/POST /api/styles` | Writing styles |
@@ -246,7 +246,7 @@ AIChatAgent with per-session SQLite state. WebSocket streaming via partyserver. 
 | **LinkedIn API** | publisher | OAuth2 + UGC post publishing |
 | **Twitter API** | publisher | OAuth2 + tweet publishing |
 | **Google Sheets** | analyzer | Lead tracking (service account JWT) |
-| **Cloudflare Workers AI** | web | Image generation (Flux-2-dev) |
+| **fal.ai** | web | Image generation (ByteDance Seedream 5.0 Pro, `FAL_KEY`; limits: `IMAGE_RATE_LIMITER` stops bursts (about 5 requests a minute, approximate) and the `ImageQuota` Durable Object, one per writer, holds an exact daily cap per tier (`imageGenerationsPerDay`: 10 / 30 / 100 requests of 4 images) |
 | **Axiom** | all services | Structured log ingestion |
 | **Wilson** | web, scout | LLM usage tracking (tokens, cost) |
 | **PostHog** | web (client) | Product analytics |
@@ -306,7 +306,7 @@ Managed by Paddle subscriptions. Tiers stored in `users.tier` and `subscriptions
 
 **LLM tracking:** Wilson middleware wraps Anthropic calls. Reports: provider, model, tokens, userId, userTier, featureName, duration.
 
-**Image pipeline:** Prompt generation (Claude Haiku) -> Image generation (Flux-2-dev, 4 images parallel) -> R2 storage -> served via `/api/images/` proxy or `images.hotmetalapp.com`.
+**Image pipeline:** Prompt generation (Claude Haiku) -> Image generation (Seedream 5.0 Pro on fal.ai, 4 images in one call, 1280×1280 JPEG) -> copied from fal’s CDN to R2 -> served via `/api/images/` proxy or `images.hotmetalapp.com`.
 
 **D1 access:** Only DAL touches D1 directly. All other services use DAL via service binding RPC.
 

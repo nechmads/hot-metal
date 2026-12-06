@@ -6,6 +6,8 @@ export interface TierLimits {
   publicationsPerUser: number
   customWritingStylesLimit: number
   timesPerDayScheduleAllowed: boolean
+  /** Image generation requests a writer can make in a UTC day; each makes four images (about $0.27 on fal). */
+  imageGenerationsPerDay: number
 }
 
 /** Tier definitions. -1 = unlimited. */
@@ -16,6 +18,7 @@ const TIER_CONFIG: Record<TierName, TierLimits> = {
     publicationsPerUser: 2,
     customWritingStylesLimit: 0,
     timesPerDayScheduleAllowed: false,
+    imageGenerationsPerDay: 10,
   },
   growth: {
     topicsPerPublication: -1,
@@ -23,6 +26,7 @@ const TIER_CONFIG: Record<TierName, TierLimits> = {
     publicationsPerUser: 5,
     customWritingStylesLimit: 5,
     timesPerDayScheduleAllowed: true,
+    imageGenerationsPerDay: 30,
   },
   enterprise: {
     topicsPerPublication: -1,
@@ -30,6 +34,7 @@ const TIER_CONFIG: Record<TierName, TierLimits> = {
     publicationsPerUser: -1,
     customWritingStylesLimit: -1,
     timesPerDayScheduleAllowed: true,
+    imageGenerationsPerDay: 100,
   },
 }
 

@@ -782,3 +782,79 @@ Deploy order: apply migration `0025` first (`pnpm dal:migrate:remote`), then
 deploy data-layer, then web. The code expects the new columns (for example,
 deleting a writing style also clears `users.default_style_id`), so do not
 deploy before migrating. content-scout is unchanged.
+
+### Story images
+
+A story's featured image, made with ByteDance Seedream 5.0 Pro on fal.ai or
+uploaded. All four routes are Clerk-authenticated, scoped to a session you own
+(404 otherwise), and used by both dashboards.
+
+**`POST /api/sessions/:id/generate-image-prompt`** suggests a description
+from the latest draft. No body. Returns `{ "prompt": "A lone lighthouse…" }`.
+400 when the story has no draft yet; 500 when the draft couldn’t be read;
+502 when no prompt could be written.
+
+**`POST /api/sessions/:id/generate-images`** makes four options from a
+description and copies them to Hot Metal's image storage.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `prompt` | string, 1–1000 characters | What the image should show. |
+
+```sh
+curl -X POST 'https://hotmetalapp.com/api/sessions/ses_123/generate-images' \
+  -H 'Authorization: Bearer <clerk-jwt>' \
+  -H 'Content-Type: application/json' \
+  -d '{"prompt":"A quiet harbour at dawn, boats in soft fog, editorial photography"}'
+```
+
+Success (200), after 10–40 seconds:
+
+```json
+{
+  "images": [
+    { "id": "0b6c…", "url": "https://images.hotmetalapp.com/sessions/ses_123/0b6c….jpg" },
+    { "id": "5e1a…", "url": "https://images.hotmetalapp.com/sessions/ses_123/5e1a….jpg" }
+  ]
+}
+```
+
+Usually four images; fewer if some couldn't be stored. In local dev (no
+`IMAGE_BASE_URL`) the URLs are `{origin}/api/images/sessions/…`.
+
+Errors:
+
+- 400: missing or too-long `prompt`.
+- 422: fal's safety check refused the description ("Try describing it
+  differently").
+- 429: too many requests in a short while (`Retry-After: 60`), or the day's cap
+  for your plan is used up (Creator 10, Growth 30, Enterprise 100 requests a
+  UTC day). A request fal turned down outright doesn't count; one that timed
+  out or failed after fal made the images does.
+- 502: fal or storage failed. 503: image generation isn't configured
+  (`FAL_KEY` unset).
+
+**`POST /api/sessions/:id/select-image`** sets or clears the featured image.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `imageUrl` | string or `null` | An image URL this app returned for this session (from `generate-images` or `upload-inline-image`), or `null` to remove the image. |
+
+```sh
+curl -X POST 'https://hotmetalapp.com/api/sessions/ses_123/select-image' \
+  -H 'Authorization: Bearer <clerk-jwt>' \
+  -H 'Content-Type: application/json' \
+  -d '{"imageUrl":"https://images.hotmetalapp.com/sessions/ses_123/0b6c….jpg"}'
+```
+
+Returns `{ "featuredImageUrl": "https://images.hotmetalapp.com/sessions/ses_123/0b6c….jpg" }`
+(or `null`). The stored URL is rebuilt from the image's storage key, so a query
+string, fragment or credentials are dropped. 400 when `imageUrl` isn't a string
+or `null`, is blank, or isn't an image of this session that exists in storage.
+A live post takes the new image when it is next updated (publishing again);
+clearing the image doesn't remove it from a live post.
+
+**`POST /api/sessions/:id/upload-inline-image`** uploads your own image
+(multipart form, field `file`; JPEG, PNG, WebP or GIF up to 5 MB). Returns
+`{ "url": "https://images.hotmetalapp.com/sessions/ses_123/inline/….png" }`,
+usable in the draft or with `select-image`.

@@ -38,5 +38,16 @@ export function useStoriesData() {
     (id: string) => setData((d) => (d ? { ...d, ideas: d.ideas.filter((i) => i.id !== id) } : d)),
     [],
   )
-  return { data, error, retry, removeIdea }
+  /** Drop every idea for one blog (or all of them), after clearing them out. */
+  const removeIdeas = useCallback(
+    (publicationId: string | null) =>
+      setData((d) => (d ? { ...d, ideas: publicationId ? d.ideas.filter((i) => i.publicationId !== publicationId) : [] } : d)),
+    [],
+  )
+  /** Drop a story the writer deleted, without a reload. */
+  const removeSession = useCallback(
+    (id: string) => setData((d) => (d ? { ...d, sessions: d.sessions.filter((s) => s.id !== id) } : d)),
+    [],
+  )
+  return { data, error, retry, removeIdea, removeIdeas, removeSession }
 }

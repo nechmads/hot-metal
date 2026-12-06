@@ -310,6 +310,13 @@ describe('generation business layer', () => {
     ).rejects.toMatchObject({ code: 'FORBIDDEN' })
     expect(d.writer.publish).not.toHaveBeenCalled()
   })
+  it('refuses to publish a story that was deleted', async () => {
+    const { d, sessions } = fixture()
+    Object.assign(sessions.get('session')!, { status: 'archived' })
+    await expect(publishDraft(caller, { sessionId: 'session', slug: 'title' }, d)).rejects.toMatchObject({ code: 'CONFLICT' })
+    expect(d.writer.publish).not.toHaveBeenCalled()
+    expect(d.sessions.update).not.toHaveBeenCalled()
+  })
   it('returns partial social outcomes without repeating the successful blog write', async () => {
     const { d } = fixture()
     vi.mocked(d.social.share).mockResolvedValue({
@@ -352,6 +359,20 @@ describe('generation business layer', () => {
     expect(jobs.get('job')!.state).toBe('publish_unknown')
     await executeGenerationJob('job', d)
     expect(d.writer.publish).toHaveBeenCalledTimes(1)
+  })
+  it('fails, not "unknown", an auto-publish job whose story was deleted while it was written', async () => {
+    const { d, jobs, sessions } = fixture()
+    await submitGeneration(caller, { ...command, autoPublish: true }, d)
+    vi.mocked(d.writer.autoWrite).mockImplementation(async () => {
+      Object.assign(sessions.get('job')!, { status: 'archived' })
+      return {
+        success: true,
+        draft: { version: 1, title: 'Title', content: 'Body', wordCount: 1 },
+      }
+    })
+    await expect(executeGenerationJob('job', d)).rejects.toMatchObject({ code: 'CONFLICT' })
+    expect(d.writer.publish).not.toHaveBeenCalled()
+    expect(jobs.get('job')).toMatchObject({ state: 'failed', error: 'This story was deleted. Nothing was published.' })
   })
   it('does not let a write-only caller trigger an effectively publishing scout', async () => {
     const { d, setConnection } = fixture()

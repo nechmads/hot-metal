@@ -247,8 +247,8 @@ Publish links to the classic editor until Phase 4. Deploy: data-layer (the
 Status (2026-12-05): built on branch `feat/dashboard-v2-publish` (stacked on
 the Phase 3 branch); see
 [../dashboard-v2.md](../dashboard-v2.md#publishing-phase-4). Publish now only
-(no scheduling); LinkedIn link posts only; changing a live post stays in the
-classic editor. Deploy: web only.
+(no scheduling); LinkedIn link posts only; changing a live post first stayed
+in the classic editor and moved to v2 before the switch. Deploy: web only.
 
 - The publish dialog: pick a blog (or start one), publish now, and post to
   LinkedIn/X. "Take it elsewhere" copies it out as Markdown, HTML, LinkedIn or X.
