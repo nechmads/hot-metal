@@ -38,5 +38,10 @@ export function useStoriesData() {
     (id: string) => setData((d) => (d ? { ...d, ideas: d.ideas.filter((i) => i.id !== id) } : d)),
     [],
   )
-  return { data, error, retry, removeIdea }
+  /** Drop a story the writer deleted, without a reload. */
+  const removeSession = useCallback(
+    (id: string) => setData((d) => (d ? { ...d, sessions: d.sessions.filter((s) => s.id !== id) } : d)),
+    [],
+  )
+  return { data, error, retry, removeIdea, removeSession }
 }

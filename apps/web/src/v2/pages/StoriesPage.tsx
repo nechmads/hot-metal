@@ -1,6 +1,6 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import type { Idea } from '@/lib/types'
+import type { Idea, Session } from '@/lib/types'
 import { Icon, StageDot } from '../icons'
 import { useStoriesData } from '../data/useStoriesData'
 import { useStoryActions } from '../data/useStoryActions'
@@ -20,6 +20,7 @@ import { BlogTag } from '../shell/BlogTag'
 import { BlogFilter, ScopeSwitcher } from '../shell/ScopeSwitcher'
 import { Segmented, type SegmentOption } from '../shell/Segmented'
 import { useV2 } from '../shell/V2Context'
+import { DeleteStoryDialog } from './write/DeleteStoryDialog'
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -43,6 +44,7 @@ function Row({
   leaving,
   onWrite,
   onDismiss,
+  onDelete,
 }: {
   item: StoryItem
   showTag: boolean
@@ -50,20 +52,37 @@ function Row({
   leaving: boolean
   onWrite: (idea: Idea) => void
   onDismiss: (idea: Idea, row: HTMLElement) => void
+  onDelete: (session: Session, row: HTMLElement) => void
 }) {
   const { pubs } = useV2()
   const tag = showTag && <BlogTag pub={pubs?.find((p) => p.id === item.publicationId)} />
   if (item.kind === 'session') {
+    const title = item.title?.trim() || 'Untitled story'
+    // The title's link covers the row; Delete sits above it.
     return (
-      <Link className="srow" to={destinations.story(item.id)}>
+      <div className="srow is-story">
         <StageDot stage={item.stage} />
-        <span className={`t${item.title?.trim() ? '' : ' untitled'}`}>{item.title?.trim() || 'Untitled story'}</span>
+        <span className={`t${item.title?.trim() ? '' : ' untitled'}`}>
+          <Link to={destinations.story(item.id)}>{title}</Link>
+        </span>
         {tag}
         <span className="m">{meta(item)}</span>
+        <span className="hov">
+          <button
+            type="button"
+            className="ib del"
+            aria-label={`Delete ${title}`}
+            title="Delete"
+            disabled={leaving}
+            onClick={(e) => onDelete(item.session, e.currentTarget.closest('.srow') as HTMLElement)}
+          >
+            <Icon name="trash" small />
+          </button>
+        </span>
         <span className="go">
           <Icon name="arrow" small />
         </span>
-      </Link>
+      </div>
     )
   }
   const starting = busy === item.id
@@ -119,7 +138,7 @@ function Empty({ title, body }: { title: string; body: string }) {
 /** Every story in one list: ideas, drafting, ready for review and published. */
 export function StoriesPage() {
   const { pubs, scope, scopedPub } = useV2()
-  const { data, error, retry, removeIdea } = useStoriesData()
+  const { data, error, retry, removeIdea, removeSession } = useStoriesData()
   const { busy, writeIdea, dismissIdea } = useStoryActions(removeIdea)
   const [params, setParams] = useSearchParams()
   const filter = parseFilter(params.get('show'))
@@ -162,9 +181,27 @@ export function StoriesPage() {
     }
   }
 
+  // The story being deleted, and its row (focus goes back to it if the writer keeps it).
+  const [deleting, setDeleting] = useState<{ session: Session; row: HTMLElement } | null>(null)
+  const leavingRef = useRef(leaving)
+  leavingRef.current = leaving
+  const deleted = (id: string) => {
+    leavingRef.current = new Set(leavingRef.current).add(id)
+    setLeaving((s) => new Set(s).add(id))
+    window.setTimeout(() => removeSession(id), reducedMotion() ? 0 : 330)
+  }
+
   const row = (item: StoryItem) => (
     <div key={`${item.kind}:${item.id}`} className={leaving.has(item.id) ? 'leaving' : undefined}>
-      <Row item={item} showTag={showTag} busy={busy} leaving={leaving.has(item.id)} onWrite={writeIdea} onDismiss={dismiss} />
+      <Row
+        item={item}
+        showTag={showTag}
+        busy={busy}
+        leaving={leaving.has(item.id)}
+        onWrite={writeIdea}
+        onDismiss={dismiss}
+        onDelete={(session, el) => setDeleting({ session, row: el })}
+      />
     </div>
   )
 
@@ -240,6 +277,18 @@ export function StoriesPage() {
           {list}
         </div>
       </div>
+      {deleting && (
+        <DeleteStoryDialog
+          session={deleting.session}
+          onDeleted={() => deleted(deleting.session.id)}
+          onClose={() => {
+            const { session, row } = deleting
+            setDeleting(null)
+            // Kept: focus goes back to its Delete button. Deleted: to the list.
+            if (row.isConnected && !leavingRef.current.has(session.id)) row.querySelector<HTMLElement>('.del')?.focus({ preventScroll: true })
+          }}
+        />
+      )}
     </>
   )
 }

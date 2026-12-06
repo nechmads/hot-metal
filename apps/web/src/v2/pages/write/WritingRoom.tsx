@@ -1,19 +1,68 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { fetchSession, updateSession } from '@/lib/api'
 import type { Session } from '@/lib/types'
 import type { WriterAgentState } from '@/hooks/useWriterState'
 import { Icon } from '../../icons'
 import { sessionStage, STAGES, STEP_NAME, type Stage } from '../../lib/stories'
 import { destinations } from '../../paths'
+import { Popover } from '../../shell/Popover'
 import { useV2 } from '../../shell/V2Context'
 import { ChatPane } from './ChatPane'
+import { DeleteStoryDialog } from './DeleteStoryDialog'
 import { DraftDoc } from './DraftDoc'
 import type { PublishedPost } from './PublishDialog'
 import { useDraft } from './useDraft'
 
 // Loaded on first use: it brings the Markdown-to-HTML converter for "take it elsewhere".
 const PublishDialog = lazy(() => import('./PublishDialog'))
+
+/** More for this story: for now, deleting it. */
+function StoryMenu({ session }: { session: Session }) {
+  const navigate = useNavigate()
+  const anchor = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
+  return (
+    <>
+      <button
+        ref={anchor}
+        type="button"
+        className="ib"
+        aria-label="More"
+        title="More"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <Icon name="more" />
+      </button>
+      {open && (
+        <Popover anchorRef={anchor} onClose={close} label="Story">
+          <button
+            type="button"
+            role="menuitem"
+            className="danger"
+            onClick={() => {
+              setOpen(false)
+              setDeleting(true)
+            }}
+          >
+            <Icon name="trash" small /> Delete story
+          </button>
+        </Popover>
+      )}
+      {deleting && (
+        <DeleteStoryDialog
+          session={session}
+          onDeleted={() => navigate(destinations.stories(), { replace: true })}
+          onClose={() => setDeleting(false)}
+        />
+      )}
+    </>
+  )
+}
 
 /** Below this width the conversation is a bottom sheet instead of a side panel. */
 const SHEET_MAX = 900
@@ -166,6 +215,7 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
           >
             <Icon name="chat" />
           </button>
+          <StoryMenu session={session} />
           {published ? (
             <button
               type="button"
