@@ -97,7 +97,7 @@ export interface CurrentUser {
   tier: string
   /** The account's default voice (writing style ID), or null. */
   defaultStyleId?: string | null
-  /** Whether Talk (live voice before the first draft) is on for this account. */
+  /** Whether Talk (live voice with the writing partner) is on for this account. */
   talk?: boolean
 }
 
@@ -114,7 +114,7 @@ export async function updateCurrentUser(data: { defaultStyleId: string | null })
   })
 }
 
-// --- Talk (live voice before the first draft) ---
+// --- Talk (live voice with the writing partner) ---
 
 /** Send the browser's WebRTC offer; returns OpenAI's SDP answer and the call's ID. */
 /** `maxSeconds`: the longest the call may run on the writer's plan; the server ends it then. */

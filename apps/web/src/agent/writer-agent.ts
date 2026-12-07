@@ -45,6 +45,7 @@ import {
 } from "../prompts/system-prompt";
 import { createToolSet, createAutoWriteToolSet } from "../tools";
 import { createResearchTools } from "../tools/research";
+import { createDraftTools } from "../tools/draft-management";
 import { cleanupMessages } from "./message-utils";
 import {
   attachSideband,
@@ -61,7 +62,7 @@ import {
   handoffMessage,
   runTalkBackend,
   talkItemsToMessages,
-  TALK_TOOL_NAMES,
+  pickTalkTools,
 } from "./talk/backend";
 import { getCmsClient, getTierLimits, logger } from "@hotmetal/shared";
 import { resolveCmsPublicationId } from "../lib/cms-publication";
@@ -786,7 +787,7 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
     });
   }
 
-  // --- Talk: live voice conversation before the first draft ---
+  // --- Talk: live voice conversation, to plan the first draft or the changes to one ---
 
   private async handleTalkStart(request: Request): Promise<Response> {
     const apiKey = this.env.OPENAI_API_KEY;
@@ -810,12 +811,6 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
         { error: "A WebRTC offer is required" },
         { status: 400 },
       );
-    // Talk covers the planning before the first draft; after that, the chat.
-    if (this.state.currentDraftVersion > 0 || this.getCurrentDraft())
-      return Response.json(
-        { error: "This story already has a draft. Talk is for planning before the first draft." },
-        { status: 409 },
-      );
     if (this.state.isGenerating || this.autoWriteInProgress)
       return Response.json(
         { error: "The writer is busy. Try again when it finishes." },
@@ -828,10 +823,13 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
       Number.isFinite(minutes) && minutes > 0
         ? minutes
         : getTierLimits("creator").talkMinutesPerCall;
-    const story = {
-      title: this.state.title,
-      seedContext: this.state.seedContext,
-    };
+    const story = this.talkStory();
+    // With a draft, the call is about what to change in it. The partner gets
+    // the draft as it is now; the backend reads it again when it needs to.
+    const current = this.getCurrentDraft();
+    const draft = current
+      ? { version: current.version, title: current.title, content: current.content }
+      : null;
     const log = logger("web");
     const startedAt = Date.now();
     let liveSessionId: string;
@@ -840,8 +838,8 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
       ({ sessionId: liveSessionId, sdp: answer } = await createLiveSession({
         apiKey,
         sdp,
-        instructions: liveInstructions(story),
-        input: liveInputFromHistory(this.messages),
+        instructions: liveInstructions(story, draft),
+        input: liveInputFromHistory(this.messages, !!draft),
         safetyIdentifier: this.state.userId,
       }));
     } catch (error) {
@@ -934,6 +932,7 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
       component: "talk",
       sessionId: this.name,
       liveSessionId,
+      revising: !!draft,
       setupMs: Date.now() - startedAt,
     });
     return Response.json({
@@ -968,7 +967,16 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
     return Response.json({ ended: true });
   }
 
-  /** Answer one voice delegation with Claude and the research tools. */
+  /** What both of Talk's models are told about the story. */
+  private talkStory() {
+    return {
+      title: this.state.title,
+      seedContext: this.state.seedContext,
+      published: this.state.writingPhase === "published" || !!this.state.cmsPostId,
+    };
+  }
+
+  /** Answer one voice delegation with Claude, the research tools and, once there is a draft, the draft tools. */
   private async runTalkDelegation(
     transcript: string,
     signal: AbortSignal,
@@ -977,12 +985,16 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
     activity.begin();
     try {
       const model = await this.trackedModel(TALK_BACKEND_MODEL, "talk");
-      const research = createResearchTools(this);
-      const tools: ToolSet = {};
-      for (const name of TALK_TOOL_NAMES) tools[name] = research[name];
+      // Checked on every lookup, not once per call: another tab may have written one since.
+      const revising = !!this.getCurrentDraft();
+      const tools = pickTalkTools(
+        createResearchTools(this),
+        revising ? createDraftTools(this) : null,
+      );
       return await runTalkBackend({
         model,
-        story: { title: this.state.title, seedContext: this.state.seedContext },
+        story: this.talkStory(),
+        revising,
         history: await convertToModelMessages(cleanupMessages(this.messages)),
         transcript,
         tools: activity.observe(tools),
@@ -995,7 +1007,8 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
 
   /**
    * Keep what was said in the story's history. If the writer asked for the
-   * draft, run the drafting turn on it; the text chat streams it as usual.
+   * draft (or, with one already written, for the changes), run the writing
+   * turn on it; the text chat streams it as usual.
    */
   private async finishTalk(
     outcome: TalkOutcome,
@@ -1011,7 +1024,12 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
           id: crypto.randomUUID(),
           role: "user",
           metadata: { source: "talk" },
-          parts: [{ type: "text", text: handoffMessage(outcome.handoff.brief) }],
+          parts: [
+            {
+              type: "text",
+              text: handoffMessage(outcome.handoff.brief, !!this.getCurrentDraft()),
+            },
+          ],
         };
         await this.runProgrammaticTurn([...spoken, handoff]);
       } else if (spoken.length) {

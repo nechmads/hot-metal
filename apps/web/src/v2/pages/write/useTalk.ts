@@ -83,7 +83,8 @@ function meter(context: AudioContext, stream: MediaStream): () => number {
   }
 }
 
-export function useTalk(sessionId: string) {
+/** `revising`: the story has a draft, so the call is about changes to it. */
+export function useTalk(sessionId: string, revising: boolean) {
   const [status, setStatus] = useState<TalkStatus>('idle')
   const [error, setError] = useState<string | null>(null)
   const [captions, setCaptions] = useState<TalkCaptions>({ you: '', partner: '' })
@@ -117,6 +118,8 @@ export function useTalk(sessionId: string) {
   /** When the call went live, and why it is ending: for the Talk Ended event. */
   const liveAt = useRef<number | null>(null)
   const endReason = useRef<EndReason | null>(null)
+  const revisingRef = useRef(revising)
+  revisingRef.current = revising
 
   const teardown = useCallback(() => {
     if (liveAt.current !== null) {
@@ -169,7 +172,7 @@ export function useTalk(sessionId: string) {
           setStatus('live')
           if (liveAt.current === null) {
             liveAt.current = Date.now()
-            AnalyticsManager.track(AnalyticsEvent.TalkStarted)
+            AnalyticsManager.track(AnalyticsEvent.TalkStarted, { revising: revisingRef.current })
           }
           return
         case 'session.input_transcript.delta':
@@ -307,7 +310,7 @@ export function useTalk(sessionId: string) {
     }
   }, [sessionId, onEvent, teardown])
 
-  /** End the call. `write` asks the writer to start the first draft from it. */
+  /** End the call. `write` asks the writer to start the draft (or the changes) from it. */
   const end = useCallback(
     async (write: boolean) => {
       if (statusRef.current === 'idle' || statusRef.current === 'ending') return
@@ -331,7 +334,12 @@ export function useTalk(sessionId: string) {
       if (!ended) {
         // The server lost the call (a restart, say): close it from here.
         channel.current?.send(JSON.stringify({ type: 'session.close' }))
-        if (write) setError('The call dropped on our side, so the draft didn’t start. Ask for it here.')
+        if (write)
+          setError(
+            revisingRef.current
+              ? 'The call dropped on our side, so the changes didn’t start. Ask for them here.'
+              : 'The call dropped on our side, so the draft didn’t start. Ask for it here.',
+          )
       }
       closeTimer.current = setTimeout(teardown, CLOSE_TIMEOUT_MS)
     },

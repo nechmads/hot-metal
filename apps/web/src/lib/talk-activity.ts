@@ -54,6 +54,7 @@ export function stepDetail(tool: string, input: unknown): string | null {
   if (!input || typeof input !== 'object') return null
   const record = input as Record<string, unknown>
   if (tool === 'crawl_url') return typeof record.url === 'string' ? hostOf(record.url) : null
+  if (tool === 'get_draft') return typeof record.version === 'number' ? `version ${record.version}` : null
   const text = record.query ?? record.question
   return typeof text === 'string' && text.trim() ? clip(text) : null
 }

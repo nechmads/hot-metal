@@ -12,6 +12,9 @@ const STEP_ICON: Record<string, IconName> = {
   crawl_url: 'page',
   ask_question: 'spark',
   research_topic: 'layers',
+  get_current_draft: 'notes',
+  get_draft: 'notes',
+  list_drafts: 'notes',
 }
 
 /** Chips shown before the rest fold into "+N". */
@@ -94,9 +97,10 @@ function Sources({ sources }: { sources: TalkSource[] }) {
  * glows with the partner's voice and ripples with yours; while the partner
  * looks something up, sparks circle it and the trail below shows each search
  * and page as it happens; what it finds collects as chips. Then the two ways
- * out: back to typing, or on to the first draft.
+ * out: back to typing, or on to the first draft (with a draft, `revising`, on
+ * to the changes).
  */
-export function TalkPanel({ talk }: { talk: Talk }) {
+export function TalkPanel({ talk, revising }: { talk: Talk; revising: boolean }) {
   const { status, captions, lookingUp, muted, research } = talk
   const live = status === 'live'
   const thinking = live && (lookingUp || research.busy)
@@ -176,7 +180,7 @@ export function TalkPanel({ talk }: { talk: Talk }) {
         </button>
         <button type="button" className="vbtn solid sm talk-write" onClick={() => void talk.end(true)} disabled={!live}>
           <Icon name="pen" small />
-          Write the draft
+          {revising ? 'Make the changes' : 'Write the draft'}
         </button>
       </div>
     </div>

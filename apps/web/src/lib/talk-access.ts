@@ -1,5 +1,5 @@
 /**
- * Who may use Talk (live voice before the first draft).
+ * Who may use Talk (live voice with the writing partner).
  *
  * `TALK_ALLOWLIST` is a var in `wrangler.jsonc`: `*` for everyone, or a comma-
  * or whitespace-separated list of Clerk user IDs (`user_…`) and/or email

@@ -639,7 +639,7 @@ Success: HTTP 200
 | `email`, `name` | string | From the current Clerk session claims. |
 | `tier` | string | The account's plan tier. |
 | `defaultStyleId` | string or null | The account's default voice (a writing style ID), or `null`. |
-| `talk` | boolean | Whether this user may use Talk, the live voice conversation (see [Talk](#talk-live-voice-before-the-first-draft-prototype)). `true` only when `OPENAI_API_KEY` is set and `TALK_ALLOWLIST` is `*` or lists the user's ID or email. |
+| `talk` | boolean | Whether this user may use Talk, the live voice conversation (see [Talk](#talk-live-voice-with-the-writing-partner-prototype)). `true` only when `OPENAI_API_KEY` is set and `TALK_ALLOWLIST` is `*` or lists the user's ID or email. |
 
 Errors use `{ "error": "message" }`: 401 for a missing or invalid token, 403
 when the account is unavailable.
@@ -860,15 +860,16 @@ clearing the image doesn't remove it from a live post.
 `{ "url": "https://images.hotmetalapp.com/sessions/ses_123/inline/….png" }`,
 usable in the draft or with `select-image`.
 
-### Talk: live voice before the first draft (prototype)
+### Talk: live voice with the writing partner (prototype)
 
-Talk lets the writer talk a story through out loud with the writing partner
-before the first draft. The browser holds a WebRTC call with OpenAI GPT-Live
+Talk lets the writer talk a story through out loud with the writing partner:
+before the first draft, and after each draft to decide what to change. The browser holds a WebRTC call with OpenAI GPT-Live
 (`gpt-live-1.1`); our server creates the call and stays attached to it, so
 research the partner asks for runs on our side with the same research tools as
 the chat. The call ends when the writer goes back to typing or asks for the
-draft; the conversation then lands in the chat. See
-[dashboard-v2.md](dashboard-v2.md#talk-voice-before-the-first-draft-prototype).
+draft (or, once there is one, the changes); the conversation then lands in the
+chat, and the chat writes the first draft or a new version. See
+[dashboard-v2.md](dashboard-v2.md#talk-live-voice-with-the-writing-partner-prototype).
 
 Both routes are Clerk-authenticated, need write access to the story, and answer
 404 `{"error":"Not found"}` when Talk is off for the caller (no
@@ -903,8 +904,7 @@ Errors:
 
 - 400: invalid JSON, or `sdp` missing, blank or over 64 KB.
 - 404: Talk is off for the caller, or the story is not theirs.
-- 409: the story already has a draft (Talk is only for planning before the
-  first draft), or the writer is busy with a turn.
+- 409: the writer is busy with a turn.
 - 429: the writer has started all the calls their plan allows today
   (`talkCallsPerDay`: Creator 3, Growth 10, Enterprise 30, per UTC day). A
   call that fails to start (any other error) doesn't count.
