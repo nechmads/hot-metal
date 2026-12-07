@@ -43,7 +43,7 @@ export enum AnalyticsEvent {
   ImageGenerationStarted = 'Image Generation Started',
   ImageSelected = 'Image Selected',
 
-  // Talk (live voice call before the first draft)
+  // Talk (live voice call with the writing partner)
   TalkStarted = 'Talk Started',
   TalkEnded = 'Talk Ended',
 
@@ -132,7 +132,8 @@ export interface AnalyticsEventProperties {
   // Image Generation
   [AnalyticsEvent.ImageGenerationStarted]: { promptSource: string }
   [AnalyticsEvent.ImageSelected]: Record<string, never>
-  [AnalyticsEvent.TalkStarted]: Record<string, never>
+  /** revising: the story already had a draft, so the call was about changes. */
+  [AnalyticsEvent.TalkStarted]: { revising: boolean }
   /** reason: typing, draft, time_limit, safety, dropped, left or closed (the partner handed over, another tab, or our server). */
   [AnalyticsEvent.TalkEnded]: { reason: string; seconds: number }
 

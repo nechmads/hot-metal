@@ -1,6 +1,6 @@
 import type { Tool, ToolSet } from 'ai'
 import { stepDetail, type TalkActivity, type TalkSource, type TalkStep } from '../../lib/talk-activity'
-import { collectSources } from './backend'
+import { collectSources, findsSources } from './backend'
 
 /** The most recent finds kept for the chips. */
 const MAX_SOURCES = 12
@@ -73,7 +73,7 @@ export class TalkActivityTracker {
         return Promise.resolve(result).then(
           (output) => {
             if (reportsFailure(output)) this.finish(id, 'failed', [])
-            else this.finish(id, 'done', collectSources([output]))
+            else this.finish(id, 'done', findsSources(name) ? collectSources([output]) : [])
             return output
           },
           (error: unknown) => {

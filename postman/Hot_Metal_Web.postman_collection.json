@@ -88,7 +88,7 @@
       "item": [
         {
           "name": "Get Current User",
-          "description": "Returns the signed-in dashboard user. No parameters or body. Fields: id (Clerk user ID), email and name (from the Clerk session claims), tier (plan tier), defaultStyleId (string or null): the account's default voice, used when neither a story nor its blog has a voice. Dashboard-only Clerk auth. talk (boolean): whether the user may use Talk, the live voice conversation before the first draft; true only when OPENAI_API_KEY is set and the user's ID or email is in TALK_ALLOWLIST.",
+          "description": "Returns the signed-in dashboard user. No parameters or body. Fields: id (Clerk user ID), email and name (from the Clerk session claims), tier (plan tier), defaultStyleId (string or null): the account's default voice, used when neither a story nor its blog has a voice. Dashboard-only Clerk auth. talk (boolean): whether the user may use Talk, the live voice conversation with the writing partner (before the first draft and after each one); true only when OPENAI_API_KEY is set and the user's ID or email is in TALK_ALLOWLIST.",
           "request": {
             "method": "GET",
             "header": [
@@ -108,7 +108,7 @@
                 "me"
               ]
             },
-            "description": "Returns the signed-in dashboard user. No parameters or body. Fields: id (Clerk user ID), email and name (from the Clerk session claims), tier (plan tier), defaultStyleId (string or null): the account's default voice, used when neither a story nor its blog has a voice. Dashboard-only Clerk auth. talk (boolean): whether the user may use Talk, the live voice conversation before the first draft; true only when OPENAI_API_KEY is set and the user's ID or email is in TALK_ALLOWLIST."
+            "description": "Returns the signed-in dashboard user. No parameters or body. Fields: id (Clerk user ID), email and name (from the Clerk session claims), tier (plan tier), defaultStyleId (string or null): the account's default voice, used when neither a story nor its blog has a voice. Dashboard-only Clerk auth. talk (boolean): whether the user may use Talk, the live voice conversation with the writing partner (before the first draft and after each one); true only when OPENAI_API_KEY is set and the user's ID or email is in TALK_ALLOWLIST."
           },
           "response": [
             {
@@ -1582,11 +1582,11 @@
     },
     {
       "name": "Talk",
-      "description": "Talk (prototype): a live voice conversation with the writing partner before the first draft. Gated by the `OPENAI_API_KEY` secret and the `TALK_ALLOWLIST` var (`*` for everyone) on the hotmetal-web Worker; `GET /api/me` returns `talk: true` for users who may use it. See docs/API_GUIDE.md and docs/dashboard-v2.md.",
+      "description": "Talk (prototype): a live voice conversation with the writing partner: planning the first draft, then talking through changes to each draft. Gated by the `OPENAI_API_KEY` secret and the `TALK_ALLOWLIST` var (`*` for everyone) on the hotmetal-web Worker; `GET /api/me` returns `talk: true` for users who may use it. See docs/API_GUIDE.md and docs/dashboard-v2.md.",
       "item": [
         {
           "name": "Start a Talk Call",
-          "description": "Starts Talk: a live voice call (OpenAI GPT-Live, `gpt-live-1.1`, over WebRTC) with the story's writing partner, for planning before the first draft. The server creates the call, stays attached to it (research the partner asks for runs on our side with the chat's research tools), and returns OpenAI's SDP answer.\n\nThe browser must add its microphone track and create a data channel named `oai-events` before creating the offer, and send the offer after ICE gathering. Starting a second call on the same story ends the first.\n\n### Body\n\n| Field | Type | Required | Description |\n|---|---|---|---|\n| `sdp` | string (at most 64 KB) | **Yes** | The browser's WebRTC SDP offer. |\n\n### Response\n\n`{ \"sdp\": \"...\", \"liveSessionId\": \"sess_...\", \"maxSeconds\": 600 }`: OpenAI's SDP answer, for `setRemoteDescription({ type: 'answer', sdp })`, the call's ID for End, and the longest the call may run on the writer's plan (Creator 600, Growth 1800, Enterprise 3600 seconds; the server ends it then). If the client gives up after this succeeds, it should still call End, or the call stays open.\n\n### Possible Errors\n\n- `400` \u2014 invalid JSON, or `sdp` missing, blank or over 64 KB\n- `404` \u2014 Talk is off for the caller (`TALK_ALLOWLIST` is neither `*` nor lists them, or no `OPENAI_API_KEY`), or the story is not theirs\n- `409` \u2014 the story already has a draft, or the writer is busy with a turn\n- `429` \u2014 the writer has started all the calls their plan allows today (Creator 3, Growth 10, Enterprise 30 per UTC day); a call that fails to start doesn't count\n- `502` \u2014 OpenAI refused the call, or the server could not attach to it\n- `503` \u2014 `OPENAI_API_KEY` is not set",
+          "description": "Starts Talk: a live voice call (OpenAI GPT-Live, `gpt-live-1.1`, over WebRTC) with the story's writing partner, for planning the first draft or, once the story has one, the changes to it (the voice model gets the current draft; the backend can read every version). The server creates the call, stays attached to it (research the partner asks for runs on our side with the chat's research tools), and returns OpenAI's SDP answer.\n\nThe browser must add its microphone track and create a data channel named `oai-events` before creating the offer, and send the offer after ICE gathering. Starting a second call on the same story ends the first.\n\n### Body\n\n| Field | Type | Required | Description |\n|---|---|---|---|\n| `sdp` | string (at most 64 KB) | **Yes** | The browser's WebRTC SDP offer. |\n\n### Response\n\n`{ \"sdp\": \"...\", \"liveSessionId\": \"sess_...\", \"maxSeconds\": 600 }`: OpenAI's SDP answer, for `setRemoteDescription({ type: 'answer', sdp })`, the call's ID for End, and the longest the call may run on the writer's plan (Creator 600, Growth 1800, Enterprise 3600 seconds; the server ends it then). If the client gives up after this succeeds, it should still call End, or the call stays open.\n\n### Possible Errors\n\n- `400` \u2014 invalid JSON, or `sdp` missing, blank or over 64 KB\n- `404` \u2014 Talk is off for the caller (`TALK_ALLOWLIST` is neither `*` nor lists them, or no `OPENAI_API_KEY`), or the story is not theirs\n- `409` \u2014 the writer is busy with a turn\n- `429` \u2014 the writer has started all the calls their plan allows today (Creator 3, Growth 10, Enterprise 30 per UTC day); a call that fails to start doesn't count\n- `502` \u2014 OpenAI refused the call, or the server could not attach to it\n- `503` \u2014 `OPENAI_API_KEY` is not set",
           "request": {
             "method": "POST",
             "header": [
@@ -1621,7 +1621,7 @@
                 }
               }
             },
-            "description": "Starts Talk: a live voice call (OpenAI GPT-Live, `gpt-live-1.1`, over WebRTC) with the story's writing partner, for planning before the first draft. The server creates the call, stays attached to it (research the partner asks for runs on our side with the chat's research tools), and returns OpenAI's SDP answer.\n\nThe browser must add its microphone track and create a data channel named `oai-events` before creating the offer, and send the offer after ICE gathering. Starting a second call on the same story ends the first.\n\n### Body\n\n| Field | Type | Required | Description |\n|---|---|---|---|\n| `sdp` | string (at most 64 KB) | **Yes** | The browser's WebRTC SDP offer. |\n\n### Response\n\n`{ \"sdp\": \"...\", \"liveSessionId\": \"sess_...\", \"maxSeconds\": 600 }`: OpenAI's SDP answer, for `setRemoteDescription({ type: 'answer', sdp })`, the call's ID for End, and the longest the call may run on the writer's plan (Creator 600, Growth 1800, Enterprise 3600 seconds; the server ends it then). If the client gives up after this succeeds, it should still call End, or the call stays open.\n\n### Possible Errors\n\n- `400` \u2014 invalid JSON, or `sdp` missing, blank or over 64 KB\n- `404` \u2014 Talk is off for the caller (`TALK_ALLOWLIST` is neither `*` nor lists them, or no `OPENAI_API_KEY`), or the story is not theirs\n- `409` \u2014 the story already has a draft, or the writer is busy with a turn\n- `429` \u2014 the writer has started all the calls their plan allows today (Creator 3, Growth 10, Enterprise 30 per UTC day); a call that fails to start doesn't count\n- `502` \u2014 OpenAI refused the call, or the server could not attach to it\n- `503` \u2014 `OPENAI_API_KEY` is not set"
+            "description": "Starts Talk: a live voice call (OpenAI GPT-Live, `gpt-live-1.1`, over WebRTC) with the story's writing partner, for planning the first draft or, once the story has one, the changes to it (the voice model gets the current draft; the backend can read every version). The server creates the call, stays attached to it (research the partner asks for runs on our side with the chat's research tools), and returns OpenAI's SDP answer.\n\nThe browser must add its microphone track and create a data channel named `oai-events` before creating the offer, and send the offer after ICE gathering. Starting a second call on the same story ends the first.\n\n### Body\n\n| Field | Type | Required | Description |\n|---|---|---|---|\n| `sdp` | string (at most 64 KB) | **Yes** | The browser's WebRTC SDP offer. |\n\n### Response\n\n`{ \"sdp\": \"...\", \"liveSessionId\": \"sess_...\", \"maxSeconds\": 600 }`: OpenAI's SDP answer, for `setRemoteDescription({ type: 'answer', sdp })`, the call's ID for End, and the longest the call may run on the writer's plan (Creator 600, Growth 1800, Enterprise 3600 seconds; the server ends it then). If the client gives up after this succeeds, it should still call End, or the call stays open.\n\n### Possible Errors\n\n- `400` \u2014 invalid JSON, or `sdp` missing, blank or over 64 KB\n- `404` \u2014 Talk is off for the caller (`TALK_ALLOWLIST` is neither `*` nor lists them, or no `OPENAI_API_KEY`), or the story is not theirs\n- `409` \u2014 the writer is busy with a turn\n- `429` \u2014 the writer has started all the calls their plan allows today (Creator 3, Growth 10, Enterprise 30 per UTC day); a call that fails to start doesn't count\n- `502` \u2014 OpenAI refused the call, or the server could not attach to it\n- `503` \u2014 `OPENAI_API_KEY` is not set"
           },
           "response": [
             {
@@ -1661,7 +1661,7 @@
               "body": "{\n  \"error\": \"Not found\"\n}"
             },
             {
-              "name": "409 \u2014 Story already has a draft",
+              "name": "409 \u2014 Writer is busy",
               "status": "Conflict",
               "code": 409,
               "header": [
@@ -1670,7 +1670,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": \"This story already has a draft. Talk is for planning before the first draft.\"\n}"
+              "body": "{\n  \"error\": \"The writer is busy. Try again when it finishes.\"\n}"
             },
             {
               "name": "409 \u2014 Writer busy",

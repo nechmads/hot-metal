@@ -7,7 +7,7 @@ import { chunkForAppend, TranscriptLedger, type TranscriptItem } from '../../lib
  * time it does, it sends `session.delegation.created` (with no task text), and
  * we answer from the transcript so far: the writer agent runs Claude with the
  * research tools and we send the result back as commentary, which GPT-Live
- * says in its own words. When the writer is ready for the first draft, we close
+ * says in its own words. When the writer is ready for the draft (or the next version), we close
  * the call and hand the conversation to the text chat.
  */
 
@@ -23,7 +23,7 @@ export interface DelegationResult {
   speech: string
   /** What to keep in the story's history for drafting: the answer plus its sources. */
   notes?: string
-  /** Set when the writer agreed it's time to write the first draft. */
+  /** Set when the writer agreed it's time to write: the first draft, or the changes. */
   startWriting?: { brief: string }
 }
 
@@ -31,7 +31,7 @@ export interface TalkOutcome {
   /** GPT-Live's close reason, or ours when it never confirmed. */
   reason: string
   items: TranscriptItem[]
-  /** The writer asked for the first draft; brief is null when they asked from the UI. */
+  /** The writer asked for the draft or the changes; brief is null when they asked from the UI. */
   handoff: { brief: string | null } | null
   usageSeconds: number | null
 }

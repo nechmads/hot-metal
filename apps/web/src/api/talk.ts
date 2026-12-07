@@ -9,7 +9,7 @@ import { isTalkAllowed, TALK_MINUTES_HEADER } from '../lib/talk-access'
 import { errorHandler } from '../middleware/error-handler'
 
 /**
- * Talk: a live voice conversation with the writer before the first draft.
+ * Talk: a live voice conversation with the writer, to plan the first draft or the changes to one.
  * The browser sends its WebRTC offer here; the story's writer agent creates the
  * GPT-Live session, attaches to it, and returns OpenAI's answer.
  */

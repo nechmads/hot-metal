@@ -707,12 +707,13 @@ blogs fall back to the default voice and whether they lose their default.
 Tests: `test/fal-images.spec.ts`, `test/images-http.spec.ts`,
 `test/image-quota.spec.ts`.
 
-## Talk: voice before the first draft (prototype)
+## Talk: live voice with the writing partner (prototype)
 
-The writer can talk a story through out loud instead of typing, while the plan
-is still forming. Talk covers ideas, questions and quick research. When the
-writer is ready for the first draft, the call ends and the draft is written in
-the text chat as usual. Built on branch `claude/voice-mode-v2-ux-857f31`.
+The writer can talk a story through out loud instead of typing: before the
+first draft, while the plan is still forming, and after each draft, to decide
+what to change. Talk covers ideas, questions, quick research and reactions to
+the draft. When the writer is ready for the draft (or the changes), the call
+ends and the text chat writes it as usual: the first draft, or a new version. Built on branch `claude/voice-mode-v2-ux-857f31`.
 
 **Why GPT-Live.** We compared Gemini Live, ElevenLabs (Speech Engine and Eleven
 Realtime) and OpenAI (gpt-realtime-2.1 and GPT-Live). The writer wanted a
@@ -739,28 +740,53 @@ writer's `TalkQuota` Durable Object, which shares `DailyQuota` with
 `talkMinutesPerCall` (below). At about $0.05 a minute, a Creator's worst day
 is about $1.50 of GPT-Live plus the Claude lookups.
 
-**Analytics.** `Talk Started` when the call goes live; `Talk Ended` with
+**Analytics.** `Talk Started` when the call goes live, with `revising` (the
+story already had a draft); `Talk Ended` with
 `reason` (typing, draft, time_limit, safety, dropped, left, or closed when
 the partner handed over, another tab took over, or our server ended it) and
 `seconds`. In the writing room the mic takes the send
-button's place while the message box is empty, before the story has a draft
-and while no turn is running.
+button's place while the message box is empty and no turn is running, with or
+without a draft.
 
 **How a call works.**
 
 1. The browser asks for the mic, makes a WebRTC offer with an `oai-events`
    data channel, and posts it to `POST /api/sessions/:id/talk`.
 2. The story's `WriterAgent` (`handleTalkStart`) creates the GPT-Live session
-   with our persona prompt, the recent chat as context and client delegation
-   on (`agent/talk/live-api.ts`), then attaches to it as a *sideband*
-   WebSocket. Audio flows browser↔OpenAI directly; the browser's data channel
+   with client delegation on (`agent/talk/live-api.ts`), then attaches to it
+   as a *sideband* WebSocket. What the voice model knows (`prompts.ts`):
+   - Its instructions: the persona prompt, either for planning or, once the
+     story has a draft, for talking about changes (and, if the post is live,
+     that a new version changes it only through "Update post"). With a draft
+     they end with the current draft itself, up to about 9,000 tokens (some
+     27,000 characters of English); past that it is told the backend has the
+     rest. GPT-Live caps instructions at 16,384 tokens and can't change them
+     after the call starts, but keeps them when it condenses a long call (past
+     90% of its 128,000-token context it restarts the voice engine with the
+     instructions and about 8,192 tokens of recent history). The draft comes
+     last so that, if anything were cut, it would be draft text, not the rules.
+   - Its starting history: as much of the text chat as fits, newest first.
+     GPT-Live takes at most 128 messages and 8,192 tokens there; we send up to
+     120 messages and about 6,000 tokens. Only text is sent (not tool calls).
+   We can't run OpenAI's tokenizer in the Worker, so `estimateTokens` guesses
+   on the high side: three ASCII characters a token (English prose averages
+   about four), and a whole token for any other character (close to Chinese
+   and Japanese; generous for Hebrew or Russian). Titles are capped too.
+   Talking about changes, the partner keeps track of the ones agreed, sums
+   them up when the writer seems done, and hands off only after a yes (or an
+   outright "make them now"); agreeing to one change isn't a hand-off.
+   Claude, behind it, always gets the whole chat. Audio flows browser↔OpenAI directly; the browser's data channel
    may only send `session.close`.
 3. `TalkSession` (`agent/talk/talk-session.ts`) listens on the sideband. It
    keeps a timed transcript of both sides (`lib/talk-transcript.ts`, shared with the browser's captions). On
    `session.delegation.created` (which carries no task text) it waits 700 ms
    for the transcript to catch up, then gives Claude (`claude-sonnet-5`) the
-   transcript and the chat's research tools: web and news search, read a page,
-   quick answers and deep research (`backend.ts`). Claude's short spoken answer
+   transcript, the whole text chat and the chat's research tools: web and news
+   search, read a page, quick answers and deep research (`backend.ts`). Once
+   the story has a draft it also gets the chat's own read-only draft tools
+   (`get_current_draft`, `get_draft`, `list_drafts`; never `save_draft`), so it
+   sees edits the writer made during the call and earlier versions. Whether
+   there is a draft is checked on every lookup. Claude's short spoken answer
    goes back as `session.commentary.append`, cut into chunks under the 500-token
    limit; the research and its sources are kept as notes. Delegations run one
    at a time, with at most 8 waiting. A call lasts at most as long as the
@@ -768,23 +794,25 @@ and while no turn is running.
    Creator 10, Growth 30, Enterprise 60 minutes). The Worker passes the
    allowance to the agent in the `x-talk-max-minutes` header; at the limit the
    call ends like "Back to typing" (a hand-off already under way still writes
-   the draft). The browser shows a countdown in the last minute.
+   the draft or the changes). The browser shows a countdown in the last minute.
    While a call is open the agent holds the Agents SDK's `keepAlive()` (an
    alarm every 30 s). Between lookups nothing reaches the Durable Object except
    OpenAI's events on its own outbound socket, and after 15 minutes an outbound
    connection no longer keeps an object from being evicted, so without the
    heartbeat a quiet stretch of a minute or two could drop a long call.
-4. The call ends in one of three ways: "Back to typing", "Write the draft", or
-   Claude deciding the plan is settled (it calls `start_writing_draft` with a
-   brief), in which case GPT-Live says so before we close. We send
+4. The call ends in one of three ways: "Back to typing", "Write the draft"
+   ("Make the changes" once there is a draft), or Claude deciding the plan or
+   the changes are settled (it calls `start_writing_draft` with a brief), in
+   which case GPT-Live says so before we close. We send
    `session.close`, and hang up if OpenAI doesn't confirm within 10 seconds.
    "Back to typing" always wins: pressed while the partner is handing over, no
    draft is written. Each end request names its call (`liveSessionId`), so one
    tab can't end another tab's call.
 5. `finishTalk` adds the conversation (one message per side in turn, tagged
    `metadata.source: 'talk'`) and the research notes to the chat. When the
-   writer asked for the draft, it then runs a normal writer turn that starts
-   the first draft from the conversation and the brief.
+   writer asked for the draft, it then runs a normal writer turn from the
+   conversation and the brief: the first draft, or, when the story already has
+   one, the agreed changes saved as a new version.
 
 **What the writer sees.** The call takes the message list's place. A drop of
 molten metal (echoing the logo's amber dot) glows with the partner's voice and
@@ -795,9 +823,10 @@ smaller and quieter below it. The orb stays in one place while the rest
 changes below it.
 
 While the partner looks something up, sparks circle the drop and the status
-line says what it is doing ("Searching the web…", "Reading the page…"). Each
-research step shows in a small trail as it happens: the tool, its query, page
-host or question, then a check (or a cross if it failed). Deep research adds
+line says what it is doing ("Searching the web…", "Reading the page…",
+"Reading the draft…"). Each step shows in a small trail as it happens: the
+tool, its query, page host, question or draft version, then a check (or a
+cross if it failed). Reading a draft never adds its citations as finds. Deep research adds
 "Deeper research takes about a minute." The sources found collect as chips
 (the page's host, linking to it) for the rest of the call; the twelve newest
 are kept and the panel shows the last six. If the browser blocks the partner's
@@ -811,7 +840,10 @@ already uses. `useWriterChat` passes messages the chat client doesn't handle to
 `useTalk`, which keeps only those for its own call.
 
 **Limits and open questions.** The transcript is OpenAI's speech recognition,
-so names may be misheard; the hand-off message says so. Interrupting GPT-Live
+so names may be misheard; the hand-off message says so. The voice model sees
+the draft as it was when the call started; edits the writer makes during the
+call reach it only through Claude's lookups, and the instructions ask it to
+delegate when the writer says they changed the draft. Interrupting GPT-Live
 does not cancel a lookup already running. A call lives in the Durable Object's
 memory: if the object restarts, the call drops and the conversation so far is
 lost. If our sideband connection drops, we hang the call up (otherwise the
@@ -833,5 +865,5 @@ activity), `TalkPanel.tsx` (the orb, status, last line from each side, the
 research trail and sources, the two ways out), `ChatPane.tsx`,
 `lib/talk-activity.ts`, `agent/talk/activity.ts`.
 The feature is called Talk because "Voice" already means writing styles.
-Tests: `test/talk.spec.ts`. API: [API_GUIDE.md](API_GUIDE.md#talk-live-voice-before-the-first-draft-prototype).
+Tests: `test/talk.spec.ts`. API: [API_GUIDE.md](API_GUIDE.md#talk-live-voice-with-the-writing-partner-prototype).
 

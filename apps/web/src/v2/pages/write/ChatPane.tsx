@@ -102,7 +102,7 @@ interface ChatPaneProps {
  * any running turn survive closing the panel.
  */
 export function ChatPane({ session, chatToken, open, focusRequest, onClose, phase, hasDraft, draftCount, onStateUpdate, onTurnDone }: ChatPaneProps) {
-  const talk = useTalk(session.id)
+  const talk = useTalk(session.id, hasDraft)
   const { messages, status, isServerStreaming, isRecovering, error, sendMessage, stop } = useWriterChat({
     sessionId: session.id,
     chatToken,
@@ -200,8 +200,9 @@ export function ChatPane({ session, chatToken, open, focusRequest, onClose, phas
     )
 
   const step = craftStep(phase, hasDraft)
-  // Talk is for planning before the first draft; with an empty box the mic takes the send button's place.
-  const canTalk = !!user?.talk && !hasDraft && draftCount !== null && !pending && !isServerStreaming
+  // Talk plans the first draft, then the changes to each one; it waits while a turn runs.
+  // With an empty box the mic takes the send button's place.
+  const canTalk = !!user?.talk && draftCount !== null && !pending && !isServerStreaming
   const showMic = canTalk && !draft.trim()
 
   return (
@@ -220,7 +221,7 @@ export function ChatPane({ session, chatToken, open, focusRequest, onClose, phas
           </span>
         ))}
       </div>
-      {talking && <TalkPanel talk={talk} />}
+      {talking && <TalkPanel talk={talk} revising={hasDraft} />}
       <div className="msgs" ref={scroller} hidden={talking}>
         {talk.error && (
           <div className="chat-err" role="alert">

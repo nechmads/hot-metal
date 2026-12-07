@@ -61,6 +61,23 @@ Pitfalls from the 2026-12-06 research (re-check docs; these move fast):
   the agent *sending*, so neither counts as activity for the object; only
   OpenAI's events on its own outbound socket reach it, and an outbound
   connection stops preventing eviction after 15 minutes.
+- Talk after a draft (decided by the user 2026-12-07): the mic stays after
+  each draft so the writer can talk through changes; the call hands off to the
+  text chat, which saves a new version. The user wants the voice agent to get
+  the whole conversation and, with a draft, the text chat's own draft tools.
+  How that maps onto GPT-Live: Claude (backend) gets the full chat plus
+  read-only `get_current_draft` / `get_draft` / `list_drafts` (never
+  `save_draft`); the voice model gets the draft in its instructions and as
+  much recent chat as fits its starting history.
+- GPT-Live limits (docs read 2026-12-07, live-conversations guide):
+  instructions ≤ 16,384 tokens and immutable after start; starting `input`
+  ≤ 128 messages and 8,192 tokens; 128k context, and past 90% it restarts the
+  voice engine with the instructions + ~8,192 tokens of history (so durable
+  context belongs in instructions). After start only
+  `session.instructions|thinking|commentary.append` (500 tokens each) add
+  context. Budgets are estimated in `prompts.ts` `estimateTokens`.
+- Revising by voice, the partner must collect agreed changes and confirm
+  before handing off; agreeing to one change is not a hand-off.
 - "Voice" already names writing styles in v2 (`src/v2/pages/voice/`); the
   spoken-conversation feature needs a different name in UI and code.
 

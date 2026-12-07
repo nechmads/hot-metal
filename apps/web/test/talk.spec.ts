@@ -1,12 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import { chunkForAppend, TranscriptLedger } from '../src/lib/talk-transcript'
 import { HANDOFF_SPEECH_MS, TalkSession, type DelegationResult, type SocketLike, type TalkOutcome } from '../src/agent/talk/talk-session'
-import { collectSources, handoffMessage, talkItemsToMessages } from '../src/agent/talk/backend'
-import { liveInputFromHistory } from '../src/agent/talk/prompts'
+import { collectSources, handoffMessage, pickTalkTools, runTalkBackend, talkItemsToMessages } from '../src/agent/talk/backend'
+import { backendInstructions, estimateTokens, liveInputFromHistory, liveInstructions } from '../src/agent/talk/prompts'
 import { isTalkAllowed } from '../src/lib/talk-access'
 import { parseTalkActivity, stepDetail } from '../src/lib/talk-activity'
 import { TalkActivityTracker } from '../src/agent/talk/activity'
-import type { ToolSet } from 'ai'
+import { tool, type ToolSet } from 'ai'
+import { MockLanguageModelV4 } from 'ai/test'
+import { z } from 'zod'
 
 describe('TranscriptLedger', () => {
   it('joins close fragments from one speaker and splits after a pause', () => {
@@ -303,8 +305,15 @@ describe('talk messages', () => {
   })
 
   it('writes the hand-off with and without a brief', () => {
-    expect(handoffMessage(null)).toContain('write the first draft now')
-    expect(handoffMessage('Angle: cost')).toContain('Brief from our conversation:\nAngle: cost')
+    expect(handoffMessage(null, false)).toContain('write the first draft now')
+    expect(handoffMessage('Angle: cost', false)).toContain('Brief from our conversation:\nAngle: cost')
+  })
+
+  it('asks for a new version, not a first draft, once there is a draft', () => {
+    const message = handoffMessage('Cut the second section', true)
+    expect(message).toContain('save a new version of the draft')
+    expect(message).not.toContain('first draft')
+    expect(message).toContain('Brief from our conversation:\nCut the second section')
   })
 
   it('collects sources from the research tools without duplicates', () => {
@@ -322,15 +331,169 @@ describe('talk messages', () => {
   })
 
   it('seeds GPT-Live with recent chat text and a greeting', () => {
-    const input = liveInputFromHistory([
-      { id: '1', role: 'user', parts: [{ type: 'text', text: 'A post on remote work' }] },
-      { id: '2', role: 'assistant', parts: [{ type: 'text', text: 'Who is it for?' }] },
-      { id: '3', role: 'assistant', parts: [{ type: 'step-start' }] },
-    ])
+    const input = liveInputFromHistory(
+      [
+        { id: '1', role: 'user', parts: [{ type: 'text', text: 'A post on remote work' }] },
+        { id: '2', role: 'assistant', parts: [{ type: 'text', text: 'Who is it for?' }] },
+        { id: '3', role: 'assistant', parts: [{ type: 'step-start' }] },
+      ],
+      false,
+    )
     expect(input.map((m) => m.role)).toEqual(['user', 'assistant', 'developer'])
     expect(input[1].content[0]).toEqual({ type: 'output_text', text: 'Who is it for?' })
     expect(input[2].content[0].text).toContain('switched from typing to talking')
-    expect(liveInputFromHistory([])[0].content[0].text).toContain('ask what this story is about')
+    expect(liveInputFromHistory([], false)[0].content[0].text).toContain('ask what this story is about')
+    expect(liveInputFromHistory([], true)[0].content[0].text).toContain('ask what they would like to change')
+  })
+
+  it('keeps as much chat as fits, newest first, within the message and size limits', () => {
+    const chat = Array.from({ length: 200 }, (_, i) => ({ id: String(i), role: 'user' as const, parts: [{ type: 'text' as const, text: `m${i}` }] }))
+    const input = liveInputFromHistory(chat, true)
+    expect(input.length).toBeLessThanOrEqual(128)
+    expect(input[input.length - 2].content[0].text).toBe('m199')
+    const long = Array.from({ length: 10 }, (_, i) => ({ id: String(i), role: 'user' as const, parts: [{ type: 'text' as const, text: `${i}`.repeat(5000) }] }))
+    expect(liveInputFromHistory(long, true).length).toBe(4) // three messages of 5,000 characters, then the greeting
+    // Chinese takes about a token a character, so far fewer characters fit.
+    const chinese = Array.from({ length: 10 }, (_, i) => ({ id: String(i), role: 'user' as const, parts: [{ type: 'text' as const, text: '远'.repeat(2000) }] }))
+    expect(liveInputFromHistory(chinese, true).length).toBe(4) // three messages, then the greeting
+  })
+
+  it('picks up the conversation by voice when there is chat as well as a draft', () => {
+    const input = liveInputFromHistory([{ id: '1', role: 'user', parts: [{ type: 'text', text: 'Make it shorter' }] }], true)
+    expect(input[1].content[0].text).toContain('switched from typing to talking')
+  })
+})
+
+describe('talk prompts', () => {
+  const story = { title: 'Remote work', seedContext: null }
+  const draft = { version: 2, title: 'Why remote work works', content: 'Offices are loud.\n\nRemote teams ship more.' }
+
+  it('plans the first draft when there is none', () => {
+    const text = liveInstructions(story, null)
+    expect(text).toContain('before it is written')
+    expect(text).toContain('Start writing')
+    expect(text).not.toContain('<draft>')
+    expect(text).toContain('Interruption policy')
+  })
+
+  it('puts the draft in front of the partner and talks about changes', () => {
+    const text = liveInstructions(story, draft)
+    expect(text).toContain('The current draft (version 2)')
+    expect(text).toContain('Title: Why remote work works\n\nOffices are loud.')
+    expect(text).toContain('Make the changes')
+    expect(text).toContain('Read the drafts')
+    expect(text).toContain('Interruption policy')
+    expect(text).not.toContain('[The draft continues')
+  })
+
+  it('estimates tokens high, a whole token for each non-ASCII character', () => {
+    expect(estimateTokens('abcdef')).toBe(2)
+    expect(estimateTokens('abcdefg')).toBe(3)
+    expect(estimateTokens('远程工作')).toBe(4)
+    expect(estimateTokens('')).toBe(0)
+  })
+
+  it('cuts a very long draft by tokens, keeps the policies before it, and says the backend has the rest', () => {
+    const english = liveInstructions(story, { ...draft, content: 'x'.repeat(50_000) })
+    expect(english).toContain('[The draft continues; ask the backend to read the rest.]')
+    expect(english).toContain('Delegation policy')
+    expect(english.indexOf('Delegation policy')).toBeLessThan(english.indexOf('<draft>'))
+    // GPT-Live caps instructions at 16,384 tokens, in any language.
+    expect(estimateTokens(english)).toBeLessThan(12_000)
+    const chinese = liveInstructions({ ...story, seedContext: '笔记'.repeat(2000) }, { ...draft, content: '远'.repeat(50_000) })
+    expect(chinese).toContain('[The draft continues')
+    expect(estimateTokens(chinese)).toBeLessThan(12_000)
+  })
+
+  it('collects changes and asks before handing off', () => {
+    const text = liveInstructions(story, draft)
+    expect(text).toContain('Agreeing on a change is not a reason to make it now')
+    expect(text).toContain('The writer agrees to a single change while you are still going through the draft.')
+    expect(text).toContain('hand the conversation to the text chat')
+    expect(backendInstructions(story, true)).toContain('Agreeing to one change while still going through the draft is not that')
+  })
+
+  it('caps a runaway title', () => {
+    const text = liveInstructions({ ...story, title: 'T'.repeat(5000) }, { ...draft, title: 'D'.repeat(5000) })
+    expect(text).not.toContain('T'.repeat(301))
+    expect(text).not.toContain('D'.repeat(301))
+    expect(text).toContain('T'.repeat(300))
+  })
+
+  it('tells both models when the post is already live', () => {
+    expect(liveInstructions({ ...story, published: true }, draft)).toContain('The post is already published')
+    expect(backendInstructions({ ...story, published: true }, true)).toContain('Update post')
+    expect(liveInstructions(story, draft)).not.toContain('already published')
+  })
+
+  it('gives the backend the draft tools only with a draft, and never save_draft', () => {
+    const fake = (names: string[]) => Object.fromEntries(names.map((n) => [n, { description: n }])) as unknown as ToolSet
+    const research = fake(['search_web', 'search_news', 'crawl_url', 'ask_question', 'research_topic', 'proofread_draft'])
+    const drafts = fake(['save_draft', 'get_current_draft', 'get_draft', 'list_drafts'])
+    expect(Object.keys(pickTalkTools(research, null)).sort()).toEqual(['ask_question', 'crawl_url', 'research_topic', 'search_news', 'search_web'])
+    const revising = Object.keys(pickTalkTools(research, drafts))
+    expect(revising).toEqual(expect.arrayContaining(['get_current_draft', 'get_draft', 'list_drafts', 'search_web']))
+    expect(revising).not.toContain('save_draft')
+    expect(revising).not.toContain('proofread_draft')
+  })
+
+  it("tells the backend to read the draft and brief the changes once there is one", () => {
+    expect(backendInstructions(story, true)).toContain('get_current_draft')
+    expect(backendInstructions(story, true)).toContain('confirmed they are done discussing changes')
+    expect(backendInstructions(story, false)).not.toContain('get_current_draft')
+    expect(backendInstructions(story, false)).toContain('first draft written now')
+  })
+})
+
+describe('runTalkBackend', () => {
+  const usage = {
+    inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+    outputTokens: { total: 5, text: 5, reasoning: 0 },
+  }
+  const call = (id: string, toolName: string, input: unknown) => ({ type: 'tool-call' as const, toolCallId: id, toolName, input: JSON.stringify(input) })
+
+  it('reads the draft with the text chat tool, and lists only research as sources', async () => {
+    const model = new MockLanguageModelV4({
+      doGenerate: [
+        {
+          content: [call('c1', 'get_current_draft', {}), call('c2', 'search_web', { query: 'remote stats' })],
+          finishReason: { unified: 'tool-calls', raw: undefined },
+          usage,
+          warnings: [],
+        },
+        {
+          content: [call('c3', 'start_writing_draft', { brief: 'Tighten the opening' })],
+          finishReason: { unified: 'tool-calls', raw: undefined },
+          usage,
+          warnings: [],
+        },
+        { content: [{ type: 'text', text: 'Switching to writing now.' }], finishReason: { unified: 'stop', raw: undefined }, usage, warnings: [] },
+      ],
+    })
+    const tools = {
+      get_current_draft: tool({
+        inputSchema: z.object({}),
+        execute: async () => ({ found: true, content: 'Offices are loud.', citations: [{ url: 'https://old-citation.example', title: 'Old' }] }),
+      }),
+      search_web: tool({
+        inputSchema: z.object({ query: z.string() }),
+        execute: async () => ({ results: [{ url: 'https://new.example', title: 'New' }] }),
+      }),
+    }
+    const result = await runTalkBackend({
+      model,
+      story: { title: 'Remote work', seedContext: null },
+      revising: true,
+      history: [],
+      transcript: 'Writer: make the changes',
+      tools,
+      signal: new AbortController().signal,
+    })
+    expect(result.startWriting).toEqual({ brief: 'Tighten the opening' })
+    expect(result.notes).toContain('https://new.example')
+    expect(result.notes).not.toContain('old-citation')
+    const offered = model.doGenerateCalls[0].tools?.find((t) => t.name === 'start_writing_draft')
+    expect(offered && 'description' in offered ? offered.description : '').toContain('new version of the draft')
   })
 })
 
@@ -358,6 +521,8 @@ describe('talk activity', () => {
     expect(stepDetail('crawl_url', { url: 'javascript:alert(1)' })).toBeNull()
     expect(stepDetail('research_topic', { question: 'x'.repeat(200) })?.length).toBe(80)
     expect(stepDetail('search_web', null)).toBeNull()
+    expect(stepDetail('get_draft', { version: 1 })).toBe('version 1')
+    expect(stepDetail('get_current_draft', {})).toBeNull()
   })
 
   it('reports each tool call as it starts and ends, and keeps the sources', async () => {
@@ -413,6 +578,18 @@ describe('talk activity', () => {
     expect(urls).not.toContain('https://s7.example')
     expect(urls).toContain('https://s1.example')
     expect(urls.slice(-3)).toEqual(['https://s10.example', 'https://s9.example', 'https://news.example/a'])
+  })
+
+  it("shows reading the draft, without its citations as finds", async () => {
+    let latest: { busy: boolean; steps: { state: string }[]; sources: { url: string }[] } | null = null
+    const tracker = new TalkActivityTracker((snapshot) => (latest = snapshot))
+    const tools = tracker.observe({
+      get_current_draft: { execute: async () => ({ found: true, citations: [{ url: 'https://cited.example', title: 'Cited' }] }) },
+    } as unknown as ToolSet)
+    tracker.begin()
+    await (tools.get_current_draft.execute as (input: unknown, options: { toolCallId: string }) => Promise<unknown>)({}, { toolCallId: 'd1' })
+    expect(latest!.steps).toEqual([{ id: 'd1', tool: 'get_current_draft', detail: null, state: 'done' }])
+    expect(latest!.sources).toEqual([])
   })
 
   it('reads only well-formed activity messages', () => {
