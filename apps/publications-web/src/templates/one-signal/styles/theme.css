@@ -141,7 +141,11 @@ html.one-signal body {
 
 /* ------------------------------------------------------------------ shared */
 
+/* `width: 100%` matters: the home hero's wrapper is a direct child of the
+   flex-column <body>, where `margin-inline: auto` alone shrinks the box to its
+   content and centres it, squeezing the lead story into a narrow column. */
 .sig-wrap {
+  width: 100%;
   max-width: var(--max-width-wide);
   margin-inline: auto;
   padding-inline: var(--sig-pad);

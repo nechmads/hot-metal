@@ -96,14 +96,30 @@ function Body({ look, d }: { look: LookId; d: MockContent }) {
       return (
         <>
           <div className="hd">
-            <i />
+            <i>{d.name.charAt(0)}</i>
             {n}
+            <nav>
+              <span>Home</span>
+              <span>RSS</span>
+            </nav>
           </div>
-          <h5 className="clamp">{t0}</h5>
-          <div className="ul" />
+          <div className="hero">
+            <div>
+              <em>{'// Featured'}</em>
+              <h5 className="clamp">{t0}</h5>
+              <Bars n={3} />
+            </div>
+            <div className="art">{d.name.charAt(0)}</div>
+          </div>
           <ul>
-            <li>{t1}</li>
-            <li>{t2}</li>
+            <li>
+              <b>01</b>
+              <span>{t0}</span>
+            </li>
+            <li>
+              <b>02</b>
+              <span>{t1}</span>
+            </li>
           </ul>
         </>
       )

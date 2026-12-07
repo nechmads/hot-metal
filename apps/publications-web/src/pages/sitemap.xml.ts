@@ -4,7 +4,7 @@ import { resolvePublicationForPage } from '../lib/resolve-or-redirect';
 import { listPublishedPosts } from '../dl/posts';
 
 export async function GET(context: APIContext): Promise<Response> {
-  const resolved = await resolvePublicationForPage(context.locals, context.request, env.DAL, env.DEV_PUBLICATION_SLUG, env.DOMAIN_CACHE);
+  const resolved = await resolvePublicationForPage(context.locals, context.request, env.DAL, env.DEV_PUBLICATION_SLUG);
 
   if (!resolved || resolved instanceof Response) {
     if (resolved instanceof Response) return resolved;
