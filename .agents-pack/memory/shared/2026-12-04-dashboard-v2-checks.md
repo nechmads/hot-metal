@@ -13,7 +13,7 @@ tags:
 created_at: "2026-12-04"
 updated_at: "2026-12-07"
 created_by: "claude"
-verified_at: "2026-12-05"
+verified_at: "2026-12-07"
 supersedes: []
 superseded_by: null
 ---
@@ -109,6 +109,14 @@ superseded_by: null
   (`autopilotReport` in `pages/blogs/autopilot.ts`). Where each event is sent
   is listed in `docs/analytics.md`; `Signed In`/`Signed Up` were never sent,
   even by classic.
+- For a layout-only check (CSS or one self-contained component), no mocks are
+  needed: a throwaway `index.html` + `main.tsx` that imports `v2.css` and the
+  component, served by a minimal Vite config (just `@vitejs/plugin-react`) on
+  its own `strictPort`, is enough. Another session's dev server often holds
+  5173. Delete it before committing.
+- A grid child that switches to `position: fixed` (the chat bottom sheet
+  below 900px) leaves the grid, and the next children auto-place into its
+  cells. Give `.wbody` children explicit `grid-area`s.
 
 ## Evidence
 
@@ -129,3 +137,6 @@ superseded_by: null
   above. Harness flags added: `?domain`, `?domainok`, `?domainfail`,
   `?plan=growth|canceled|past_due`, `?nosocial`, `?expired`,
   `?fail=comments|approve|cdelete|delete|domain|portal|cancel|conns|disconnect|oauth|prefs|pref|keys|newkey|revoke|mcp|narrow`.
+- Writing-room split (2026-12-07, commit `9d87cc3`): a minimal harness checked
+  the 50/50 split, dragging, keyboard and the phone sheet; explicit grid areas
+  kept the draft in column 3 while the sheet was open.
