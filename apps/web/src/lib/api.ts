@@ -125,15 +125,6 @@ export async function createSession(opts?: { title?: string; publicationId?: str
   })
 }
 
-export async function deleteSession(id: string): Promise<void> {
-  // Backend has no DELETE endpoint — archive instead
-  await request(`/api/sessions/${id}`, {
-    method: 'PATCH',
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ status: 'archived' }),
-  })
-}
-
 export async function fetchSession(id: string): Promise<Session> {
   return request<Session>(`/api/sessions/${id}`)
 }
@@ -156,22 +147,9 @@ export async function updateSession(
   })
 }
 
-
-export async function fetchSessionsByPublication(pubId: string, status?: Session['status']): Promise<Session[]> {
-  const params = status ? `?status=${status}` : ''
-  const result = await request<{ data: Session[] }>(`/api/publications/${pubId}/sessions${params}`)
-  return result.data
-}
-
 export async function fetchPublishedPosts(pubId: string): Promise<{ id: string; title: string; slug: string; createdAt: string; author: string }[]> {
   const result = await request<{ data: { id: string; title: string; slug: string; createdAt: string; author: string }[] }>(`/api/publications/${pubId}/posts`)
   return result.data
-}
-
-export async function editPublishedPost(pubId: string, postId: string): Promise<Session> {
-  return request<Session>(`/api/publications/${pubId}/posts/${postId}/edit`, {
-    method: 'POST',
-  })
 }
 
 export async function fetchCmsPost(sessionId: string): Promise<{ slug: string; author: string; tags?: string; excerpt?: string; hook?: string }> {
@@ -432,36 +410,11 @@ export async function deleteTopic(id: string): Promise<void> {
 
 // --- Ideas ---
 
-export async function fetchIdeasCount(pubId: string): Promise<number> {
-  const result = await request<{ count: number }>(`/api/publications/${pubId}/ideas/count`)
-  return result.count
-}
-
-export async function fetchNewIdeasCount(): Promise<number> {
-  const result = await request<{ count: number }>('/api/ideas/new-count')
-  return result.count
-}
-
-export async function fetchRecentIdeas(limit = 8): Promise<Idea[]> {
-  const result = await request<{ data: Idea[] }>(`/api/ideas/recent?limit=${limit}`)
-  return result.data
-}
-
-export async function fetchIdeas(pubId: string, status?: IdeaStatus): Promise<Idea[]> {
-  const params = status ? `?status=${status}` : ''
-  const result = await request<{ data: Idea[] }>(`/api/publications/${pubId}/ideas${params}`)
-  return result.data
-}
-
 /** Ideas from every blog the writer owns, newest first. */
 export async function fetchAllIdeas(status?: IdeaStatus): Promise<Idea[]> {
   const params = status ? `?status=${status}` : ''
   const result = await request<{ data: Idea[] }>(`/api/ideas${params}`)
   return result.data
-}
-
-export async function fetchIdea(id: string): Promise<Idea> {
-  return request<Idea>(`/api/ideas/${id}`)
 }
 
 export async function updateIdeaStatus(id: string, status: IdeaStatus): Promise<Idea> {

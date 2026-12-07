@@ -98,21 +98,20 @@ See `packages/analytics/src/events.ts` for the full enum and typed properties ma
 1. Implement the `AnalyticsAdapter` interface from `packages/analytics/src/types.ts`
 2. Pass the adapter instance to `AnalyticsManager.init()` in the provider
 
-## Files Modified for Tracking
+## Files That Track Events
 
-Track calls were added to these files in `apps/web/src/`:
+Track calls live in these dashboard files in `apps/web/src/v2/`:
 
-- `pages/PublicationPage.tsx` — style/template changes, feed toggles, scout schedule, scout trigger, publication delete, topic CRUD
-- `pages/StylesPage.tsx` — style CRUD, duplicate, session creation from style
-- `pages/IdeasPage.tsx` — filter changes, idea dismissal
-- `pages/IdeaDetailPage.tsx` — idea review, dismiss, promote
-- `pages/SessionsPage.tsx` — session deletion
-- `pages/SettingsPage.tsx` — social connect (on OAuth callback), disconnect
-- `components/session/NewSessionModal.tsx` — session creation
-- `components/chat/ChatPanel.tsx` — chat message sent, generation stopped
-- `components/dashboard/GettingStartedChecklist.tsx` — checklist dismiss, scout trigger, session creation
-- `components/dashboard/QuickActions.tsx` — scout trigger
-- `components/draft/PublishModal.tsx` — modal open, SEO/tweet/LinkedIn auto-generate, publish (blog/LinkedIn/Twitter), publish failure
-- `components/draft/ImageGenerator.tsx` — image generation started, image selected
-- `components/publications/wizard/WizardStepComplete.tsx` — scout trigger, session creation
-- `stores/wizard-store.ts` — publication created
+- `pages/write/PublishDialog.tsx` — dialog opened, SEO auto-generate, publish (blog/LinkedIn/X), publish failure
+- `pages/write/SocialShare.tsx` — tweet auto-generate
+- `pages/write/ChatPane.tsx` — chat message sent, generation stopped
+- `pages/write/CoverImage.tsx` — image generation started, image selected
+- `pages/settings/SharingCard.tsx` — social connect (on OAuth return), disconnect
+- `pages/blogs/StartBlogFlow.tsx` — publication created
+- `pages/blogs/BlogSettingsPage.tsx` — feed toggles, publication delete
+- `pages/blogs/DomainCard.tsx` — custom domain connect, check, activate, remove
+- `pages/blogs/AutopilotPage.tsx` — topic delete
+
+The classic dashboard (removed 2026-12-07) also tracked session, idea, style,
+topic, scout and checklist events. The new dashboard doesn't send those yet,
+so they stay defined in `AnalyticsEvent` but unused.
