@@ -299,6 +299,9 @@ export function StartBlogFlow() {
       ...topics.map((t) => createTopic(made.id, { name: t })),
     ])
     if (moved.status === 'fulfilled' && storyId && move) noteStoryMoved(storyId, made.id)
+    // The topics' saves are the last ones in `rest`.
+    for (const r of rest.slice(rest.length - topics.length))
+      if (r.status === 'fulfilled') AnalyticsManager.track(AnalyticsEvent.TopicCreated, { publicationId: made.id, source: 'start-blog' })
     if (moved.status === 'rejected') toast('Couldn’t move your story to the new blog. Move it from the story.', 'error')
     else if (rest.some((r) => r.status === 'rejected'))
       toast('Some of your Autopilot choices didn’t save. Check them on the blog’s page.', 'error')

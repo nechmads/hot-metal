@@ -60,6 +60,8 @@ function AboutCard({
   const sent = useRef<About>(aboutOf(pub))
   // Only the latest save may say "Saved".
   const latest = useRef(0)
+  // Fields already reported as changed: typing autosaves often, so each counts once a visit.
+  const reported = useRef(new Set<string>())
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const ids = { name: useId(), tagline: useId(), description: useId(), author: useId(), tone: useId(), nameErr: useId() }
 
@@ -72,6 +74,11 @@ function AboutCard({
     setState('saving')
     void save(changes).then((ok) => {
       if (ok) {
+        for (const field of Object.keys(changes)) {
+          if (reported.current.has(field)) continue
+          reported.current.add(field)
+          AnalyticsManager.track(AnalyticsEvent.PublicationSettingsUpdated, { publicationId: pub.id, field })
+        }
         if (mine === latest.current) setState((s) => (s === 'saving' ? 'saved' : s))
         return
       }
@@ -288,6 +295,12 @@ function BlogSettingsFor({ id }: { id: string }) {
   }
 
   const home = `https://${pub.slug}.hotmetalapp.com`
+  const saveSetting = (changes: PubChanges, success?: string) =>
+    void save(changes, success).then((ok) => {
+      if (!ok) return
+      for (const field of Object.keys(changes))
+        AnalyticsManager.track(AnalyticsEvent.PublicationSettingsUpdated, { publicationId: pub.id, field })
+    })
   const toggleFeed = (feedType: 'partial' | 'full') => {
     const key = feedType === 'full' ? 'feedFullEnabled' : 'feedPartialEnabled'
     const enabled = !pub[key]
@@ -361,14 +374,14 @@ function BlogSettingsFor({ id }: { id: string }) {
               label="Let readers comment"
               on={pub.commentsEnabled}
               onToggle={() =>
-                void save({ commentsEnabled: !pub.commentsEnabled }, pub.commentsEnabled ? 'Comments are off.' : 'Comments are on.')
+                saveSetting({ commentsEnabled: !pub.commentsEnabled }, pub.commentsEnabled ? 'Comments are off.' : 'Comments are on.')
               }
             >
               <div className="smod">
                 <Segmented
                   label="New comments"
                   value={pub.commentsModeration}
-                  onChange={(m) => void save({ commentsModeration: m })}
+                  onChange={(m) => saveSetting({ commentsModeration: m })}
                   options={[
                     { value: 'pre-approve', label: 'I approve each one' },
                     { value: 'auto-approve', label: 'Show right away' },

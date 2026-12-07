@@ -551,7 +551,7 @@ function PublishBody({
           )}
         </>
       )}
-      <ExportTiles title={title} body={body} />
+      <ExportTiles title={title} body={body} version={version} />
     </>
   )
 }
@@ -740,7 +740,7 @@ function ShareBody({
           {error}
         </p>
       )}
-      <ExportTiles title={title} body={body} url={url} />
+      <ExportTiles title={title} body={body} url={url} version={version} />
     </>
   )
 }

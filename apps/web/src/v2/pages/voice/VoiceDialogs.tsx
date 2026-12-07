@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
+import { AnalyticsEvent, AnalyticsManager } from '@hotmetal/analytics'
 import { createStyle, deleteStyle, QuotaExceededError, updateStyle } from '@/lib/api'
 import type { WritingStyle } from '@/lib/types'
 import { errorText } from '../../lib/errors'
@@ -49,6 +50,8 @@ export function VoiceEditDialog({
       const saved = style
         ? await updateStyle(style.id, systemPrompt === style.systemPrompt?.trim() ? fields : { ...fields, systemPrompt })
         : await createStyle({ ...fields, systemPrompt })
+      if (style) AnalyticsManager.track(AnalyticsEvent.StyleUpdated, { styleId: style.id })
+      else AnalyticsManager.track(AnalyticsEvent.StyleCreated, { styleId: saved.id, method: 'manual' })
       onSaved(saved)
       toast(style ? 'Voice saved.' : `${saved.name} is ready.`)
       close()
@@ -148,6 +151,7 @@ export function RemoveVoiceDialog({
     setError(null)
     try {
       await deleteStyle(style.id)
+      AnalyticsManager.track(AnalyticsEvent.StyleDeleted, { styleId: style.id, isPrebuilt: style.isPrebuilt })
       onRemoved()
       toast(`${style.name} is removed.`)
       close()

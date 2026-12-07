@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { Idea, Session, Topic, WritingStyle } from '../src/lib/types'
+import type { Idea, ScoutSchedule, Session, Topic, WritingStyle } from '../src/lib/types'
 import {
+  autopilotReport,
   cadenceMax,
   frequencyOf,
   hourOf,
@@ -51,6 +52,36 @@ describe('Autopilot schedule', () => {
   it('shows unlimited cadence as 14', () => {
     expect(cadenceMax(-1)).toBe(14)
     expect(cadenceMax(3)).toBe(3)
+  })
+})
+
+describe('autopilotReport', () => {
+  const after = { scoutSchedule: { type: 'every_n_days' as const, days: 3, hour: 8 }, autoPublishMode: 'draft' as const }
+
+  it('reports the switch on its own', () => {
+    expect(autopilotReport(after, { scoutEnabled: false })).toEqual({ toggled: false, schedule: null })
+    expect(autopilotReport(after, { scoutEnabled: true })).toEqual({ toggled: true, schedule: null })
+  })
+
+  it('reports any timing or mode change with the schedule after it', () => {
+    const schedule = { scheduleType: 'every_n_days', publishMode: 'draft' }
+    expect(autopilotReport(after, { scoutSchedule: after.scoutSchedule })).toEqual({ toggled: null, schedule })
+    expect(autopilotReport(after, { autoPublishMode: 'draft' })).toEqual({ toggled: null, schedule })
+    expect(autopilotReport(after, { cadencePostsPerWeek: 3 })).toEqual({ toggled: null, schedule })
+    expect(autopilotReport(after, { timezone: 'Europe/London' })).toEqual({ toggled: null, schedule })
+  })
+
+  it('falls back to a daily schedule when the blog has none', () => {
+    // The Autopilot page defaults a missing schedule, so the report does too.
+    const none = null as unknown as ScoutSchedule
+    expect(autopilotReport({ scoutSchedule: none, autoPublishMode: 'ideas-only' }, { autoPublishMode: 'ideas-only' }).schedule).toEqual({
+      scheduleType: 'daily',
+      publishMode: 'ideas-only',
+    })
+  })
+
+  it('reports nothing for an empty change', () => {
+    expect(autopilotReport(after, {})).toEqual({ toggled: null, schedule: null })
   })
 })
 

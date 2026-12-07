@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useValue } from '@legendapp/state/react'
+import { AnalyticsEvent, AnalyticsManager } from '@hotmetal/analytics'
 import { getTierLimits, isUnlimited, UPGRADE_EMAIL } from '@hotmetal/shared'
 import { analyzeStyleUrl, createStyle, duplicateStyle, fetchStyles, QuotaExceededError, updateCurrentUser, updatePublication } from '@/lib/api'
 import { extractToneGuideFields } from '@/lib/tone-guide'
@@ -90,6 +91,7 @@ function LearnCard({
         sourceUrl: url,
         sampleText: guide.sample_rewrite,
       })
+      AnalyticsManager.track(AnalyticsEvent.StyleCreated, { styleId: style.id, method: 'url' })
       setAddress('')
       setLearn({ state: 'idle' })
       await onLearned(style)
@@ -333,13 +335,21 @@ export function VoicePage() {
   const { own, builtIn } = splitStyles(styles ?? [])
   const nameOf = (id: string | null) => styles?.find((s) => s.id === id)?.name
 
-  /** Make `styleId` the voice here (null: a blog goes back to the default). */
+  /**
+   * Make `styleId` the voice here (null: a blog goes back to the default).
+   * `name` is how the toast says it; `styleName` is the voice's own name, when that differs.
+   */
   const apply = useCallback(
-    async (styleId: string | null, name: string) => {
+    async (styleId: string | null, name: string, styleName = name) => {
       setBusy(styleId ?? 'default')
       try {
         if (pub) {
           upsertPub(await updatePublication(pub.id, { styleId }))
+          AnalyticsManager.track(AnalyticsEvent.PublicationStyleChanged, {
+            publicationId: pub.id,
+            styleId: styleId ?? '',
+            styleName: styleId ? styleName : 'None',
+          })
           toast(styleId ? `${pub.name} now writes in ${name}.` : `${pub.name} now uses your default voice.`)
         } else {
           const saved = await updateCurrentUser({ defaultStyleId: styleId })
@@ -357,7 +367,7 @@ export function VoicePage() {
   )
   // The save in flight, so a learned voice is applied after it (not raced by it).
   const inFlight = useRef<Promise<void>>(Promise.resolve())
-  const run = (styleId: string | null, name: string) => (inFlight.current = apply(styleId, name))
+  const run = (styleId: string | null, name: string, styleName?: string) => (inFlight.current = apply(styleId, name, styleName))
   // A card tapped while another save runs is ignored (the cards show it's busy).
   const choose = (styleId: string | null, name: string) => (busy ? Promise.resolve() : run(styleId, name))
 
@@ -376,7 +386,7 @@ export function VoicePage() {
     setStyles((s) => (s ? [style, ...s] : [style]))
     // Always applied, after any card save still running: the writer just asked for it.
     await inFlight.current
-    await run(style.id, 'your voice')
+    await run(style.id, 'your voice', style.name)
   }
 
   // Editing (a style, or 'new' for one written by hand) and removing.
@@ -401,6 +411,7 @@ export function VoicePage() {
     if (action === 'remove') return setRemoving(style)
     try {
       const copy = await duplicateStyle(style.id)
+      AnalyticsManager.track(AnalyticsEvent.StyleDuplicated, { sourceStyleId: style.id, newStyleId: copy.id })
       // A copy is made to be changed: open it. Focus goes to its card when the editor closes.
       saved(copy)
       setEditing(copy)

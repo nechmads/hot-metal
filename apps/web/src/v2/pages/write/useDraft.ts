@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { AnalyticsEvent, AnalyticsManager } from '@hotmetal/analytics'
 import { fetchDraft, fetchDrafts, updateDraft } from '@/lib/api'
 import type { Draft, DraftContent } from '@/lib/types'
 
@@ -51,6 +52,10 @@ export function useDraft(sessionId: string) {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
 
   const newest = useRef(0)
+  /** The version list has loaded once: newer versions after that were written while the room was open. */
+  const listed = useRef(false)
+  /** Versions whose hand edits were already reported (once each per visit). */
+  const editsReported = useRef(new Set<number>())
   /** Each refresh's number, so an answer that arrives after a newer request's is dropped. */
   const requestSeq = useRef(0)
   const selectedRef = useRef<number | null>(null)
@@ -105,6 +110,10 @@ export function useDraft(sessionId: string) {
         try {
           const saved = await updateDraft(sessionId, markdown, edits.title, version)
           if (!pending.current.has(version)) latestText.current.delete(version)
+          if (!editsReported.current.has(version)) {
+            editsReported.current.add(version)
+            AnalyticsManager.track(AnalyticsEvent.DraftEdited, { draftVersion: version })
+          }
           // Text and counts for reading later; the editor keeps its own copy.
           setContent((c) => (c && c.version === saved.version ? { ...c, ...saved } : c))
           setDrafts(
@@ -185,6 +194,10 @@ export function useDraft(sessionId: string) {
     setListFailed(false)
     listRetries.current = 0
     const latest = list.length ? list[list.length - 1].version : 0
+    // The writing partner saved a version since the last look (the first look only finds what's there).
+    if (listed.current && latest > newest.current)
+      AnalyticsManager.track(AnalyticsEvent.DraftCreated, { draftVersion: latest, source: 'chat' })
+    listed.current = true
     setDrafts(list)
     if (latest <= newest.current) {
       // Same versions, or fewer: publishing an older version removes the ones after it.

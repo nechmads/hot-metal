@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { AnalyticsEvent, AnalyticsManager } from '@hotmetal/analytics'
 import { updateSession } from '@/lib/api'
 import type { Session } from '@/lib/types'
 import { errorText } from '../../lib/errors'
@@ -31,6 +32,7 @@ export function DeleteStoryDialog({ session, onDeleted, onClose }: DeleteStoryDi
     setError(null)
     try {
       await updateSession(session.id, { status: 'archived' })
+      AnalyticsManager.track(AnalyticsEvent.SessionDeleted)
       toast('Story deleted.')
       onDeleted()
       close()
