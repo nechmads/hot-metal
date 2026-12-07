@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { AnalyticsEvent, AnalyticsManager } from '@hotmetal/analytics'
 import { Icon, type IconName } from '../../icons'
 import { threadText, toHtml, toLinkedIn, toMarkdown, toXThread } from '../../lib/export'
 import { useV2 } from '../../shell/V2Context'
@@ -36,10 +37,12 @@ interface ExportTilesProps {
   body: string | null
   /** The live post, once there is one: LinkedIn and X copies link to it. */
   url?: string
+  /** The draft version being copied (for analytics). */
+  version: number
 }
 
 /** "Or take it elsewhere": the story copied out in four formats. */
-export function ExportTiles({ title, body, url }: ExportTilesProps) {
+export function ExportTiles({ title, body, url, version }: ExportTilesProps) {
   const { toast } = useV2()
   const [done, setDone] = useState<Format | null>(null)
   const timer = useRef<number | undefined>(undefined)
@@ -54,6 +57,7 @@ export function ExportTiles({ title, body, url }: ExportTilesProps) {
         await copy(html, html)
       } else if (format === 'linkedin') await copy(toLinkedIn(title, body, url))
       else await copy(threadText(toXThread(title, body, url)))
+      AnalyticsManager.track(AnalyticsEvent.DraftCopied, { draftVersion: version, format })
       setDone(format)
       window.clearTimeout(timer.current)
       timer.current = window.setTimeout(() => setDone(null), 1800)

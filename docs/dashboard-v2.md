@@ -263,7 +263,9 @@ is editing, the room saves first and stays put if the save fails.
   a retry can't post it twice.
 - Success shows the live link, how each share went, and Done (to Stories).
   Analytics events match classic: `PublishModalOpened`, `PostPublished`,
-  `LinkedInPostPublished`, `TwitterPostPublished`, `PublishFailed`.
+  `LinkedInPostPublished`, `TwitterPostPublished`, `PublishFailed`. Every
+  event the dashboard sends, and from which file, is listed in
+  `docs/analytics.md`.
 
 **Share** (a story that is already live, including one the partner published
 from the chat): the live link, an "Update the post" section (see

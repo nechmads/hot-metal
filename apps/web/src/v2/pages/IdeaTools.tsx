@@ -1,4 +1,5 @@
 import { useCallback, useId, useRef, useState } from 'react'
+import { AnalyticsEvent, AnalyticsManager } from '@hotmetal/analytics'
 import { bulkIdeaAction } from '@/lib/api'
 import { Icon } from '../icons'
 import { errorText } from '../lib/errors'
@@ -100,6 +101,7 @@ function ClearIdeasDialog({
     setError(null)
     try {
       const { affected } = await bulkIdeaAction(action, publicationId ?? undefined)
+      AnalyticsManager.track(AnalyticsEvent.IdeasCleared, { publicationId: publicationId ?? '', action, count: affected })
       onDone(action)
       toast(`${affected} idea${affected === 1 ? '' : 's'} ${action === 'delete' ? 'deleted' : 'dismissed'}.`)
       close()

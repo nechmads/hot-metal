@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useParams } from 'react-router'
 import { useValue } from '@legendapp/state/react'
+import { AnalyticsEvent, AnalyticsManager } from '@hotmetal/analytics'
 import { fetchComments, fetchPublishedPosts, fetchStyles, reprovisionPublication, updatePublication } from '@/lib/api'
 import type { AdminComment, PublicationConfig } from '@/lib/types'
 import { userStore$ } from '@/stores/user-store'
@@ -288,6 +289,11 @@ export function BlogPage() {
     setSaving(true)
     try {
       upsertPub(await updatePublication(pub.id, { templateId: trying }))
+      AnalyticsManager.track(AnalyticsEvent.PublicationTemplateChanged, {
+        publicationId: pub.id,
+        templateId: trying,
+        templateName: lookName(trying),
+      })
       stopTrying()
       toast(`${pub.name} now uses ${lookName(trying)}.`)
     } catch (err) {

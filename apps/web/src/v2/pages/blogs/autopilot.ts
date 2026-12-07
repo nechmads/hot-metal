@@ -1,4 +1,9 @@
-import type { AutoPublishMode, Idea, ScoutSchedule, Session, Topic } from '@/lib/types'
+import type { AutoPublishMode, Idea, PublicationConfig, ScoutSchedule, Session, Topic } from '@/lib/types'
+
+/** The Autopilot settings the page saves. */
+export type AutopilotChanges = Partial<
+  Pick<PublicationConfig, 'scoutEnabled' | 'scoutSchedule' | 'autoPublishMode' | 'cadencePostsPerWeek' | 'timezone'>
+>
 
 /**
  * How often Autopilot looks, as the writer picks it. Each one maps onto a
@@ -86,6 +91,26 @@ export const MODES: readonly { mode: AutoPublishMode; phrase: string; short: str
 
 export function modeOf(mode: AutoPublishMode) {
   return MODES.find((m) => m.mode === mode) ?? MODES[0]
+}
+
+/**
+ * What a saved Autopilot change reports to analytics: turning it on or off
+ * (`toggled`), and a change to when or how it works (`schedule`, described by
+ * the blog's schedule and mode after the change). Null for neither.
+ */
+export function autopilotReport(
+  after: Pick<PublicationConfig, 'scoutSchedule' | 'autoPublishMode'>,
+  changes: AutopilotChanges,
+): { toggled: boolean | null; schedule: { scheduleType: string; publishMode: string } | null } {
+  const timing =
+    changes.scoutSchedule !== undefined ||
+    changes.autoPublishMode !== undefined ||
+    changes.cadencePostsPerWeek !== undefined ||
+    changes.timezone !== undefined
+  return {
+    toggled: changes.scoutEnabled ?? null,
+    schedule: timing ? { scheduleType: after.scoutSchedule?.type ?? 'daily', publishMode: after.autoPublishMode } : null,
+  }
 }
 
 /** "AI tools +2", or a prompt to pick some. */

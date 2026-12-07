@@ -1,5 +1,6 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { AnalyticsEvent, AnalyticsManager } from '@hotmetal/analytics'
 import { fetchSession, updateSession } from '@/lib/api'
 import type { Session } from '@/lib/types'
 import type { WriterAgentState } from '@/hooks/useWriterState'
@@ -344,6 +345,8 @@ export function WritingRoom() {
       (s) => {
         if (cancelled) return
         setSession(s)
+        // Only a story the room can open counts (a deleted one shows "Couldn’t open").
+        if (s.chatToken && s.status !== 'archived') AnalyticsManager.track(AnalyticsEvent.SessionOpened)
         // Best-effort: the next chat turn clears it too.
         if (s.readyAt != null) updateSession(s.id, { readyAt: null }).catch(() => {})
       },

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useValue } from '@legendapp/state/react'
+import { AnalyticsEvent, AnalyticsManager } from '@hotmetal/analytics'
 import { fetchStyles } from '@/lib/api'
 import { userStore$ } from '@/stores/user-store'
 import type { StoriesData } from '../data/useStoriesData'
@@ -123,6 +124,7 @@ export function SetupChecklist({ data, start, onWrite }: { data: StoriesData; st
 
   const hide = () => {
     setHidden(true)
+    AnalyticsManager.track(AnalyticsEvent.ChecklistDismissed, { publicationId: autopilotBlog?.id ?? '', completedSteps: done })
     try {
       localStorage.setItem(hiddenKey(userId), '1')
     } catch {

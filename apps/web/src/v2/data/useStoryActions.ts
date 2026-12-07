@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { AnalyticsEvent, AnalyticsManager } from '@hotmetal/analytics'
 import { createSession, promoteIdea, updateIdeaStatus } from '@/lib/api'
 import type { Idea } from '@/lib/types'
 import { errorText } from '../lib/errors'
@@ -46,6 +47,7 @@ export function useStoryActions(onIdeaGone?: (id: string) => void) {
             title: topicTitle(text),
             ...(publicationId ? { publicationId } : {}),
           })
+          AnalyticsManager.track(AnalyticsEvent.SessionCreated, { publicationId: publicationId ?? '', source: 'composer' })
           navigate(destinations.story(session.id), { state: { firstMessage: text } satisfies RoomState })
         } catch (err) {
           toast(errorText(err, 'Couldn’t start the story. Try again.'), 'error')
@@ -60,6 +62,7 @@ export function useStoryActions(onIdeaGone?: (id: string) => void) {
       run(idea.id, async () => {
         try {
           const session = await promoteIdea(idea.id)
+          AnalyticsManager.track(AnalyticsEvent.IdeaPromoted, { publicationId: idea.publicationId })
           onIdeaGone?.(idea.id)
           navigate(destinations.story(session.id))
         } catch (err) {
@@ -81,6 +84,7 @@ export function useStoryActions(onIdeaGone?: (id: string) => void) {
         toast('Couldn’t dismiss the idea. Try again.', 'error')
         return false
       }
+      AnalyticsManager.track(AnalyticsEvent.IdeaDismissed, { publicationId: idea.publicationId })
       onIdeaGone?.(idea.id)
       toast('Idea dismissed.')
       return true

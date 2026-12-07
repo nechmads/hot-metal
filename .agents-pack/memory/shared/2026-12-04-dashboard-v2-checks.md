@@ -102,6 +102,13 @@ superseded_by: null
 - LinkedIn/X OAuth comes back to `/dashboard/settings?connected=…#sharing`
   (publisher `settingsUrl()`); the classic `/settings` hop and
   `lib/oauth-return.ts` were removed at the switch (2026-12-07).
+- Analytics (`AnalyticsManager.track`) goes after the request succeeds; with
+  `usePubSave`, in `save(...).then((ok) => ...)`. `apps/web` vitest is
+  node-only (`test/**/*.spec.ts`, no component rendering), so put any logic
+  that decides what to report in a pure helper and test that
+  (`autopilotReport` in `pages/blogs/autopilot.ts`). Where each event is sent
+  is listed in `docs/analytics.md`; `Signed In`/`Signed Up` were never sent,
+  even by classic.
 
 ## Evidence
 

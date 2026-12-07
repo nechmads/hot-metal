@@ -12,7 +12,6 @@ export enum AnalyticsEvent {
 
   // Topics
   TopicCreated = 'Topic Created',
-  TopicUpdated = 'Topic Updated',
   TopicDeleted = 'Topic Deleted',
   TopicToggled = 'Topic Toggled',
 
@@ -22,10 +21,9 @@ export enum AnalyticsEvent {
   ScoutAutomationToggled = 'Scout Automation Toggled',
 
   // Ideas
-  IdeasFiltered = 'Ideas Filtered',
-  IdeaReviewed = 'Idea Reviewed',
   IdeaPromoted = 'Idea Promoted',
   IdeaDismissed = 'Idea Dismissed',
+  IdeasCleared = 'Ideas Cleared',
 
   // Writing Sessions
   SessionCreated = 'Session Created',
@@ -79,7 +77,6 @@ export enum AnalyticsEvent {
   FeedToggled = 'Feed Toggled',
 
   // Onboarding
-  ChecklistStepCompleted = 'Checklist Step Completed',
   ChecklistDismissed = 'Checklist Dismissed',
 
   // Navigation
@@ -100,7 +97,6 @@ export interface AnalyticsEventProperties {
 
   // Topics
   [AnalyticsEvent.TopicCreated]: { publicationId: string; source: string }
-  [AnalyticsEvent.TopicUpdated]: { publicationId: string }
   [AnalyticsEvent.TopicDeleted]: { publicationId: string }
   [AnalyticsEvent.TopicToggled]: { publicationId: string; active: boolean }
 
@@ -110,10 +106,10 @@ export interface AnalyticsEventProperties {
   [AnalyticsEvent.ScoutAutomationToggled]: { publicationId: string; enabled: boolean }
 
   // Ideas
-  [AnalyticsEvent.IdeasFiltered]: { publicationId: string; filter: string }
-  [AnalyticsEvent.IdeaReviewed]: { publicationId: string }
   [AnalyticsEvent.IdeaPromoted]: { publicationId: string }
   [AnalyticsEvent.IdeaDismissed]: { publicationId: string }
+  /** Bulk dismiss or delete; publicationId is '' when it covered every blog. */
+  [AnalyticsEvent.IdeasCleared]: { publicationId: string; action: string; count: number }
 
   // Writing Sessions
   [AnalyticsEvent.SessionCreated]: { publicationId: string; source: string }
@@ -127,7 +123,7 @@ export interface AnalyticsEventProperties {
   // Drafts
   [AnalyticsEvent.DraftCreated]: { draftVersion: number; source: string }
   [AnalyticsEvent.DraftEdited]: { draftVersion: number }
-  [AnalyticsEvent.DraftCopied]: { draftVersion: number }
+  [AnalyticsEvent.DraftCopied]: { draftVersion: number; format: string }
 
   // Image Generation
   [AnalyticsEvent.ImageGenerationStarted]: { promptSource: string }
@@ -167,7 +163,6 @@ export interface AnalyticsEventProperties {
   [AnalyticsEvent.FeedToggled]: { publicationId: string; feedType: string; enabled: boolean }
 
   // Onboarding
-  [AnalyticsEvent.ChecklistStepCompleted]: { publicationId: string; step: string }
   [AnalyticsEvent.ChecklistDismissed]: { publicationId: string; completedSteps: number }
 
   // Navigation

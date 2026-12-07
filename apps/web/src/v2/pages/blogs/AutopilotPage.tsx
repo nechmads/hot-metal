@@ -16,6 +16,8 @@ import { Popover } from '../../shell/Popover'
 import { ScopeSwitcher } from '../../shell/ScopeSwitcher'
 import { useV2 } from '../../shell/V2Context'
 import {
+  autopilotReport,
+  type AutopilotChanges,
   cadenceLabel,
   cadenceMax,
   FREQUENCIES,
@@ -33,8 +35,6 @@ import {
 } from './autopilot'
 import { usePubSave } from './usePubSave'
 import { useBlogScope } from './useBlogScope'
-
-type Changes = Partial<Pick<PublicationConfig, 'scoutEnabled' | 'scoutSchedule' | 'autoPublishMode' | 'cadencePostsPerWeek' | 'timezone'>>
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
 const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -141,6 +141,7 @@ function TopicsChoice({
     try {
       const saved = await updateTopic(topic.id, { isActive: !topic.isActive })
       setTopics((ts) => ts.map((t) => (t.id === saved.id ? saved : t)))
+      AnalyticsManager.track(AnalyticsEvent.TopicToggled, { publicationId: pub.id, active: saved.isActive })
     } catch (err) {
       setTopics((ts) => ts.map((t) => (t.id === topic.id ? topic : t)))
       toast(errorText(err, 'Couldn’t change that topic. Try again.'), 'error')
@@ -181,6 +182,7 @@ function TopicsChoice({
     try {
       const made = await createTopic(pub.id, { name })
       setTopics((ts) => [...ts, made])
+      AnalyticsManager.track(AnalyticsEvent.TopicCreated, { publicationId: pub.id, source: 'autopilot' })
       // A suggestion that was clicked turns into the new topic's chip: focus follows it.
       window.requestAnimationFrame(() => {
         if (document.activeElement === document.body)
@@ -296,6 +298,7 @@ function Lately({ pub, noTopics }: { pub: PublicationConfig; noTopics: boolean }
     setLooking('asking')
     try {
       await triggerScout(pub.id)
+      AnalyticsManager.track(AnalyticsEvent.ScoutTriggered, { publicationId: pub.id, source: 'autopilot' })
       setLooking('asked')
       toast(LOOKING[pub.autoPublishMode] ?? LOOKING['ideas-only'])
     } catch (err) {
@@ -414,7 +417,15 @@ function AutopilotFor({ id }: { id: string }) {
   const setTopics = useCallback((update: (ts: Topic[]) => Topic[]) => setTopicsState((ts) => (ts ? update(ts) : ts)), [])
 
   const { save: saveChanges } = usePubSave(pub)
-  const save = (changes: Changes, success?: string) => void saveChanges(changes, success)
+  const save = (changes: AutopilotChanges, success?: string) => {
+    if (!pub) return
+    const { toggled, schedule } = autopilotReport({ ...pub, ...changes }, changes)
+    void saveChanges(changes, success).then((ok) => {
+      if (!ok) return
+      if (toggled !== null) AnalyticsManager.track(AnalyticsEvent.ScoutAutomationToggled, { publicationId: pub.id, enabled: toggled })
+      if (schedule) AnalyticsManager.track(AnalyticsEvent.ScoutScheduleUpdated, { publicationId: pub.id, ...schedule })
+    })
+  }
 
   if (!pub) {
     return (

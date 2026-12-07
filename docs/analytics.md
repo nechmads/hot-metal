@@ -67,12 +67,12 @@ The `track()` method is fully type-safe — TypeScript enforces the correct prop
 
 ## Event Catalog
 
-~40 events organized by feature area:
+49 events organized by feature area:
 
 - **Publications**: Created, Deleted, SettingsUpdated, TemplateChanged, StyleChanged
-- **Topics**: Created, Updated, Deleted, Toggled
-- **Content Scout**: Triggered, ScheduleUpdated
-- **Ideas**: Filtered, Reviewed, Promoted, Dismissed
+- **Topics**: Created, Deleted, Toggled
+- **Content Scout**: Triggered, ScheduleUpdated, AutomationToggled
+- **Ideas**: Promoted, Dismissed, Cleared (bulk)
 - **Writing Sessions**: Created, Opened, Deleted
 - **Chat/AI**: MessageSent, GenerationStopped
 - **Drafts**: Created, Edited, Copied
@@ -82,7 +82,9 @@ The `track()` method is fully type-safe — TypeScript enforces the correct prop
 - **Writing Styles**: Created, Updated, Duplicated, Deleted
 - **Social Connections**: Connected, Disconnected
 - **RSS**: FeedToggled
-- **Onboarding**: ChecklistStepCompleted, ChecklistDismissed
+- **Custom Domains**: ConnectStarted, ConnectSucceeded, ConnectFailed, Activated, Removed, CheckStatus
+- **Authentication**: SignedUp, SignedIn (defined, not sent yet — see below)
+- **Onboarding**: ChecklistDismissed
 - **Navigation**: PageViewed
 
 See `packages/analytics/src/events.ts` for the full enum and typed properties map.
@@ -102,16 +104,32 @@ See `packages/analytics/src/events.ts` for the full enum and typed properties ma
 
 Track calls live in these dashboard files in `apps/web/src/v2/`:
 
+- `data/useStoryActions.ts` — session created (from the composer), idea promoted, idea dismissed
+- `pages/IdeaTools.tsx` — ideas cleared in bulk (dismiss or delete)
+- `pages/SetupChecklist.tsx` — checklist dismissed ("Hide")
+- `pages/write/WritingRoom.tsx` — session opened
+- `pages/write/DeleteStoryDialog.tsx` — session deleted
+- `pages/write/useDraft.ts` — draft created (a version the writing partner saved while the story was open), draft edited (first saved hand edit per version per visit)
+- `pages/write/ExportTiles.tsx` — draft copied (Markdown, HTML, LinkedIn post or X thread)
 - `pages/write/PublishDialog.tsx` — dialog opened, SEO auto-generate, publish (blog/LinkedIn/X), publish failure
-- `pages/write/SocialShare.tsx` — tweet auto-generate
+- `pages/write/SocialShare.tsx` — tweet auto-generate, LinkedIn post optimized
 - `pages/write/ChatPane.tsx` — chat message sent, generation stopped
 - `pages/write/CoverImage.tsx` — image generation started, image selected
+- `pages/voice/VoicePage.tsx` — style created (learned from a blog, `method: 'url'`), style duplicated, publication style changed
+- `pages/voice/VoiceDialogs.tsx` — style created (`method: 'manual'`), updated, deleted
 - `pages/settings/SharingCard.tsx` — social connect (on OAuth return), disconnect
-- `pages/blogs/StartBlogFlow.tsx` — publication created
-- `pages/blogs/BlogSettingsPage.tsx` — feed toggles, publication delete
+- `pages/blogs/StartBlogFlow.tsx` — publication created, topics created (`source: 'start-blog'`)
+- `pages/blogs/BlogPage.tsx` — publication template (look) changed
+- `pages/blogs/BlogSettingsPage.tsx` — settings updated (one event per changed field; About fields count once per visit), feed toggles, publication delete
 - `pages/blogs/DomainCard.tsx` — custom domain connect, check, activate, remove
-- `pages/blogs/AutopilotPage.tsx` — topic delete
+- `pages/blogs/AutopilotPage.tsx` — topic created/toggled/deleted, scout triggered ("Look now"), automation toggled, schedule updated (frequency, hour, mode, cadence or time zone; see `autopilotReport` in `autopilot.ts`)
 
-The classic dashboard (removed 2026-12-07) also tracked session, idea, style,
-topic, scout and checklist events. The new dashboard doesn't send those yet,
-so they stay defined in `AnalyticsEvent` but unused.
+Page views (`Page Viewed`) are sent by `AnalyticsProvider` in `packages/analytics` on every route change.
+
+### Not sent
+
+- `Signed Up` and `Signed In` are defined but no code sends them: sign-in and sign-up use Clerk's prebuilt components, so there is no completion callback in our code to hook. User identification still happens in `AnalyticsProviderWrapper`.
+
+### Removed with the classic dashboard (2026-12-07)
+
+`Topic Updated` (v2 can't rename a topic), `Ideas Filtered` and `Idea Reviewed` (v2 has no idea-status filter or idea detail page), and `Checklist Step Completed` (v2's setup steps are worked out from what the writer has, not completed by an action) were dropped from the enum. `Ideas Cleared` was added for the bulk "Clear ideas" menu, which classic didn't track.
