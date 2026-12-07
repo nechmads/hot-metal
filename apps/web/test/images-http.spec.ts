@@ -146,7 +146,7 @@ describe('POST /sessions/:id/generate-images', () => {
       { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: 'a harbour' }) },
       {
         DAL: { getSessionById: vi.fn(async () => ({ id: SID, userId: 'user_1', publicationId: null })) },
-        FAL_KEY: 'k',
+        FAL_API_KEY: 'k',
         IMAGE_BASE_URL: BASE,
         IMAGE_RATE_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
         IMAGE_QUOTA: { idFromName: (n: string) => n, get: () => ({ take, giveBack }) },
@@ -163,7 +163,7 @@ describe('POST /sessions/:id/generate-images', () => {
   })
 
   it('is unavailable without a fal key', async () => {
-    const res = await call({ FAL_KEY: '' })
+    const res = await call({ FAL_API_KEY: '' })
     expect(res.status).toBe(503)
     expect(take).not.toHaveBeenCalled()
   })

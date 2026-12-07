@@ -5,8 +5,6 @@ declare namespace Cloudflare {
     MCP_PUBLIC_URL?: string;
     MCP_ISSUER?: string;
     MCP_CONSENT_SECRET?: string;
-    // Secret: Clerk user IDs and/or emails allowed to open the new dashboard at /v2.
-    DASHBOARD_V2_ALLOWLIST?: string;
     OAUTH_KV: KVNamespace;
     MCP_RATE_LIMITER: { limit(options: { key: string }): Promise<{ success: boolean }> };
     IMAGE_RATE_LIMITER: { limit(options: { key: string }): Promise<{ success: boolean }> };
@@ -28,7 +26,7 @@ declare namespace Cloudflare {
 		// Durable Object — one WriterAgent instance per writing session
 		WRITER_AGENT: DurableObjectNamespace<import('./src/agent/writer-agent').WriterAgent>;
 		// fal.ai API key (story images, Seedream 5.0 Pro)
-		FAL_KEY: string;
+		FAL_API_KEY: string;
 		// R2 bucket (generated images)
 		IMAGE_BUCKET: R2Bucket;
 		// Public image base URL (production: https://images.hotmetalapp.com, empty for dev)

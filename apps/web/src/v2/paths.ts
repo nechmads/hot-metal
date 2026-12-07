@@ -1,10 +1,10 @@
 /**
- * Every v2 link is built from this one base path. On switch day it becomes ''
- * and the new dashboard takes over the classic URLs without editing a link.
+ * Where the dashboard is mounted; every link in it is built from this. The
+ * public site keeps the root (`/`, `/blog`, `/pricing`, ...).
  */
-export const V2_BASE = '/v2'
+export const V2_BASE = '/dashboard'
 
-/** `v2Path('/stories')` → `/v2/stories`; `v2Path()` → `/v2`. */
+/** `v2Path('/stories')` → `/dashboard/stories`; `v2Path()` → `/dashboard`. */
 export function v2Path(path = '/'): string {
   const suffix = path === '/' || path === '' ? '' : path.startsWith('/') ? path : `/${path}`
   return `${V2_BASE}${suffix}` || '/'
@@ -20,10 +20,7 @@ export interface NewBlogOptions {
   look?: string
 }
 
-/**
- * Where each thing opens. A destination that still points at a classic page
- * moves to its v2 page in a later phase; nothing else changes.
- */
+/** Where each thing opens. */
 export const destinations = {
   story: (sessionId: string) => v2Path(`/stories/${sessionId}`),
   stories: (show?: string) => v2Path(show ? `/stories?show=${show}` : '/stories'),

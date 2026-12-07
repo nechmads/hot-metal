@@ -77,9 +77,9 @@ images.post('/sessions/:sessionId/generate-images', async (c) => {
     return c.json({ error: 'prompt must be 1000 characters or less' }, 400)
   }
 
-  const apiKey = c.env.FAL_KEY?.trim()
+  const apiKey = c.env.FAL_API_KEY?.trim()
   if (!apiKey) {
-    logger('web').error('generate-images: FAL_KEY is not set', { component: 'images' })
+    logger('web').error('generate-images: FAL_API_KEY is not set', { component: 'images' })
     return c.json({ error: 'Image generation isn’t available right now.' }, 503)
   }
 

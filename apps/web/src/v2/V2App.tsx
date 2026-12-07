@@ -1,7 +1,7 @@
 /**
- * The new dashboard ("Calm"), mounted at /v2 for allow-listed accounts until
- * switch day. This module and everything under src/v2 load as one lazy chunk,
- * so classic users download none of it. Classic code never imports from here.
+ * The dashboard ("Calm"), mounted at /dashboard. This module and everything
+ * under src/v2 load as one lazy chunk, so the public site downloads none of it.
+ * Code outside src/v2 never imports from here.
  */
 import { useLayoutEffect, useRef } from 'react'
 import { matchPath, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router'
@@ -58,7 +58,7 @@ export default function V2App() {
           <Rail />
           {/* Focusable, so focus has somewhere to go when a modal's opener is gone. */}
           <main tabIndex={-1}>
-            {/* Paths are relative to the /v2/* mount, so switch day only changes V2_BASE. */}
+            {/* Paths are relative to the /dashboard/* mount (V2_BASE). */}
             <Routes location={page}>
               <Route index element={<HomePage />} />
               <Route path="stories" element={<StoriesPage />} />

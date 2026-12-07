@@ -11,7 +11,7 @@ tags:
   - "tailwind"
   - "verification"
 created_at: "2026-12-04"
-updated_at: "2026-12-05"
+updated_at: "2026-12-07"
 created_by: "claude"
 verified_at: "2026-12-05"
 supersedes: []
@@ -29,10 +29,11 @@ superseded_by: null
   with Tailwind classes v2 doesn't load; style those selectors in `v2.css`.
 - `.st` entrance animations must use fill mode `backwards`, and popovers portal
   into V2Provider's `.v2-layer`: a held transform or opacity traps fixed menus.
-- The local dev Clerk only offers Google sign-in, so an agent can't open `/v2`
-  locally. A throwaway entry (an html file plus a tsx that stubs `window.fetch`
+- The local dev Clerk only offers Google sign-in, so an agent can't open the
+  dashboard (`/dashboard`, `/v2` before 2026-12-07) locally. A throwaway
+  entry (an html file plus a tsx that stubs `window.fetch`
   for `/api/publications`, `/api/sessions` and per-blog ideas, sets
-  `userStore$.user` with `dashboardV2: true`, and renders `V2App` in a
+  `userStore$.user`, and renders `V2App` in a
   `ClerkProvider` + `BrowserRouter`) lets you check layout and behaviour. The
   dev server serves `/x.html` as `/x`, so route that path. Delete it before
   committing.
@@ -98,9 +99,9 @@ superseded_by: null
 - When a dialog closes and its opener unmounts, the Dialog's cleanup gives
   focus to `<main>`. A `requestAnimationFrame` refocus can run before that
   unmount and lose. Use `shell/useRefocus.ts`, which runs after the commit.
-- LinkedIn/X OAuth always comes back to classic `/settings`; v2 uses the
-  `lib/oauth-return.ts` sessionStorage hop. The harness routes `/settings` to
-  a stub that does the same forward.
+- LinkedIn/X OAuth comes back to `/dashboard/settings?connected=…#sharing`
+  (publisher `settingsUrl()`); the classic `/settings` hop and
+  `lib/oauth-return.ts` were removed at the switch (2026-12-07).
 
 ## Evidence
 

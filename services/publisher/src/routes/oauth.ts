@@ -24,6 +24,11 @@ import { logger } from '@hotmetal/shared'
 
 const oauth = new Hono<{ Bindings: PublisherEnv }>()
 
+/** Where the writer lands after LinkedIn or X: the dashboard's sharing settings, with the outcome in the query. */
+function settingsUrl(webAppUrl: string, query: string): string {
+  return `${webAppUrl}/dashboard/settings?${query}#sharing`
+}
+
 // Protect non-callback OAuth routes with API key auth
 // (callbacks are called by the provider directly, so they can't have API key auth)
 oauth.use('/oauth/linkedin', publisherApiKeyAuth)
@@ -61,14 +66,14 @@ oauth.get('/oauth/linkedin/callback', async (c) => {
     const description = (c.req.query('error_description') || 'Unknown error').slice(0, 200)
     // Redirect to web app with error
     if (c.env.WEB_APP_URL) {
-      return c.redirect(`${c.env.WEB_APP_URL}/settings?error=${encodeURIComponent(description)}`)
+      return c.redirect(settingsUrl(c.env.WEB_APP_URL, `error=${encodeURIComponent(description)}`))
     }
     return c.json({ error: 'OAuth failed', detail: description }, 400)
   }
 
   if (!code || !state) {
     if (c.env.WEB_APP_URL) {
-      return c.redirect(`${c.env.WEB_APP_URL}/settings?error=${encodeURIComponent('Missing code or state parameter')}`)
+      return c.redirect(settingsUrl(c.env.WEB_APP_URL, `error=${encodeURIComponent('Missing code or state parameter')}`))
     }
     return c.json({ error: 'Missing code or state parameter' }, 400)
   }
@@ -76,7 +81,7 @@ oauth.get('/oauth/linkedin/callback', async (c) => {
   const stateResult = await validateAndConsumeOAuthState(c.env.DAL, state)
   if (!stateResult.valid || !stateResult.userId) {
     if (c.env.WEB_APP_URL) {
-      return c.redirect(`${c.env.WEB_APP_URL}/settings?error=${encodeURIComponent('Invalid or expired state parameter')}`)
+      return c.redirect(settingsUrl(c.env.WEB_APP_URL, `error=${encodeURIComponent('Invalid or expired state parameter')}`))
     }
     return c.json({ error: 'Invalid or expired state parameter' }, 400)
   }
@@ -99,14 +104,14 @@ oauth.get('/oauth/linkedin/callback', async (c) => {
       error: err instanceof Error ? err.message : String(err),
     })
     if (c.env.WEB_APP_URL) {
-      return c.redirect(`${c.env.WEB_APP_URL}/settings?error=${encodeURIComponent('Failed to complete LinkedIn connection. Please try again.')}`)
+      return c.redirect(settingsUrl(c.env.WEB_APP_URL, `error=${encodeURIComponent('Failed to complete LinkedIn connection. Please try again.')}`))
     }
     return c.json({ error: 'Token exchange failed' }, 500)
   }
 
   // Redirect back to web app settings page with success indicator
   if (c.env.WEB_APP_URL) {
-    return c.redirect(`${c.env.WEB_APP_URL}/settings?connected=linkedin`)
+    return c.redirect(settingsUrl(c.env.WEB_APP_URL, `connected=linkedin`))
   }
 
   return c.json({ status: 'connected' })
@@ -158,14 +163,14 @@ oauth.get('/oauth/twitter/callback', async (c) => {
   if (error) {
     const description = (c.req.query('error_description') || 'Unknown error').slice(0, 200)
     if (c.env.WEB_APP_URL) {
-      return c.redirect(`${c.env.WEB_APP_URL}/settings?error=${encodeURIComponent(description)}`)
+      return c.redirect(settingsUrl(c.env.WEB_APP_URL, `error=${encodeURIComponent(description)}`))
     }
     return c.json({ error: 'OAuth failed', detail: description }, 400)
   }
 
   if (!code || !state) {
     if (c.env.WEB_APP_URL) {
-      return c.redirect(`${c.env.WEB_APP_URL}/settings?error=${encodeURIComponent('Missing code or state parameter')}`)
+      return c.redirect(settingsUrl(c.env.WEB_APP_URL, `error=${encodeURIComponent('Missing code or state parameter')}`))
     }
     return c.json({ error: 'Missing code or state parameter' }, 400)
   }
@@ -173,7 +178,7 @@ oauth.get('/oauth/twitter/callback', async (c) => {
   const stateResult = await validateTwitterOAuthState(c.env.DAL, state)
   if (!stateResult.valid || !stateResult.userId || !stateResult.codeVerifier) {
     if (c.env.WEB_APP_URL) {
-      return c.redirect(`${c.env.WEB_APP_URL}/settings?error=${encodeURIComponent('Invalid or expired state parameter')}`)
+      return c.redirect(settingsUrl(c.env.WEB_APP_URL, `error=${encodeURIComponent('Invalid or expired state parameter')}`))
     }
     return c.json({ error: 'Invalid or expired state parameter' }, 400)
   }
@@ -205,14 +210,14 @@ oauth.get('/oauth/twitter/callback', async (c) => {
       error: err instanceof Error ? err.message : String(err),
     })
     if (c.env.WEB_APP_URL) {
-      return c.redirect(`${c.env.WEB_APP_URL}/settings?error=${encodeURIComponent('Failed to complete X connection. Please try again.')}`)
+      return c.redirect(settingsUrl(c.env.WEB_APP_URL, `error=${encodeURIComponent('Failed to complete X connection. Please try again.')}`))
     }
     return c.json({ error: 'Token exchange failed' }, 500)
   }
 
   // Redirect back to web app settings page with success indicator
   if (c.env.WEB_APP_URL) {
-    return c.redirect(`${c.env.WEB_APP_URL}/settings?connected=twitter`)
+    return c.redirect(settingsUrl(c.env.WEB_APP_URL, `connected=twitter`))
   }
 
   return c.json({ status: 'connected' })

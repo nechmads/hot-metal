@@ -240,9 +240,6 @@ export function HomePage() {
           <Link className="classic-sm" to={destinations.settings()}>
             <Icon name="sliders" small /> Settings
           </Link>
-          <Link className="classic-sm" to="/dashboard">
-            <Icon name="left" small /> Classic
-          </Link>
         </span>
       </div>
       <div className="page enter">

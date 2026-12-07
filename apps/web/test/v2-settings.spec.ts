@@ -1,8 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { AdminComment, PublicationConfig } from '../src/lib/types'
 import { aboutChanges, aboutOf, domainInput, isApex } from '../src/v2/pages/blogs/settings'
 import { commentsIn } from '../src/v2/pages/blogs/comments'
-import { forgetOAuthReturn, oauthReturnFor, rememberOAuthReturn } from '../src/lib/oauth-return'
 import type { McpAction, McpOutlet } from '@hotmetal/content-core'
 import type { McpConnectionInfo } from '../src/lib/api'
 import {
@@ -90,42 +89,6 @@ describe('isApex', () => {
   it('tells a root domain from a subdomain', () => {
     expect(isApex('example.com')).toBe(true)
     expect(isApex('blog.example.com')).toBe(false)
-  })
-})
-
-describe('oauthReturnFor', () => {
-  afterEach(() => forgetOAuthReturn())
-  const q = (s: string) => new URLSearchParams(s)
-
-  it('forwards a fresh result to the v2 page that started it', () => {
-    rememberOAuthReturn('/v2/settings', 1_000)
-    expect(oauthReturnFor(q('connected=linkedin'), 2_000)).toBe('/v2/settings?connected=linkedin')
-    expect(oauthReturnFor(q('error=denied'), 2_000)).toBe('/v2/settings?error=denied')
-  })
-
-  it('keeps the section to land on', () => {
-    rememberOAuthReturn('/v2/settings#sharing', 1_000)
-    expect(oauthReturnFor(q('connected=twitter'), 2_000)).toBe('/v2/settings?connected=twitter#sharing')
-  })
-
-  it('stays on classic without a result, a remembered page, or freshness', () => {
-    expect(oauthReturnFor(q('connected=linkedin'))).toBeNull()
-    rememberOAuthReturn('/v2/settings', 0)
-    expect(oauthReturnFor(q(''), 1)).toBeNull()
-    expect(oauthReturnFor(q('connected=x'), 16 * 60_000)).toBeNull()
-  })
-
-  it('only ever forwards to a v2 page', () => {
-    for (const path of ['https://evil.example/v2/', '//evil.example', '/dashboard', '/v2/../x', '/v2/x#a#b', '/v2/x?y=1']) {
-      rememberOAuthReturn(path, 0)
-      expect(oauthReturnFor(q('connected=linkedin'), 1), path).toBeNull()
-    }
-  })
-
-  it('stops forwarding once forgotten', () => {
-    rememberOAuthReturn('/v2/settings', 0)
-    forgetOAuthReturn()
-    expect(oauthReturnFor(q('connected=linkedin'), 1)).toBeNull()
   })
 })
 
