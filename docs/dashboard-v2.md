@@ -31,8 +31,11 @@ they asked for. Until the switch an allow-list (`DASHBOARD_V2_ALLOWLIST`,
   The providers' own redirect URLs are the publisher callbacks
   (`LINKEDIN_REDIRECT_URI`, `TWITTER_REDIRECT_URI`), so nothing changes in the
   LinkedIn or X developer portals.
-- **Classic code** is unreachable but not yet deleted (pages, layout, stores
-  only it used). Deleting it is the follow-up.
+- **Classic code** was deleted afterwards (branch
+  `chore/remove-classic-dashboard`): 55 files only the classic dashboard used
+  (its pages, layout, chat, draft, publication, session, settings and style
+  components, three stores, two hooks, `lib/constants.ts`, `lib/format.ts`)
+  plus the API helpers only they called. The server API is unchanged.
 
 Deploy web, publisher and notifications back to back: until all three are
 out, a LinkedIn/X return or an email link can land on the old or new address
@@ -548,8 +551,7 @@ can be linked with a hash: `destinations.settings('sharing' | 'emails' |
 
 - **Plan** (`PlanCard.tsx`): the plan and its state from `planSummary()`
   (renews on, ends on, payment failed, trial, paused). Upgrade opens a dialog
-  with the Growth prices (`fetchGrowthPrices()` in `lib/growth-plan.ts`, shared
-  with classic `UpgradePrompt`), then Paddle's checkout. After checkout it
+  with the Growth prices (`fetchGrowthPrices()` in `lib/growth-plan.ts`), then Paddle's checkout. After checkout it
   polls until the plan changes (`pollForTierChange`). Manage billing opens
   Paddle's portal; Paddle has no return address, so the writer comes back on
   their own. Cancel (only on an active plan, as in classic) ends the plan at

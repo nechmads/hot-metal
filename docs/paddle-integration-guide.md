@@ -1517,7 +1517,7 @@ CREATE TABLE paddle_events (
 ### Key Integration Points
 
 1. **Pricing page** (`/pricing`) — Public page using `Paddle.PricePreview()` for localized pricing
-2. **Checkout** — Overlay triggered from pricing page + UpgradePrompt components, passing `customData: { userId }`
+2. **Checkout** — Overlay triggered from the pricing page and the dashboard's Upgrade dialog, passing `customData: { userId }`
 3. **Webhook endpoint** — Route in web app backend (`POST /api/paddle/webhook`) with signature verification
 4. **Settings page** — "Manage Billing" button that opens Paddle customer portal session
 5. **Tier sync** — Webhook handler maps `subscription.items[0].price.id` → tier name and updates user's `tier` column

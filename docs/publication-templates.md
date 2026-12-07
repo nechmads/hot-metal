@@ -13,7 +13,7 @@ there:
 
 | Consumer | Uses it for |
 | --- | --- |
-| `apps/web/src/pages/PublicationPage.tsx` | the settings picker and its description line |
+| `apps/web/src/v2/looks/BlogMock.tsx` | the dashboard's look names and previews |
 | `apps/web/src/api/publications.ts` | validating `PATCH /api/publications/:id` |
 | `apps/web/src/agents-api/v1/publications.ts` | validating the public agents API |
 | `apps/web/src/agents-api/v1/openapi-spec.ts` | the published `templateId` enum |

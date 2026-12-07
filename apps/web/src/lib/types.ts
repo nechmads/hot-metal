@@ -81,8 +81,6 @@ export interface PublishResult {
 
 export type AutoPublishMode = 'ideas-only' | 'draft' | 'full-auto'
 
-export type ScheduleType = 'daily' | 'times_per_day' | 'every_n_days'
-
 export interface DailySchedule {
   type: 'daily'
   hour: number

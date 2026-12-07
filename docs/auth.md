@@ -64,12 +64,10 @@ The web proxy:
       /              -- LandingPage (public, redirects signed-in users)
       /sign-in/*     -- Clerk <SignIn /> component
       /sign-up/*     -- Clerk <SignUp /> component
-      /waitlist/*    -- Clerk <Waitlist /> component
-      <ProtectedRoute>   -- SignedIn guard + TokenSync
-        <AppLayout>      -- Sidebar (with UserButton) + content
-          /ideas, /writing, /schedule, ...
-        </AppLayout>
-      </ProtectedRoute>
+      /waitlist/*    -- redirects to /sign-up
+      /connect/mcp   -- <ProtectedRoute> MCP consent page
+      /dashboard/*   -- <ProtectedRoute> (SignedIn guard + TokenSync)
+        <DashboardV2Route>  -- the dashboard (src/v2), one lazy chunk
     </Routes>
   </BrowserRouter>
 </AuthProvider>
@@ -90,8 +88,9 @@ Wraps authenticated routes. When signed in, `TokenSync` fetches the first Clerk 
 
 - **`<SignIn />`** at `/sign-in/*` — handles sign-in, MFA, verification flows
 - **`<SignUp />`** at `/sign-up/*` — handles registration flow
-- **`<Waitlist />`** at `/waitlist/*` — join-the-waitlist form (requires Clerk Dashboard setup)
-- **`<UserButton />`** in `Sidebar` — avatar, account management, sign-out
+- **`<UserButton />`** in the dashboard rail (`src/v2/shell/Rail.tsx`) — avatar, account management, sign-out
+
+`/waitlist/*` redirects to `/sign-up`.
 
 ### Token Flow
 

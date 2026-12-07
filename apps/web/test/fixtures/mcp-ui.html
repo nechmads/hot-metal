@@ -31,11 +31,9 @@
       import { MemoryRouter } from 'react-router'
       import { Toaster } from 'sonner'
       import { McpConsentPage } from '/src/pages/McpConsentPage.tsx'
-      import { McpConnections } from '/src/components/settings/McpConnections.tsx'
       import '/src/styles.css'
 
       const query = new URLSearchParams(location.search)
-      const view = query.get('view') ?? 'consent'
       const scenario = query.get('scenario') ?? 'normal'
       document.documentElement.classList.toggle(
         'dark',
@@ -232,19 +230,6 @@
       const label = document.createElement('span')
       label.textContent = 'Private UI fixture · no account changes'
       controls.append(label)
-      for (const [target, text] of [
-        ['consent', 'Consent'],
-        ['settings', 'Settings'],
-      ]) {
-        const link = document.createElement('a')
-        const url = new URL(location.href)
-        url.searchParams.set('view', target)
-        url.searchParams.delete('result')
-        link.href = url.href
-        link.textContent = text
-        link.style.textDecoration = 'underline'
-        controls.append(link)
-      }
       const theme = document.createElement('button')
       theme.textContent = 'Toggle theme'
       theme.onclick = () => document.documentElement.classList.toggle('dark')
@@ -283,16 +268,7 @@
         controls.append(result)
       }
       const h = React.createElement
-      const content =
-        view === 'settings'
-          ? h(
-              'div',
-              {
-                style: { maxWidth: '42rem', margin: '0 auto', padding: '24px' },
-              },
-              h(McpConnections),
-            )
-          : h(McpConsentPage)
+      const content = h(McpConsentPage)
       createRoot(document.getElementById('root')).render(
         h(
           MemoryRouter,

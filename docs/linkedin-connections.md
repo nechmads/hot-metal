@@ -29,7 +29,7 @@ User clicks "Connect" in Settings
 ### Flow: Publishing to LinkedIn
 
 ```
-User checks "LinkedIn" in PublishModal and clicks Publish
+User turns on "LinkedIn" in the Publish dialog and clicks Publish
   → Frontend: POST /api/sessions/:id/publish with { publishToLinkedIn: true, ... }
   → Web API: proxies CMS publish to WriterAgent DO (same as before)
   → On success: fires LinkedIn publish via waitUntil (non-blocking)
@@ -85,9 +85,9 @@ Added `user_id TEXT` column to `oauth_state` table so OAuth callbacks know which
 
 The dashboard's settings page (`SharingCard` in `apps/web/src/v2/pages/settings/`) shows LinkedIn and X with connect/disconnect buttons, and handles the OAuth return's `?connected=` / `?error=` query.
 
-### PublishModal
+### Publish dialog
 
-LinkedIn appears as a toggle checkbox under "Social sharing". Requires an active LinkedIn connection (checked via `/api/connections/oauth/linkedin/status` on modal open). Publishing to LinkedIn is fire-and-forget after CMS publish succeeds.
+`SocialShare` in `apps/web/src/v2/pages/write/` (inside `PublishDialog`) offers LinkedIn and X. Each needs an active connection (checked via `/api/connections/oauth/linkedin/status` and the X equivalent). Publishing to LinkedIn is fire-and-forget after CMS publish succeeds.
 
 ## Security
 
