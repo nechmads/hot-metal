@@ -628,7 +628,8 @@ Success: HTTP 200
   "email": "ada@example.com",
   "name": "Ada Lovelace",
   "tier": "creator",
-  "defaultStyleId": "style_9f2c"
+  "defaultStyleId": "style_9f2c",
+  "talk": false
 }
 ```
 
@@ -638,6 +639,7 @@ Success: HTTP 200
 | `email`, `name` | string | From the current Clerk session claims. |
 | `tier` | string | The account's plan tier. |
 | `defaultStyleId` | string or null | The account's default voice (a writing style ID), or `null`. |
+| `talk` | boolean | Whether this user may use Talk, the live voice conversation (see [Talk](#talk-live-voice-before-the-first-draft-prototype)). `true` only when `OPENAI_API_KEY` is set and `TALK_ALLOWLIST` is `*` or lists the user's ID or email. |
 
 Errors use `{ "error": "message" }`: 401 for a missing or invalid token, 403
 when the account is unavailable.
@@ -857,3 +859,109 @@ clearing the image doesn't remove it from a live post.
 (multipart form, field `file`; JPEG, PNG, WebP or GIF up to 5 MB). Returns
 `{ "url": "https://images.hotmetalapp.com/sessions/ses_123/inline/….png" }`,
 usable in the draft or with `select-image`.
+
+### Talk: live voice before the first draft (prototype)
+
+Talk lets the writer talk a story through out loud with the writing partner
+before the first draft. The browser holds a WebRTC call with OpenAI GPT-Live
+(`gpt-live-1.1`); our server creates the call and stays attached to it, so
+research the partner asks for runs on our side with the same research tools as
+the chat. The call ends when the writer goes back to typing or asks for the
+draft; the conversation then lands in the chat. See
+[dashboard-v2.md](dashboard-v2.md#talk-voice-before-the-first-draft-prototype).
+
+Both routes are Clerk-authenticated, need write access to the story, and answer
+404 `{"error":"Not found"}` when Talk is off for the caller (no
+`OPENAI_API_KEY`, or the caller is not in `TALK_ALLOWLIST`) or the story is not
+theirs.
+
+**`POST /api/sessions/:id/talk`** starts a call. The body carries the browser's
+WebRTC offer (SDP, at most 64 KB). The browser must create a data channel named
+`oai-events` before making the offer.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `sdp` | string | The browser's SDP offer, after ICE gathering. |
+
+```sh
+curl -X POST 'https://hotmetalapp.com/api/sessions/ses_123/talk' \
+  -H 'Authorization: Bearer <clerk-jwt>' \
+  -H 'Content-Type: application/json' \
+  -d '{"sdp":"v=0\r\no=- 4611731400430051336 2 IN IP4 127.0.0.1\r\n…"}'
+```
+
+Success (200): `{ "sdp": "v=0\r\n…", "liveSessionId": "sess_…", "maxSeconds": 600 }`. `sdp` is
+OpenAI's SDP answer, for `setRemoteDescription({ type: 'answer', sdp })`;
+`liveSessionId` names this call for `talk/end`. `maxSeconds` is the longest
+the call may run on the writer's plan (Creator 600, Growth 1800, Enterprise
+3600); the server ends it then, and the client sees `session.closed`. Starting a second call on the
+same story ends the first. A client that gives up after this succeeds (the
+writer cancelled, or the answer can't be applied) should still call `talk/end`,
+or the call stays open.
+
+Errors:
+
+- 400: invalid JSON, or `sdp` missing, blank or over 64 KB.
+- 404: Talk is off for the caller, or the story is not theirs.
+- 409: the story already has a draft (Talk is only for planning before the
+  first draft), or the writer is busy with a turn.
+- 429: the writer has started all the calls their plan allows today
+  (`talkCallsPerDay`: Creator 3, Growth 10, Enterprise 30, per UTC day). A
+  call that fails to start (any other error) doesn't count.
+- 502: OpenAI refused the call or our server could not attach to it.
+- 503: `OPENAI_API_KEY` is not set on the server.
+
+**`POST /api/sessions/:id/talk/end`** ends the story's call politely: the
+partner finishes its sentence, then the call closes.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `liveSessionId` | string | The call to end, from the start response. If the story's current call is a different one (another tab started it), nothing is ended. |
+| `write` | boolean, optional | `true`: after the call, start writing the first draft in the chat. Anything else: just go back to typing, even if the partner had started handing over to the draft. |
+
+```sh
+curl -X POST 'https://hotmetalapp.com/api/sessions/ses_123/talk/end' \
+  -H 'Authorization: Bearer <clerk-jwt>' \
+  -H 'Content-Type: application/json' \
+  -d '{"liveSessionId":"sess_abc123","write":true}'
+```
+
+Returns `{ "ended": true }`, or `{ "ended": false }` when the server no longer
+has that call (the browser then closes it itself over the data channel; with
+`write: true` no draft is started). Safe to repeat. 400 when `liveSessionId`
+is missing. After the call closes, the spoken conversation and
+any research notes are added to the chat; with `write: true` the chat then
+starts writing the draft.
+
+**Research activity on the agent WebSocket.** While a call's partner looks
+something up, the story's writer agent sends this message to the story's agent
+WebSocket (`/agents/writer-agent/:sessionId`, the connection the text chat
+uses) every time a research step starts or ends:
+
+```json
+{
+  "type": "talk-activity",
+  "liveSessionId": "sess_abc123",
+  "busy": true,
+  "steps": [
+    { "id": "toolu_01", "tool": "search_web", "detail": "remote work productivity 2026", "state": "done" },
+    { "id": "toolu_02", "tool": "crawl_url", "detail": "gallup.com", "state": "running" }
+  ],
+  "sources": [{ "url": "https://www.gallup.com/workplace/remote", "title": "Remote work" }]
+}
+```
+
+Each message is a full snapshot: `steps` are the current lookup's (or the last
+one's), with `tool` one of `search_web`, `search_news`, `crawl_url`,
+`ask_question`, `research_topic`; `state` is `running`, `done` or `failed`;
+`detail` is the query, the page's host or the question (at most 80
+characters), or `null`. A step that came back empty-handed (the tool answered
+`success: false`) is `failed`. `sources` are the 12 most recent pages found in
+the call, oldest first. `busy` is `false` once the lookup has finished. Ignore messages whose
+`liveSessionId` isn't your call.
+
+Configuration on the `hotmetal-web` Worker: the secret `OPENAI_API_KEY` (an
+OpenAI key with GPT-Live access) and the var `TALK_ALLOWLIST` in
+`apps/web/wrangler.jsonc` (`*` for everyone, or comma-separated Clerk user IDs
+and emails). Talk is off unless both are set, so emptying the var (and
+deploying) or deleting the secret is the kill switch.

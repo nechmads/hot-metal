@@ -8,6 +8,10 @@ export interface TierLimits {
   timesPerDayScheduleAllowed: boolean
   /** Image generation requests a writer can make in a UTC day; each makes four images (about $0.27 on fal). */
   imageGenerationsPerDay: number
+  /** The longest a Talk (live voice) call can run before it ends on its own. GPT-Live bills about $0.05 a minute. */
+  talkMinutesPerCall: number
+  /** Talk calls a writer can start in a UTC day. */
+  talkCallsPerDay: number
 }
 
 /** Tier definitions. -1 = unlimited. */
@@ -19,6 +23,8 @@ const TIER_CONFIG: Record<TierName, TierLimits> = {
     customWritingStylesLimit: 0,
     timesPerDayScheduleAllowed: false,
     imageGenerationsPerDay: 10,
+    talkMinutesPerCall: 10,
+    talkCallsPerDay: 3,
   },
   growth: {
     topicsPerPublication: -1,
@@ -27,6 +33,8 @@ const TIER_CONFIG: Record<TierName, TierLimits> = {
     customWritingStylesLimit: 5,
     timesPerDayScheduleAllowed: true,
     imageGenerationsPerDay: 30,
+    talkMinutesPerCall: 30,
+    talkCallsPerDay: 10,
   },
   enterprise: {
     topicsPerPublication: -1,
@@ -35,6 +43,8 @@ const TIER_CONFIG: Record<TierName, TierLimits> = {
     customWritingStylesLimit: -1,
     timesPerDayScheduleAllowed: true,
     imageGenerationsPerDay: 100,
+    talkMinutesPerCall: 60,
+    talkCallsPerDay: 30,
   },
 }
 

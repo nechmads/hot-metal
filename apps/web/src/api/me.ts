@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono'
 import type { AppEnv } from '../server'
 import { getMe, updateMe } from '../bl/content'
 import { createContentDependencies } from '../infrastructure/content-dependencies'
+import { isTalkAllowed } from '../lib/talk-access'
 
 const me = new Hono<AppEnv>()
 
@@ -18,6 +19,8 @@ function view(c: Context<AppEnv>, profile: Awaited<ReturnType<typeof getMe>>) {
     ...profile,
     email: c.get('userEmail'),
     name: c.get('userName'),
+    // Talk (live voice before the first draft) is a prototype behind an allowlist.
+    talk: isTalkAllowed(c.env, { userId: c.get('userId'), email: c.get('userEmail') }),
   }
 }
 

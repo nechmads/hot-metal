@@ -32,6 +32,11 @@
         "name": "IMAGE_QUOTA",
         "class_name": "ImageQuota",
       },
+      // One per writer: their daily count of Talk (live voice) calls.
+      {
+        "name": "TALK_QUOTA",
+        "class_name": "TalkQuota",
+      },
     ],
   },
 
@@ -55,6 +60,10 @@
     {
       "tag": "v2",
       "new_sqlite_classes": ["ImageQuota"],
+    },
+    {
+      "tag": "v3",
+      "new_sqlite_classes": ["TalkQuota"],
     },
   ],
 
@@ -118,6 +127,10 @@
     // 'sonicjs' until the EmDash fleet is validated end-to-end, then flip to
     // 'emdash' to auto-provision a dedicated instance for every new publication.
     "DEFAULT_CMS_PROVIDER": "emdash",
+    // Who may use Talk (live voice before the first draft): `*` for everyone, or
+    // comma-separated Clerk user IDs / emails. Empty turns Talk off, as does
+    // removing the OPENAI_API_KEY secret.
+    "TALK_ALLOWLIST": "*",
   },
 
   // EmDash tenant scripts (Workers for Platforms). Required to write to a
@@ -171,4 +184,5 @@
   // WILSON_API_KEY       — Wilson LLM usage tracking API token
   // AXIOM_TOKEN          — Axiom structured logging ingest token
   // FAL_API_KEY          — fal.ai API key for story images (Seedream 5.0 Pro)
+  // OPENAI_API_KEY       — OpenAI key with GPT-Live access, for Talk (live voice before the first draft; see TALK_ALLOWLIST in vars)
 }

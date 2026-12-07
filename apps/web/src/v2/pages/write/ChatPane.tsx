@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import type { UIMessage } from 'ai'
+import { useValue } from '@legendapp/state/react'
 import { AnalyticsEvent, AnalyticsManager } from '@hotmetal/analytics'
+import { userStore$ } from '@/stores/user-store'
 import { MemoizedMarkdown } from '@/components/memoized-markdown'
 import { useWriterChat } from '@/hooks/useWriterChat'
 import type { WriterAgentState } from '@/hooks/useWriterState'
@@ -9,6 +11,8 @@ import type { Session } from '@/lib/types'
 import { Icon } from '../../icons'
 import { liveReplyId, toolLine } from './tool-line'
 import type { RoomState } from '../../data/useStoryActions'
+import { TalkPanel } from './TalkPanel'
+import { useTalk } from './useTalk'
 
 const CRAFT = ['Questions', 'Research', 'Draft', 'Polish'] as const
 
@@ -98,13 +102,17 @@ interface ChatPaneProps {
  * any running turn survive closing the panel.
  */
 export function ChatPane({ session, chatToken, open, focusRequest, onClose, phase, hasDraft, draftCount, onStateUpdate, onTurnDone }: ChatPaneProps) {
+  const talk = useTalk(session.id)
   const { messages, status, isServerStreaming, isRecovering, error, sendMessage, stop } = useWriterChat({
     sessionId: session.id,
     chatToken,
     onStateUpdate,
+    onMessage: talk.onAgentMessage,
   })
   const location = useLocation()
   const navigate = useNavigate()
+  const user = useValue(userStore$.user)
+  const talking = talk.status !== 'idle'
   const [draft, setDraft] = useState('')
   const scroller = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
@@ -192,6 +200,9 @@ export function ChatPane({ session, chatToken, open, focusRequest, onClose, phas
     )
 
   const step = craftStep(phase, hasDraft)
+  // Talk is for planning before the first draft; with an empty box the mic takes the send button's place.
+  const canTalk = !!user?.talk && !hasDraft && draftCount !== null && !pending && !isServerStreaming
+  const showMic = canTalk && !draft.trim()
 
   return (
     <aside className="chat" aria-label="Writing partner" inert={!open}>
@@ -209,7 +220,13 @@ export function ChatPane({ session, chatToken, open, focusRequest, onClose, phas
           </span>
         ))}
       </div>
-      <div className="msgs" ref={scroller}>
+      {talking && <TalkPanel talk={talk} />}
+      <div className="msgs" ref={scroller} hidden={talking}>
+        {talk.error && (
+          <div className="chat-err" role="alert">
+            {talk.error}
+          </div>
+        )}
         {messages.length === 0 && !pending && !firstMessage && !startsFromIdea && draftCount !== null && (
           <div className="chat-empty">
             {draftCount > 0
@@ -229,7 +246,7 @@ export function ChatPane({ session, chatToken, open, focusRequest, onClose, phas
         )}
         {error && <div className="chat-err">{error.message || 'Something went wrong. Try sending that again.'}</div>}
       </div>
-      <form className="cin" onSubmit={send}>
+      <form className="cin" onSubmit={send} hidden={talking}>
         <label className="sr" htmlFor={`v2-chat-${session.id}`}>
           Message your writing partner
         </label>
@@ -250,6 +267,19 @@ export function ChatPane({ session, chatToken, open, focusRequest, onClose, phas
         {pending ? (
           <button type="button" className="send ready stop" onClick={halt} aria-label="Stop">
             <Icon name="stop" small />
+          </button>
+        ) : showMic ? (
+          <button
+            type="button"
+            className="send talk-start"
+            onClick={() => {
+              talk.dismissError()
+              void talk.start()
+            }}
+            aria-label="Talk it through"
+            title="Talk it through"
+          >
+            <Icon name="mic" small />
           </button>
         ) : (
           <button type="submit" className={`send${draft.trim() ? ' ready' : ''}`} aria-label="Send">

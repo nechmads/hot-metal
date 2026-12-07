@@ -37,6 +37,7 @@ import activity from './api/activity'
 import styles from './api/styles'
 import drafts from './api/drafts'
 import chat from './api/chat'
+import talk from './api/talk'
 import publish from './api/publish'
 import images from './api/images'
 import connections from './api/connections'
@@ -56,7 +57,7 @@ import { openapiSpec } from './agents-api/v1/openapi-spec'
 // Re-export the WriterAgent DO class for wrangler registration
 export { WriterAgent } from './agent/writer-agent'
 export { GenerationWorkflow } from './jobs/generation'
-export { ImageQuota } from './agent/image-quota'
+export { ImageQuota, TalkQuota } from './agent/image-quota'
 
 export type AppEnv = {
   Bindings: Env
@@ -141,6 +142,7 @@ app.route('/api', activity)
 app.route('/api', styles)
 app.route('/api', drafts)
 app.route('/api', chat)
+app.route('/api', talk)
 app.route('/api', publish)
 app.route('/api', connections)
 app.route('/api', notifications)
@@ -167,7 +169,7 @@ export default {
       if (!token) return new Response('Unauthorized', { status: 401 })
 
       // Extract sessionId from path: /agents/writer-agent/{sessionId}. Only the
-      // writer agent is reachable here, not other Durable Objects (ImageQuota).
+      // writer agent is reachable here, not other Durable Objects (the quotas).
       const match = url.pathname.match(/^\/agents\/writer-agent\/([^/]+)/)
       const sessionId = match?.[1]
       if (!sessionId) return new Response('Unauthorized', { status: 401 })

@@ -86,6 +86,8 @@ describe.each(surfaces)('$name content HTTP contracts', (surface) => {
           name: 'Clerk Ada',
           tier: 'creator',
           defaultStyleId: null,
+          // Talk is off without OPENAI_API_KEY and TALK_ALLOWLIST.
+          talk: false,
         }
     expect(await response.json()).toEqual(
       surface.wrapped ? { data: value } : value,

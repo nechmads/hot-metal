@@ -10,6 +10,7 @@ declare namespace Cloudflare {
     IMAGE_RATE_LIMITER: { limit(options: { key: string }): Promise<{ success: boolean }> };
     // One per writer: the exact daily cap on image generation requests.
     IMAGE_QUOTA: DurableObjectNamespace<import('./src/agent/image-quota').ImageQuota>;
+    TALK_QUOTA: DurableObjectNamespace<import('./src/agent/image-quota').TalkQuota>;
     GENERATION_WORKFLOW: Workflow<import('./src/jobs/generation').GenerationWorkflowParams>;
 
 		DAL: import('@hotmetal/data-layer').DataLayerApi;
@@ -33,6 +34,10 @@ declare namespace Cloudflare {
 		IMAGE_BASE_URL?: string;
 		// Anthropic API key (AI drafting, SEO, hooks)
 		ANTHROPIC_API_KEY: string;
+		// OpenAI API key for Talk (GPT-Live voice conversations). Unset turns Talk off.
+		OPENAI_API_KEY?: string;
+		// Who may use Talk while it is a prototype: Clerk user IDs and/or emails.
+		TALK_ALLOWLIST?: string;
 		// CMS admin (publishing)
 		CMS_URL: string;
 		CMS_API_KEY: string;
