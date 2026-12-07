@@ -77,10 +77,6 @@ export function Rail() {
           <Icon name="sliders" small />
           Settings
         </Link>
-        <Link className="classic" to="/dashboard" title="Back to the classic dashboard">
-          <Icon name="left" small />
-          Classic
-        </Link>
         <UserButton />
       </div>
     </nav>

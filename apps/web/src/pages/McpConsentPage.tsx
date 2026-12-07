@@ -179,7 +179,7 @@ export function McpConsentPage() {
               )}
               <Link
                 className={`text-sm text-[var(--color-accent-hover)] underline dark:text-amber-400 ${focus}`}
-                to="/settings"
+                to="/dashboard/settings#assistants"
               >
                 Back to settings
               </Link>

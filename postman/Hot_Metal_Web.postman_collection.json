@@ -82,7 +82,7 @@
       "item": [
         {
           "name": "Get Current User",
-          "description": "Returns the signed-in dashboard user. No parameters or body. Fields: id (Clerk user ID), email and name (from the Clerk session claims), tier (plan tier), dashboardV2 (boolean: true when the account is on the DASHBOARD_V2_ALLOWLIST Worker secret and may open the new dashboard at /v2; false otherwise, including when the secret is unset). dashboardV2 only controls which UI the SPA shows; every API is still authorized per request. defaultStyleId (string or null): the account's default voice, used when neither a story nor its blog has a voice. Dashboard-only Clerk auth.",
+          "description": "Returns the signed-in dashboard user. No parameters or body. Fields: id (Clerk user ID), email and name (from the Clerk session claims), tier (plan tier), defaultStyleId (string or null): the account's default voice, used when neither a story nor its blog has a voice. Dashboard-only Clerk auth.",
           "request": {
             "method": "GET",
             "header": [
@@ -102,7 +102,7 @@
                 "me"
               ]
             },
-            "description": "Returns the signed-in dashboard user. No parameters or body. Fields: id (Clerk user ID), email and name (from the Clerk session claims), tier (plan tier), dashboardV2 (boolean: true when the account is on the DASHBOARD_V2_ALLOWLIST Worker secret and may open the new dashboard at /v2; false otherwise, including when the secret is unset). dashboardV2 only controls which UI the SPA shows; every API is still authorized per request. defaultStyleId (string or null): the account's default voice, used when neither a story nor its blog has a voice. Dashboard-only Clerk auth."
+            "description": "Returns the signed-in dashboard user. No parameters or body. Fields: id (Clerk user ID), email and name (from the Clerk session claims), tier (plan tier), defaultStyleId (string or null): the account's default voice, used when neither a story nor its blog has a voice. Dashboard-only Clerk auth."
           },
           "response": [
             {
@@ -115,7 +115,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"user_2abcDEF\",\n  \"email\": \"ada@example.com\",\n  \"name\": \"Ada Lovelace\",\n  \"tier\": \"creator\",\n  \"defaultStyleId\": \"style_9f2c\",\n  \"dashboardV2\": true\n}"
+              "body": "{\n  \"id\": \"user_2abcDEF\",\n  \"email\": \"ada@example.com\",\n  \"name\": \"Ada Lovelace\",\n  \"tier\": \"creator\",\n  \"defaultStyleId\": \"style_9f2c\"\n}"
             },
             {
               "name": "200 \u2014 OK (classic only)",
@@ -127,7 +127,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"user_2xyzGHI\",\n  \"email\": \"grace@example.com\",\n  \"name\": \"Grace Hopper\",\n  \"tier\": \"growth\",\n  \"defaultStyleId\": null,\n  \"dashboardV2\": false\n}"
+              "body": "{\n  \"id\": \"user_2xyzGHI\",\n  \"email\": \"grace@example.com\",\n  \"name\": \"Grace Hopper\",\n  \"tier\": \"growth\",\n  \"defaultStyleId\": null\n}"
             },
             {
               "name": "401 \u2014 Unauthorized",
@@ -204,7 +204,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"user_2abcDEF\",\n  \"email\": \"ada@example.com\",\n  \"name\": \"Ada Lovelace\",\n  \"tier\": \"creator\",\n  \"defaultStyleId\": \"style_9f2c\",\n  \"dashboardV2\": true\n}"
+              "body": "{\n  \"id\": \"user_2abcDEF\",\n  \"email\": \"ada@example.com\",\n  \"name\": \"Ada Lovelace\",\n  \"tier\": \"creator\",\n  \"defaultStyleId\": \"style_9f2c\"\n}"
             },
             {
               "name": "400 \u2014 Unknown style",
@@ -1207,7 +1207,7 @@
         },
         {
           "name": "Generate Images",
-          "description": "Makes four image options with ByteDance Seedream 5.0 Pro on fal.ai (1280\u00d71280 JPEG) and copies them to Hot Metal's R2 storage. Takes 10\u201340 seconds.\n\n### Body\n\n| Field | Type | Required | Description |\n|---|---|---|---|\n| `prompt` | string (1\u20131000 chars) | **Yes** | What the image should show. |\n\n### Limits\n\nA burst limit (about 5 requests a minute per writer) and a daily cap per plan: Creator 10, Growth 30, Enterprise 100 requests a UTC day (each makes four images). A request fal refused outright (4xx) is not counted; a timeout or a failure after fal made the images is.\n\n### Possible Errors\n\n- `400` \u2014 missing or too-long prompt\n- `404` \u2014 session not found or not yours\n- `422` \u2014 fal's safety check refused the description\n- `429` \u2014 too many requests, or the day's cap is used up\n- `502` \u2014 fal or storage failed\n- `503` \u2014 image generation isn't configured (`FAL_KEY` unset)",
+          "description": "Makes four image options with ByteDance Seedream 5.0 Pro on fal.ai (1280\u00d71280 JPEG) and copies them to Hot Metal's R2 storage. Takes 10\u201340 seconds.\n\n### Body\n\n| Field | Type | Required | Description |\n|---|---|---|---|\n| `prompt` | string (1\u20131000 chars) | **Yes** | What the image should show. |\n\n### Limits\n\nA burst limit (about 5 requests a minute per writer) and a daily cap per plan: Creator 10, Growth 30, Enterprise 100 requests a UTC day (each makes four images). A request fal refused outright (4xx) is not counted; a timeout or a failure after fal made the images is.\n\n### Possible Errors\n\n- `400` \u2014 missing or too-long prompt\n- `404` \u2014 session not found or not yours\n- `422` \u2014 fal's safety check refused the description\n- `429` \u2014 too many requests, or the day's cap is used up\n- `502` \u2014 fal or storage failed\n- `503` \u2014 image generation isn't configured (`FAL_API_KEY` unset)",
           "request": {
             "method": "POST",
             "header": [

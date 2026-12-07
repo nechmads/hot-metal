@@ -22,8 +22,8 @@ User clicks "Connect" in Settings
   → Frontend: redirects browser to LinkedIn OAuth consent screen
   → LinkedIn: user approves, redirects to PUBLISHER /oauth/linkedin/callback?code=...&state=...
   → Publisher: validates/consumes state, exchanges code for token, fetches person URN, stores connection
-  → Publisher: redirects to WEB_APP_URL/settings?connected=linkedin
-  → Settings page: shows success toast, refreshes connection list
+  → Publisher: redirects to WEB_APP_URL/dashboard/settings?connected=linkedin#sharing
+  → Dashboard settings: shows success toast, refreshes connection list
 ```
 
 ### Flow: Publishing to LinkedIn
@@ -81,9 +81,9 @@ Added `user_id TEXT` column to `oauth_state` table so OAuth callbacks know which
 
 ## Frontend
 
-### Settings Page (`/settings`)
+### Settings Page (`/dashboard/settings#sharing`)
 
-Shows connected social accounts with connect/disconnect buttons. Currently supports LinkedIn. Handles OAuth redirect success/error via URL query params.
+The dashboard's settings page (`SharingCard` in `apps/web/src/v2/pages/settings/`) shows LinkedIn and X with connect/disconnect buttons, and handles the OAuth return's `?connected=` / `?error=` query.
 
 ### PublishModal
 

@@ -1,9 +1,8 @@
-import { Link, NavLink } from 'react-router'
-import { HouseIcon, LightbulbIcon, PencilLineIcon, NewspaperIcon, PaletteIcon, GearSixIcon, ListIcon, XIcon, BookOpenIcon, SparkleIcon } from '@phosphor-icons/react'
+import { NavLink } from 'react-router'
+import { HouseIcon, LightbulbIcon, PencilLineIcon, NewspaperIcon, PaletteIcon, GearSixIcon, ListIcon, XIcon, BookOpenIcon } from '@phosphor-icons/react'
 import { UserButton } from '@clerk/react'
 import { useValue } from '@legendapp/state/react'
 import { scoutStore$ } from '@/stores/scout-store'
-import { userStore$ } from '@/stores/user-store'
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Home', icon: HouseIcon },
@@ -21,7 +20,6 @@ interface SidebarProps {
 
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const newIdeasCount = useValue(scoutStore$.newIdeasCount)
-  const canTryV2 = useValue(() => userStore$.user.get()?.dashboardV2 === true)
 
   return (
     <>
@@ -101,16 +99,6 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
               <BookOpenIcon size={20} />
               <span>Docs</span>
             </a>
-            {canTryV2 && (
-              <Link
-                to="/v2"
-                onClick={onClose}
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-bg-card)] hover:text-[var(--color-text-primary)]"
-              >
-                <SparkleIcon size={20} />
-                <span>Try the new dashboard</span>
-              </Link>
-            )}
           </div>
         </nav>
 

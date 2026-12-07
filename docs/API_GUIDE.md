@@ -614,8 +614,7 @@ before the web Worker; no schema migration is required.
 
 `GET /api/me` returns the signed-in dashboard user. It is authenticated with the
 Clerk JWT in `Authorization: Bearer <token>` and takes no parameters or body.
-(The API-key surface has its own `GET /agents-api/v1/me`, which does not include
-`dashboardV2`.)
+(The API-key surface has its own `GET /agents-api/v1/me`.)
 
 ```sh
 curl 'https://hotmetalapp.com/api/me' -H 'Authorization: Bearer <clerk-jwt>'
@@ -629,8 +628,7 @@ Success: HTTP 200
   "email": "ada@example.com",
   "name": "Ada Lovelace",
   "tier": "creator",
-  "defaultStyleId": "style_9f2c",
-  "dashboardV2": true
+  "defaultStyleId": "style_9f2c"
 }
 ```
 
@@ -640,14 +638,6 @@ Success: HTTP 200
 | `email`, `name` | string | From the current Clerk session claims. |
 | `tier` | string | The account's plan tier. |
 | `defaultStyleId` | string or null | The account's default voice (a writing style ID), or `null`. |
-| `dashboardV2` | boolean | `true` when the account may open the new dashboard at `/v2`. |
-
-`dashboardV2` comes from the `DASHBOARD_V2_ALLOWLIST` Worker secret: a comma- or
-whitespace-separated list of Clerk user IDs (matched exactly) and/or email
-addresses (matched without case). Unset or empty means `false` for everyone.
-It only decides which UI the SPA shows; every API is still authorized per
-request. Set it with `wrangler secret put DASHBOARD_V2_ALLOWLIST` in
-`apps/web`. See [dashboard-v2.md](dashboard-v2.md).
 
 Errors use `{ "error": "message" }`: 401 for a missing or invalid token, 403
 when the account is unavailable.
@@ -841,7 +831,7 @@ Errors:
   UTC day). A request fal turned down outright doesn't count; one that timed
   out or failed after fal made the images does.
 - 502: fal or storage failed. 503: image generation isn't configured
-  (`FAL_KEY` unset).
+  (`FAL_API_KEY` unset).
 
 **`POST /api/sessions/:id/select-image`** sets or clears the featured image.
 

@@ -246,7 +246,7 @@ AIChatAgent with per-session SQLite state. WebSocket streaming via partyserver. 
 | **LinkedIn API** | publisher | OAuth2 + UGC post publishing |
 | **Twitter API** | publisher | OAuth2 + tweet publishing |
 | **Google Sheets** | analyzer | Lead tracking (service account JWT) |
-| **fal.ai** | web | Image generation (ByteDance Seedream 5.0 Pro, `FAL_KEY`; limits: `IMAGE_RATE_LIMITER` stops bursts (about 5 requests a minute, approximate) and the `ImageQuota` Durable Object, one per writer, holds an exact daily cap per tier (`imageGenerationsPerDay`: 10 / 30 / 100 requests of 4 images) |
+| **fal.ai** | web | Image generation (ByteDance Seedream 5.0 Pro, `FAL_API_KEY`; limits: `IMAGE_RATE_LIMITER` stops bursts (about 5 requests a minute, approximate) and the `ImageQuota` Durable Object, one per writer, holds an exact daily cap per tier (`imageGenerationsPerDay`: 10 / 30 / 100 requests of 4 images) |
 | **Axiom** | all services | Structured log ingestion |
 | **Wilson** | web, scout | LLM usage tracking (tokens, cost) |
 | **PostHog** | web (client) | Product analytics |

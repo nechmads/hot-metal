@@ -2,11 +2,9 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { AnalyticsEvent, AnalyticsManager } from '@hotmetal/analytics'
 import { deleteConnection, fetchConnections, getLinkedInAuthUrl, getTwitterAuthUrl } from '@/lib/api'
-import { forgetOAuthReturn, rememberOAuthReturn } from '@/lib/oauth-return'
 import type { SocialConnection } from '@/lib/types'
 import { Icon } from '../../icons'
 import { errorText } from '../../lib/errors'
-import { destinations } from '../../paths'
 import { Dialog } from '../../shell/Dialog'
 import { useRefocus } from '../../shell/useRefocus'
 import { useV2 } from '../../shell/V2Context'
@@ -67,8 +65,8 @@ function DisconnectDialog({ conn, onDone, onClose }: { conn: SocialConnection; o
 }
 
 /**
- * LinkedIn and X. Connecting leaves for the network's sign-in, which comes
- * back through classic settings (see `lib/oauth-return`) with the result.
+ * LinkedIn and X. Connecting leaves for the network's sign-in; the publisher
+ * sends the writer back here (`/dashboard/settings?connected=…#sharing`).
  */
 export function SharingCard() {
   const { toast } = useV2()
@@ -110,7 +108,6 @@ export function SharingCard() {
     const failed = params.get('error')
     if (handled.current || (!connected && !failed)) return
     handled.current = true
-    forgetOAuthReturn()
     if (connected === 'linkedin' || connected === 'twitter') {
       toast(`${nameOf(connected)} is connected.`)
       AnalyticsManager.track(AnalyticsEvent.SocialConnected, { provider: connected })
@@ -128,12 +125,10 @@ export function SharingCard() {
   const connect = async (provider: (typeof PROVIDERS)[number]) => {
     if (leaving) return
     setLeaving(provider.id)
-    rememberOAuthReturn(destinations.settings('sharing'))
     try {
       const { authUrl } = await provider.authUrl()
       window.location.assign(authUrl)
     } catch (err) {
-      forgetOAuthReturn()
       toast(errorText(err, `Couldn’t start connecting ${provider.name}. Try again.`), 'error')
       setLeaving(null)
     }

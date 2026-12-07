@@ -170,5 +170,5 @@
   // PADDLE_WEBHOOK_SECRET — Paddle webhook signing secret
   // WILSON_API_KEY       — Wilson LLM usage tracking API token
   // AXIOM_TOKEN          — Axiom structured logging ingest token
-  // FAL_KEY              — fal.ai API key for story images (Seedream 5.0 Pro)
+  // FAL_API_KEY          — fal.ai API key for story images (Seedream 5.0 Pro)
 }

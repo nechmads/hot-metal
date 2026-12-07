@@ -39,11 +39,11 @@ export async function sendNewIdeasEmail(
 				'',
 				`Hot Metal's content scout found ${ideasCount} new idea${ideasCount === 1 ? '' : 's'} for ${publicationName}.`,
 				'',
-				`Review them in the app: ${webAppUrl}`,
+				`Review them in the app: ${webAppUrl}/dashboard/stories?show=idea`,
 				'',
 				'— Hot Metal',
 				'',
-				`Manage your notification preferences: ${webAppUrl}/settings`,
+				`Manage your notification preferences: ${webAppUrl}/dashboard/settings#emails`,
 			].join('\n'),
 		})
 		log().info('Sent new-ideas email', { component: 'emails', ideasCount, publicationName })
@@ -85,11 +85,11 @@ export async function sendDraftReadyEmail(
 				'',
 				`  "${postTitle}"`,
 				'',
-				`Review and edit it in the app: ${webAppUrl}`,
+				`Review and edit it in the app: ${webAppUrl}/dashboard/stories?show=ready`,
 				'',
 				'— Hot Metal',
 				'',
-				`Manage your notification preferences: ${webAppUrl}/settings`,
+				`Manage your notification preferences: ${webAppUrl}/dashboard/settings#emails`,
 			].join('\n'),
 		})
 		log().info('Sent draft-ready email', { component: 'emails', postTitle })
@@ -145,7 +145,7 @@ export async function sendNewCommentEmail(
 				'',
 				'— Hot Metal',
 				'',
-				`Manage your notification preferences: ${env.WEB_APP_URL}/settings`,
+				`Manage your notification preferences: ${env.WEB_APP_URL}/dashboard/settings#emails`,
 			].join('\n'),
 		})
 		log().info('Sent new-comment email', { component: 'emails', postSlug })
@@ -288,7 +288,7 @@ export async function sendPostPublishedEmail(
 				'',
 				'— Hot Metal',
 				'',
-				`Manage your notification preferences: ${env.WEB_APP_URL}/settings`,
+				`Manage your notification preferences: ${env.WEB_APP_URL}/dashboard/settings#emails`,
 			].join('\n'),
 		})
 		log().info('Sent post-published email', { component: 'emails', postTitle })

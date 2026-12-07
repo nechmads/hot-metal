@@ -1,29 +1,42 @@
 # Dashboard v2 ("Calm")
 
-The new dashboard lives at `/v2` in `apps/web`, next to the classic one, until
-switch day. The design is the Calm prototype in
+The dashboard lives at `/dashboard` in `apps/web`; the public site keeps the
+root (`/`, `/blog`, `/pricing`, ...). It replaced the classic dashboard on
+2026-12-07 (Phase 8, below). The design is the Calm prototype in
 `design-prototypes/dashboard-ux-2026-12-04/04-calm/`; the build plan, URL map,
 backend gaps and phases are in [plans/dashboard-v2.md](plans/dashboard-v2.md).
 
 ## Who can open it
 
-Only allow-listed accounts. `apps/web` reads the `DASHBOARD_V2_ALLOWLIST`
-Worker secret (Clerk user IDs and/or emails, comma- or whitespace-separated)
-and returns `dashboardV2: true|false` from `GET /api/me`
-(`src/lib/dashboard-v2-access.ts`). Unset means nobody.
+Every signed-in account. `/dashboard/*` renders `DashboardV2Route` inside
+`ProtectedRoute`; signed-out visitors go to sign-in and come back to the URL
+they asked for. Until the switch an allow-list (`DASHBOARD_V2_ALLOWLIST`,
+`dashboardV2` on `GET /api/me`) kept it to chosen accounts; both are gone.
 
-- `/v2/*` renders `DashboardV2Route`, which sends anyone without
-  `dashboardV2` to `/dashboard` before the v2 code is downloaded.
-- Allow-listed accounts see "Try the new dashboard" in the classic sidebar and
-  "Classic" in the v2 rail.
-- The flag only picks the UI. Every API the v2 pages call is authorized per
-  request exactly as for classic.
+## The switch (Phase 8)
 
-```sh
-cd apps/web && wrangler secret put DASHBOARD_V2_ALLOWLIST   # e.g. user_2abc,ada@example.com
-```
+- **URLs.** `V2_BASE` is `/dashboard`. The classic routes (`/writing`,
+  `/ideas`, `/publications`, `/styles`, `/settings`) and `/dashboard` were removed
+  without redirects: nothing outside the app linked to them except the emails
+  and the LinkedIn/X return, which now point at the dashboard. Unknown paths
+  fall to the catch-all, which goes to `/`.
+- **Entry points.** Sign-in and sign-up already landed on `/dashboard`, as do
+  the public navbar and the post-checkout redirect. Notification emails link
+  to `/dashboard/stories?show=idea` (new ideas), `/dashboard/stories?show=ready`
+  (draft ready) and `/dashboard/settings#emails` (preferences). The MCP consent
+  page keeps `/connect/mcp`; its "Back to settings" goes to
+  `/dashboard/settings#assistants`.
+- **LinkedIn and X** return to `/dashboard/settings?connected=…#sharing` (or
+  `?error=…`), built by `settingsUrl()` in the publisher's `routes/oauth.ts`.
+  The providers' own redirect URLs are the publisher callbacks
+  (`LINKEDIN_REDIRECT_URI`, `TWITTER_REDIRECT_URI`), so nothing changes in the
+  LinkedIn or X developer portals.
+- **Classic code** is unreachable but not yet deleted (pages, layout, stores
+  only it used). Deleting it is the follow-up.
 
-Locally, add the same key to `apps/web/.dev.vars`.
+Deploy web, publisher and notifications back to back: until all three are
+out, a LinkedIn/X return or an email link can land on the old or new address
+and fall through to `/`. Then delete the `DASHBOARD_V2_ALLOWLIST` secret.
 
 ## How the code is laid out
 
@@ -32,7 +45,7 @@ Moving to another page starts at its top (`useScrollToTopOnNavigate` in
 links otherwise. Back and Forward, and links to a section (`#…`), are left to
 the browser and the page.
 
-- `src/v2/` holds everything: `V2App.tsx` (routes, relative to `/v2/*`),
+- `src/v2/` holds everything: `V2App.tsx` (routes, relative to `/dashboard/*`),
   `shell/` (rail, scope switcher, popover, shared context and toasts),
   `pages/`, `data/` (loading hooks) and `lib/` (small helpers).
 - **One-way imports.** v2 may import classic API functions, types and stores
@@ -52,9 +65,8 @@ the browser and the page.
   fonts (Geist, Literata, Bricolage Grotesque) are self-hosted in
   `public/fonts/v2/`.
 - **Links.** Every v2 link goes through `v2Path()` in `src/v2/paths.ts`
-  (`V2_BASE = '/v2'`). `destinations` in the same file says where a story, idea
-  or blog opens until its v2 screen exists (classic pages today); each later
-  phase repoints one entry.
+  (`V2_BASE = '/dashboard'`). `destinations` in the same file says where a
+  story, idea, blog or settings section opens.
 - **Scope.** "All blogs" or one blog, remembered per user in `localStorage`
   (`hotmetal:v2:scope:<userId>`). Blogs have no stored colour, so
   `assignBlogColors()` (`src/v2/lib/blog-color.ts`) gives each one a colour
@@ -133,7 +145,7 @@ Decisions and why:
 
 ## Stories and the writing room (Phase 3)
 
-**Stories** (`/v2/stories`, `pages/StoriesPage.tsx`) lists sessions and new
+**Stories** (`/dashboard/stories`, `pages/StoriesPage.tsx`) lists sessions and new
 Autopilot ideas together for the current scope. `lib/stories.ts` decides each
 story's stage:
 
@@ -159,7 +171,7 @@ started from an idea opens with a short message asking the partner to use the
 idea's research. `data/useStoryActions.ts` holds these actions for Home and
 Stories.
 
-**The writing room** (`/v2/stories/:id`, `pages/write/`):
+**The writing room** (`/dashboard/stories/:id`, `pages/write/`):
 
 - `WritingRoom.tsx` loads the session and clears `readyAt`. The top bar has
   the stage stepper, the conversation toggle and Publish (Share once the story
@@ -299,11 +311,11 @@ Home checklist and the Publish dialog's "Start a blog" card).
 
 **Routes** (`V2App.tsx`):
 
-- `/v2/blogs`: before the first blog, an invitation that cycles through the
+- `/dashboard/blogs`: before the first blog, an invitation that cycles through the
   looks (picking one stops it, and "Start your blog" starts on that look).
   With the scope on "All blogs", every blog as a card. With the scope on one
   blog, it goes to that blog's page.
-- `/v2/blogs/:id`: the blog's page. Opening it makes that blog the scope;
+- `/dashboard/blogs/:id`: the blog's page. Opening it makes that blog the scope;
   switching scope there goes to the new scope's page. The top half puts the
   name, tagline, address (copy, Visit once the site is ready) and links to
   Settings, Voice and Autopilot on the left, beside a small live preview, so
@@ -321,7 +333,7 @@ Home checklist and the Publish dialog's "Start a blog" card).
   looks are locked while it saves), and Cancel or Escape goes back. While an EmDash site is being set
   up the page says so; a failed setup offers Try again
   (`reprovisionPublication`).
-- `/v2/blogs/new`: the start-a-blog flow.
+- `/dashboard/blogs/new`: the start-a-blog flow.
 
 **The start-a-blog flow** (`pages/blogs/StartBlogFlow.tsx`) is a full-screen
 modal with a live preview beside it:
@@ -345,7 +357,7 @@ It opens over the page the writer came from: `useStartBlog()` /
 `StartBlogLink` navigate with `state.bg` (the current location), and
 `V2App` renders the main routes at `bg` plus the flow on top, so the page
 behind stays mounted. Closing goes back (`navigate(-1)`); opened from a
-typed URL, it goes to `/v2/blogs`. `?story=<id>&move=1` (from the Publish
+typed URL, it goes to `/dashboard/blogs`. `?story=<id>&move=1` (from the Publish
 dialog and the story's blog menu) moves that story into the new blog and
 ends with "Back to <story>". After the move the flow calls
 `V2Context.noteStoryMoved(sessionId, publicationId)`; a writing room open on
@@ -398,7 +410,7 @@ No backend changes: both pages use endpoints that already existed, plus
 `PATCH /api/me` for the account default voice (`updateCurrentUser` in
 `src/lib/api.ts`).
 
-### Autopilot (`/v2/blogs/:id/autopilot`)
+### Autopilot (`/dashboard/blogs/:id/autopilot`)
 
 `pages/blogs/AutopilotPage.tsx`, with the pure mapping in
 `pages/blogs/autopilot.ts`. Home's "Turn on Autopilot", the setup checklist
@@ -446,7 +458,7 @@ says so and `full-auto` asks first ("Look and publish now?"). The server skips
 a look while Autopilot is off or has no active topic, so the button is blocked
 then, with the reason beside it.
 
-### Voice (`/v2/voice`)
+### Voice (`/dashboard/voice`)
 
 Scoped to one blog, the page starts with a link back to that blog, like the
 other per-blog pages.
@@ -491,7 +503,7 @@ Lately, `upcomingAt` across zones, the voice helpers).
 
 ## Settings (Phase 7)
 
-### A blog's settings (`/v2/blogs/:id/settings`)
+### A blog's settings (`/dashboard/blogs/:id/settings`)
 
 - **About**: name, line (tagline), about (description), author and the tone
   for Autopilot. It saves as the writer types (800 ms after the last key, on
@@ -519,7 +531,7 @@ Lately, `upcomingAt` across zones, the voice helpers).
 them one at a time, in order. A failed save puts back what the server
 confirmed and drops the saves queued behind it.
 
-### Comments (`/v2/blogs/:id/comments`)
+### Comments (`/dashboard/blogs/:id/comments`)
 
 Waiting, Approved and All, newest first (`commentsIn()` in
 `pages/blogs/comments.ts`). The page starts on Waiting, or on All when nothing
@@ -527,12 +539,12 @@ is waiting. Approve is one tap. Delete asks once: the button turns into
 "Delete it?". After a card leaves, focus moves to the next card, or to the
 tabs.
 
-### Account settings (`/v2/settings`)
+### Account settings (`/dashboard/settings`)
 
 Reached from Settings in the rail (and in the phone header on Home). Sections
 can be linked with a hash: `destinations.settings('sharing' | 'emails' |
 'assistants' | 'api-keys')`. `destinations.connections()` is
-`/v2/settings#sharing`.
+`/dashboard/settings#sharing`.
 
 - **Plan** (`PlanCard.tsx`): the plan and its state from `planSummary()`
   (renews on, ends on, payment failed, trial, paused). Upgrade opens a dialog
@@ -561,15 +573,9 @@ can be linked with a hash: `destinations.settings('sharing' | 'emails' |
   characters; the key shows once, in the dialog), revoke. The server allows
   10 keys; New key says so at 10.
 
-**LinkedIn and X return through classic `/settings`.** The publisher always
-redirects to `${WEB_APP_URL}/settings?connected=…` (or `?error=…`), and the
-OAuth state has no return path. Before leaving, v2 stores its own path in
-`sessionStorage` (`rememberOAuthReturn()` in `lib/oauth-return.ts`):
-`/v2/settings#sharing`. Classic `SettingsPage` forwards a result to that path
-when it is fresh (15 minutes) and is a `/v2/` path, keeping the section.
-Connecting from classic forgets it first. The v2 page shows the toast, removes
-the query (keeping the hash) and forgets the path. On switch day `/settings`
-is the v2 page itself, so the hop goes away.
+**LinkedIn and X return to this page.** The publisher redirects to
+`${WEB_APP_URL}/dashboard/settings?connected=…#sharing` (or `?error=…`).
+`SharingCard` shows the toast and removes the query, keeping the hash.
 
 ### Shared pieces
 
@@ -598,7 +604,7 @@ Built on branch `feat/v2-missing-capabilities` so v2 can replace classic.
 - **Model.** ByteDance Seedream 5.0 Pro on fal.ai
   (`bytedance/seedream/v5/pro/text-to-image`, `lib/fal-images.ts`), replacing
   Workers AI Flux. One synchronous call makes four 1280×1280 JPEGs (about
-  $0.07 each, in fal's cheaper tier up to 1536²). It needs the `FAL_KEY`
+  $0.07 each, in fal's cheaper tier up to 1536²). It needs the `FAL_API_KEY`
   secret; without it `generate-images` answers 503.
 - **Storage.** fal's result URLs aren't kept for good, so each image is copied
   to R2 at `sessions/{id}/{uuid}.jpg|png`. Downloads must stay on

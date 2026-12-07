@@ -308,6 +308,13 @@ voice.
 
 ### Phase 8 — Switch
 
+**Done 2026-12-07, differently from the plan below:** the dashboard mounted at
+`/dashboard` (the root stays the public site), classic routes and `/v2` were
+dropped without redirects, and emails and the LinkedIn/X return link straight
+to the dashboard. Details in [dashboard-v2.md](../dashboard-v2.md#the-switch-phase-8).
+Deleting classic code is still to do. The original plan:
+
+
 - Set `V2_BASE` to `''`. Add redirects from every classic URL to its new one
   (`/dashboard` → `/`, `/writing/:id` → `/stories/:id`, `/publications/:id/*`
   → `/blogs/:id/*`, `/ideas` → `/stories?filter=ideas`, `/styles` → `/voice`)

@@ -2,7 +2,6 @@ import { Hono, type Context } from 'hono'
 import type { AppEnv } from '../server'
 import { getMe, updateMe } from '../bl/content'
 import { createContentDependencies } from '../infrastructure/content-dependencies'
-import { isDashboardV2Allowed } from '../lib/dashboard-v2-access'
 
 const me = new Hono<AppEnv>()
 
@@ -19,12 +18,6 @@ function view(c: Context<AppEnv>, profile: Awaited<ReturnType<typeof getMe>>) {
     ...profile,
     email: c.get('userEmail'),
     name: c.get('userName'),
-    // Whether this account may open the new dashboard at /v2 (allow-list only
-    // until switch day). The SPA uses it for the links and the route gate.
-    dashboardV2: isDashboardV2Allowed(c.env.DASHBOARD_V2_ALLOWLIST, {
-      userId: c.get('userId'),
-      email: c.get('userEmail'),
-    }),
   }
 }
 
