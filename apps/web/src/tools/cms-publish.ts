@@ -5,10 +5,14 @@ import { getCmsClient, logger } from '@hotmetal/shared'
 import type { Citation } from '@hotmetal/content-core'
 import type { WriterAgent } from '../agent/writer-agent'
 
+export const LIVE_STORY_ERROR =
+  'This story is already published, so publishing it again would create a second post. ' +
+  'To put a newer version on the live post, use the "Update post" button at the top of the writing room.'
+
 export function createPublishTools(agent: WriterAgent) {
   const publish_to_cms = tool({
     description:
-      'Publish the accepted draft to the CMS as a blog post. Only use this when the user explicitly confirms they want to publish. This creates a new post in the CMS with the final draft content.',
+      'Publish the accepted draft to the CMS as a blog post. Only use this when the user explicitly confirms they want to publish. This creates a new post in the CMS with the final draft content. It cannot update a story that is already published: the writer updates a live post with the "Update post" button in the writing room.',
     inputSchema: z.object({
       slug: z.string().describe('URL-friendly slug for the post (e.g., "my-first-post")'),
       author: z.string().default('Shahar').describe('Author name'),
@@ -21,9 +25,23 @@ export function createPublishTools(agent: WriterAgent) {
         return { success: false, error: 'No draft exists to publish.' }
       }
 
-      if (agent.state.writingPhase === 'published') {
-        return { success: false, error: 'This session has already been published.' }
+      // A story with a post is live, whatever its phase: saving a revision
+      // moves a published story back to "revising". Publishing it again would
+      // put a second copy on the blog, so the writer updates the live post
+      // from the room instead, which also keeps its address, author and tags.
+      if (agent.state.cmsPostId || agent.state.writingPhase === 'published') {
+        return { success: false, error: LIVE_STORY_ERROR }
       }
+      // Another publish (the room's, or a second call in this step) is still
+      // running and has no post id yet.
+      if (agent.state.writingPhase === 'publishing') {
+        return { success: false, error: 'This story is being published right now.' }
+      }
+
+      // Claim the story before the first await, as the room's publish does,
+      // so a publish started meanwhile is turned away instead of posting twice.
+      const phaseBefore = agent.state.writingPhase
+      agent.setWritingPhase('publishing')
 
       try {
         // Convert markdown to HTML — the CMS stores content as HTML
@@ -87,29 +105,25 @@ export function createPublishTools(agent: WriterAgent) {
           publicationId: cmsPublicationId,
         })
 
-        const firstPublish = !agent.state.cmsPostId
         agent.finalizeDraft(post.id)
 
-        // Record a first publish in D1 too, as the dashboard publish does:
+        // Record the publish in D1 too, as the dashboard publish does:
         // lists, weekly quota and "can this story move?" read the session row.
-        // A re-publish never replaces the post link D1 already has.
         // The post is already live, so a failed write is logged, not returned.
-        if (firstPublish) {
-          try {
-            await env.DAL.updateSession(agent.state.sessionId, {
-              status: 'completed',
-              cmsPostId: post.id,
-            })
-          } catch (err) {
-            logger('web').error(
-              'Published from chat but could not record it on the session',
-              {
-                component: 'tools',
-                sessionId: agent.state.sessionId,
-                error: err instanceof Error ? err.message : String(err),
-              },
-            )
-          }
+        try {
+          await env.DAL.updateSession(agent.state.sessionId, {
+            status: 'completed',
+            cmsPostId: post.id,
+          })
+        } catch (err) {
+          logger('web').error(
+            'Published from chat but could not record it on the session',
+            {
+              component: 'tools',
+              sessionId: agent.state.sessionId,
+              error: err instanceof Error ? err.message : String(err),
+            },
+          )
         }
 
         return {
@@ -119,6 +133,7 @@ export function createPublishTools(agent: WriterAgent) {
           title: post.title,
         }
       } catch (err) {
+        agent.setWritingPhase(phaseBefore)
         const message = err instanceof Error ? err.message : 'Unknown CMS error'
         return { success: false, error: `Failed to publish: ${message}` }
       }

@@ -20,6 +20,19 @@ describe('toolLine', () => {
     }
   })
 
+  it('shows a step that finished but reports a failure as failed, like a refused publish', () => {
+    expect(toolLine('publish_to_cms', 'output-available', false, { success: false, error: 'already published' })).toEqual({
+      text: 'Publishing didn’t work',
+      tone: 'failed',
+    })
+    expect(toolLine('search_web', 'output-available', true, { success: false }).tone).toBe('failed')
+    expect(toolLine('publish_to_cms', 'output-available', false, { success: true, postId: 'p1' })).toEqual({
+      text: 'Published',
+      tone: 'done',
+    })
+    expect(toolLine('save_draft', 'output-available', false, { version: 2 }).tone).toBe('done')
+  })
+
   it('names an unknown tool from its id', () => {
     expect(toolLine('make_coffee', 'output-available', false).text).toBe('make coffee')
     expect(toolLine('make_coffee', 'input-available', false).text).toBe('make coffee didn’t finish')

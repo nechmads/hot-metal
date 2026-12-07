@@ -419,6 +419,8 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
       currentDraftVersion: this.state.currentDraftVersion,
       seedContext: this.state.seedContext,
       customStylePrompt,
+      // An assistant writing for the user has no room button or publish tool.
+      live: !delegated && !!this.state.cmsPostId,
     });
 
     if (!delegated)
@@ -1600,6 +1602,15 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
       );
     }
 
+    // Check again right before claiming: the chat's publish tool may have
+    // claimed the story while this request's body was being read (the cast
+    // undoes TypeScript's narrowing from the check above the await).
+    if ((this.state.writingPhase as WritingPhase) === "publishing") {
+      return Response.json(
+        { error: "A publish operation is already in progress." },
+        { status: 429 },
+      );
+    }
     this.setWritingPhase("publishing");
 
     try {

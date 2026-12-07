@@ -16,15 +16,22 @@ const TOOL_TEXT: Record<string, [string, string]> = {
 
 export type ToolTone = 'running' | 'done' | 'failed' | 'stopped'
 
+/** Our tools catch their own errors and answer `{ success: false }` instead of throwing. */
+function reportsFailure(output: unknown): boolean {
+  return !!output && typeof output === 'object' && (output as { success?: unknown }).success === false
+}
+
 /**
  * The line shown for one tool step. `live` is whether its turn is still
  * running: a step left unfinished by a turn that ended (stopped, or cut off
  * by an error or a restart) is saved that way in the history, and would
- * otherwise spin forever.
+ * otherwise spin forever. `output` is the step's result, when it has one: a
+ * refused publish or a failed search finishes, but didn't work.
  */
-export function toolLine(name: string, state: string, live: boolean): { text: string; tone: ToolTone } {
+export function toolLine(name: string, state: string, live: boolean, output?: unknown): { text: string; tone: ToolTone } {
   const plain = name.replace(/_/g, ' ')
   const [doing, done] = TOOL_TEXT[name] ?? [plain, plain]
+  if (state === 'output-available' && reportsFailure(output)) return { text: `${doing} didn’t work`, tone: 'failed' }
   if (state === 'output-available') return { text: done, tone: 'done' }
   if (state === 'output-error' || state === 'output-denied') return { text: `${doing} didn’t work`, tone: 'failed' }
   if (!live) return { text: `${doing} didn’t finish`, tone: 'stopped' }
