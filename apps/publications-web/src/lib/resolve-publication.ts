@@ -24,7 +24,6 @@ export async function resolvePublication(
   request: Request,
   dal: DataLayerApi,
   devSlug?: string,
-  kv?: KVNamespace,
 ): Promise<ResolveResult | null> {
   const url = new URL(request.url)
   const hostname = url.hostname
@@ -44,9 +43,12 @@ export async function resolvePublication(
     return { publication: pub }
   }
 
-  // 2. Try custom domain resolution (new path) — with optional KV cache
+  // 2. Try custom domain resolution. Deliberately uncached, like the subdomain
+  // path above: the publication record drives branding and EmDash routing, so a
+  // cached copy would serve stale themes/status after every edit. The lookup is
+  // a single indexed D1 read (custom_domain is UNIQUE).
   if (!isLocalDev(hostname) && !hostname.endsWith('.hotmetalapp.com')) {
-    const pub = await resolveCustomDomain(hostname, dal, kv)
+    const pub = await dal.getPublicationByCustomDomain(hostname)
     if (pub) return { publication: pub }
   }
 
@@ -66,52 +68,6 @@ export function getCanonicalBase(publication: Publication, baseDomain = 'hotmeta
 
 function isLocalDev(hostname: string): boolean {
   return hostname === 'localhost' || hostname === '127.0.0.1' || hostname.startsWith('localhost:')
-}
-
-const DOMAIN_CACHE_TTL = 3600 // 1 hour
-
-/**
- * Resolve a custom domain with write-through KV cache.
- * Falls through to DB on cache miss, caches the result.
- */
-async function resolveCustomDomain(
-  hostname: string,
-  dal: DataLayerApi,
-  kv?: KVNamespace,
-): Promise<Publication | null> {
-  const cacheKey = `domain:${hostname}`
-
-  // Try KV cache first
-  if (kv) {
-    try {
-      const cached = await kv.get(cacheKey, 'json')
-      if (cached) return cached as Publication
-    } catch {
-      // KV read failed — fall through to DB
-    }
-  }
-
-  // Cache miss — query DB
-  const pub = await dal.getPublicationByCustomDomain(hostname)
-
-  // Write-through: cache the result for future requests
-  if (pub && kv) {
-    try {
-      await kv.put(cacheKey, JSON.stringify(pub), { expirationTtl: DOMAIN_CACHE_TTL })
-    } catch {
-      // KV write failed — non-critical
-    }
-  }
-
-  return pub
-}
-
-/**
- * Invalidate the KV cache for a custom domain.
- * Called from the cache-purge endpoint when domain state changes.
- */
-export async function invalidateDomainCache(kv: KVNamespace, domain: string): Promise<void> {
-  await kv.delete(`domain:${domain}`)
 }
 
 function extractSlug(request: Request, devSlug?: string): string | null {

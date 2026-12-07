@@ -7,7 +7,7 @@ import NotFoundPage from '../components/NotFoundPage.astro';
 let branding = null;
 
 try {
-  const resolved = await resolvePublicationForPage(Astro.locals, Astro.request, env.DAL, env.DEV_PUBLICATION_SLUG, env.DOMAIN_CACHE);
+  const resolved = await resolvePublicationForPage(Astro.locals, Astro.request, env.DAL, env.DEV_PUBLICATION_SLUG);
   if (resolved && !(resolved instanceof Response)) {
     branding = getPublicationBranding(resolved.publication);
   }

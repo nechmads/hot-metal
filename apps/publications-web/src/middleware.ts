@@ -19,7 +19,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
 		context.request,
 		env.DAL,
 		env.DEV_PUBLICATION_SLUG,
-		env.DOMAIN_CACHE,
 	)
 
 	// 301 to an active custom domain (GET only) — same behavior as the pages.

@@ -5,7 +5,7 @@ import { getPublicationBranding } from '../dl/publication';
 import { listPublishedPosts } from '../dl/posts';
 import PostsPage from '../components/PostsPage.astro';
 
-const resolved = await resolvePublicationForPage(Astro.locals, Astro.request, env.DAL, env.DEV_PUBLICATION_SLUG, env.DOMAIN_CACHE);
+const resolved = await resolvePublicationForPage(Astro.locals, Astro.request, env.DAL, env.DEV_PUBLICATION_SLUG);
 
 if (!resolved) {
   return new Response(null, { status: 404, statusText: 'Publication Not Found' });

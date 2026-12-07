@@ -19,9 +19,8 @@ export async function resolveOrRedirect(
   request: Request,
   dal: DataLayerApi,
   devSlug?: string,
-  kv?: KVNamespace,
 ): Promise<ResolvedPublication | Response | null> {
-  const result = await resolvePublication(request, dal, devSlug, kv)
+  const result = await resolvePublication(request, dal, devSlug)
   if (!result) return null
 
   // Only redirect GET requests — POST/PUT/DELETE must not be redirected
@@ -36,7 +35,7 @@ export async function resolveOrRedirect(
 
 /**
  * Page-facing resolution that reuses the middleware's already-resolved publication
- * (stashed in `locals`) to avoid a second DAL/KV lookup on every legacy SonicJS
+ * (stashed in `locals`) to avoid a second DAL lookup on every legacy SonicJS
  * page. Falls back to `resolveOrRedirect` if locals is empty (e.g. a page reached
  * without the middleware), so behavior is identical either way.
  */
@@ -45,8 +44,7 @@ export async function resolvePublicationForPage(
   request: Request,
   dal: DataLayerApi,
   devSlug?: string,
-  kv?: KVNamespace,
 ): Promise<ResolvedPublication | Response | null> {
   if (locals.resolvedPublication) return locals.resolvedPublication
-  return resolveOrRedirect(request, dal, devSlug, kv)
+  return resolveOrRedirect(request, dal, devSlug)
 }
