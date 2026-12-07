@@ -186,15 +186,24 @@ Stories.
   a plain tag instead, since it can't move.
 - `ChatPane.tsx` reuses `useWriterChat` (the existing WebSocket protocol,
   unchanged). It stays mounted while hidden, so closing the panel doesn't drop
-  the connection or a running reply. On desktop it is a side panel that starts
-  open. Below 900px it is a bottom sheet that starts closed, and opens by itself
-  only when the story has no draft yet.
+  the connection or a running reply. On desktop it is the left pane, beside the
+  draft on the right, and starts open. Below 900px it is a bottom sheet that
+  starts closed, and opens by itself only when the story has no draft yet.
   Each tool call shows as a step line (`tool-line.ts`). A step is only shown as
   running while its turn is live: this tab's reply, a turn the server is
   streaming from elsewhere (another tab, Autopilot, an assistant), or one being
   recovered after a deploy. A step that a finished turn left unfinished (it was
   stopped or cut off) reads "… didn’t finish" instead of spinning forever.
 - `useDraft.ts` loads versions and saves hand edits after a 1.5s pause.
+- `SplitHandle.tsx` is the divider between the conversation and the draft
+  (desktop only; hidden below 900px and while the conversation is closed). The
+  two panes start even. Drag the divider, or focus it and use the arrow keys
+  (Shift moves four times as far; Home and End go to either limit). A
+  double-click or Enter evens them out again. Neither pane goes below its
+  minimum: 320px for the conversation, 360px for the draft. The split is the
+  conversation's share of the width (`lib/split.ts`, tested in
+  `test/v2-split.spec.ts`). It is remembered on this device in localStorage
+  (`hotmetal:v2:chat-split`); evening it out removes the key.
 
 Decisions and why:
 
@@ -220,6 +229,21 @@ Decisions and why:
   ignore the load, but the load doesn't fire one, so the writer's first change
   was lost. It now skips an update only while the text still matches what it
   loaded. Classic uses the same editor and gets the fix too.
+- **Conversation on the left, draft on the right, and the writer sets the
+  split.** The conversation used to be a fixed 380px panel on the right. Now
+  the two panes start even, because the writer spends as much time talking to
+  the partner as reading the draft. The writer can then drag the divider to
+  favour either one. While a drag is under way the divider writes `--split`
+  straight onto the room. The room's state, and what is remembered, change only
+  when the drag ends, so the chat and the draft don't re-render on every move.
+  A click without a drag changes nothing, so a split remembered from a wider
+  screen survives a click on a narrower one. The grid clamps the split with
+  CSS `clamp()` as well, so a split remembered from a wider screen still keeps
+  both minimums. The three columns (conversation, a zero-width divider column,
+  draft) are placed explicitly, because the conversation leaves the grid when
+  it becomes the bottom sheet on phones. In the writing room, toasts sit
+  higher and let clicks through, so they don't cover the message box's send
+  button, which is now in the middle of the screen.
 - **Markdown is styled in v2's own CSS.** Streamdown marks bold and links with
   `data-streamdown` attributes and expects Tailwind classes, which the `.v2`
   styles don't use. `.vprose` styles them directly, and v2 uses `.vprose`

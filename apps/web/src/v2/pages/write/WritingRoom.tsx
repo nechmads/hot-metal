@@ -1,10 +1,11 @@
-import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { AnalyticsEvent, AnalyticsManager } from '@hotmetal/analytics'
 import { fetchSession, updateSession } from '@/lib/api'
 import type { Session } from '@/lib/types'
 import type { WriterAgentState } from '@/hooks/useWriterState'
 import { Icon } from '../../icons'
+import { readSplit, writeSplit } from '../../lib/split'
 import { sessionStage, STAGES, STEP_NAME, type Stage } from '../../lib/stories'
 import { destinations } from '../../paths'
 import { Popover } from '../../shell/Popover'
@@ -13,6 +14,7 @@ import { ChatPane } from './ChatPane'
 import { DeleteStoryDialog } from './DeleteStoryDialog'
 import { DraftDoc } from './DraftDoc'
 import type { PublishedPost } from './PublishDialog'
+import { SplitHandle, splitVar } from './SplitHandle'
 import { useDraft } from './useDraft'
 
 // Loaded on first use: it brings the Markdown-to-HTML converter for "take it elsewhere".
@@ -113,6 +115,13 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
   // only when there's no draft yet, since then the conversation is all there is.
   const [chatOpen, setChatOpen] = useState(() => window.innerWidth > SHEET_MAX)
   const [focusChat, setFocusChat] = useState(0)
+  // The conversation's share of the width on wide screens, remembered on this device.
+  const [split, setSplit] = useState(readSplit)
+  const onSplit = useCallback((next: number) => {
+    setSplit(next)
+    writeSplit(next)
+  }, [])
+  const room = useRef<HTMLDivElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const autoOpened = useRef(false)
   useEffect(() => {
@@ -265,20 +274,12 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
           )}
         </div>
       </header>
-      <div className={`wbody ${chatOpen ? 'chat-open' : 'nochat'}`}>
-        <div className="docwrap">
-          <DraftDoc
-            session={session}
-            draft={draft}
-            published={published}
-            writing={!!agent?.isGenerating && agent.writingPhase === 'drafting'}
-            onMoved={setSession}
-            onCover={(url) => {
-              setSession((s) => ({ ...s, featuredImageUrl: url }))
-              if (published) setEdited(true)
-            }}
-          />
-        </div>
+      {/* The conversation on the left, the draft on the right, with a divider the writer can drag. */}
+      <div
+        ref={room}
+        className={`wbody ${chatOpen ? 'chat-open' : 'nochat'}`}
+        style={{ '--split': splitVar(split) } as CSSProperties}
+      >
         {/* The agent hooks suspend while the connection is set up. */}
         <Suspense
           fallback={
@@ -303,6 +304,20 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
             onTurnDone={pull}
           />
         </Suspense>
+        <SplitHandle room={room} split={split} onChange={onSplit} hidden={!chatOpen} />
+        <div className="docwrap">
+          <DraftDoc
+            session={session}
+            draft={draft}
+            published={published}
+            writing={!!agent?.isGenerating && agent.writingPhase === 'drafting'}
+            onMoved={setSession}
+            onCover={(url) => {
+              setSession((s) => ({ ...s, featuredImageUrl: url }))
+              if (published) setEdited(true)
+            }}
+          />
+        </div>
       </div>
       {publishOpen && draft.selected !== null && (
         <Suspense fallback={null}>
