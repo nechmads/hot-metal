@@ -194,6 +194,8 @@ Stories.
   streaming from elsewhere (another tab, Autopilot, an assistant), or one being
   recovered after a deploy. A step that a finished turn left unfinished (it was
   stopped or cut off) reads "… didn’t finish" instead of spinning forever.
+  A step that finished with `{ success: false }` (a refused publish, a failed
+  search) reads "… didn’t work", as the Talk panel shows it.
 - `useDraft.ts` loads versions and saves hand edits after a 1.5s pause.
 - `SplitHandle.tsx` is the divider between the conversation and the draft
   (desktop only; hidden below 900px and while the conversation is closed). The
@@ -674,6 +676,18 @@ Built on branch `feat/v2-missing-capabilities` so v2 can replace classic.
   slug, author, hook, summary and tags (`fetchCmsPost`), the blog and the
   version on screen. The server updates the existing CMS post because the
   session has a `cmsPostId`; no publish quota is used.
+- The partner can't publish a live story again from the chat. Its
+  `publish_to_cms` tool only creates posts, so it refuses any story with a
+  `cmsPostId` and tells the writer to use "Update post". It checks the post id,
+  not the phase: saving a new version moves a published story back to
+  `revising`. While it posts, it sets the phase to `publishing`, as the room's
+  publish does, so the two can't both create a post.
+- Every chat turn in a live story carries a "Live Story" note in the writer's
+  prompt (`buildSystemPrompt({ live })`), whatever the phase: new versions
+  don't change the post until "Update post", and `publish_to_cms` is off
+  limits. The `published` phase prompt no longer just congratulates: a writer
+  back in a live story to revise it gets a revision. Assistants writing
+  through the Agents API don't get the note (they have no room button).
 - Only the newest version can go out. Updating keeps version 1 and the one
   published and deletes the rest (`finalizeDraft`), so an older version would
   delete newer work; the dialog says to open the newest one instead.

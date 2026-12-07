@@ -34,8 +34,8 @@ function craftStep(phase: WriterAgentState['writingPhase'] | undefined, hasDraft
   }
 }
 
-function ToolLine({ name, state, live }: { name: string; state: string; live: boolean }) {
-  const { text, tone } = toolLine(name, state, live)
+function ToolLine({ name, state, live, output }: { name: string; state: string; live: boolean; output?: unknown }) {
+  const { text, tone } = toolLine(name, state, live, output)
   return (
     <div className={`tool ${tone}`}>
       {tone === 'running' ? <span className="spin" aria-hidden="true" /> : <Icon name={tone === 'done' ? 'check' : 'x'} small />}
@@ -65,9 +65,9 @@ function Message({ message, streaming }: { message: UIMessage; streaming: boolea
           )
         }
         if (part.type === 'dynamic-tool' || part.type.startsWith('tool-')) {
-          const tool = part as { type: string; toolName?: string; toolCallId: string; state: string }
+          const tool = part as { type: string; toolName?: string; toolCallId: string; state: string; output?: unknown }
           const name = tool.toolName ?? part.type.replace(/^tool-/, '')
-          return <ToolLine key={tool.toolCallId} name={name} state={tool.state} live={streaming} />
+          return <ToolLine key={tool.toolCallId} name={name} state={tool.state} live={streaming} output={tool.output} />
         }
         return null
       })}

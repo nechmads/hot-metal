@@ -738,8 +738,10 @@ already-clear `readyAt` writes nothing. Clearing it on its own does not change
 The first publish from the writer chat (the agent's publish tool) now also
 marks the session `completed` with its `cmsPostId`, like
 `POST /api/sessions/:id/publish`, so it appears with published stories and
-counts toward the weekly quota in the week of that first publish. A later chat
-re-publish keeps the recorded link and its publish time.
+counts toward the weekly quota in the week of that first publish. The chat
+publishes a story only once: for a story that already has a post, even one
+revised since, the tool refuses and the writer updates the live post with
+"Update post" (`POST /api/sessions/:id/publish`, which updates it in place).
 
 ### Ideas across all blogs: `GET /api/ideas?status=`
 

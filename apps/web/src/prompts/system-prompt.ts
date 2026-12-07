@@ -58,7 +58,7 @@ After saving a draft, call proofread_draft to check for AI writing patterns. If 
 
   publishing: `The post is being published to the CMS. This is handled automatically — no action needed from the assistant.`,
 
-  published: `The post has been published. Congratulate the user and let them know where they can find it. Offer to help with anything else.`,
+  published: `The post is live on the user's blog. If they have only just published it, congratulate them briefly and offer to help with anything else. If they want changes, revise as usual: use get_current_draft to see the latest version, save the new version with save_draft, then proofread it.`,
 }
 
 const TOOL_GUIDELINES = `## Tool Usage Guidelines
@@ -105,7 +105,14 @@ export interface SystemPromptOptions {
   currentDraftVersion?: number
   seedContext?: string | null
   customStylePrompt?: string
+  /** The story has a post on the blog (it stays live while it is revised). */
+  live?: boolean
 }
+
+/** Every turn of a live story gets this, whatever the phase: a saved revision moves it back to "revising". */
+const LIVE_STORY_NOTE = `## Live Story
+
+This story is already published on the user's blog. New versions you save do not change the live post by themselves. When the user wants the live post to show the newest version, tell them to use the "Update post" button at the top of the writing room. Do not call publish_to_cms for this story: it is already published, and the tool cannot update a live post.`
 
 export interface AutonomousPromptOptions {
   styleProfile?: StyleProfile
@@ -205,7 +212,7 @@ export function buildAutonomousSystemPrompt(options: AutonomousPromptOptions): s
 }
 
 export function buildSystemPrompt(options: SystemPromptOptions): string {
-  const { phase, styleProfile = defaultStyleProfile, sessionTitle, currentDraftVersion, seedContext, customStylePrompt } = options
+  const { phase, styleProfile = defaultStyleProfile, sessionTitle, currentDraftVersion, seedContext, customStylePrompt, live } = options
 
   const parts = [BASE_IDENTITY]
 
@@ -224,6 +231,11 @@ export function buildSystemPrompt(options: SystemPromptOptions): string {
   parts.push(`## Current Phase: ${phase}`)
   parts.push('')
   parts.push(PHASE_INSTRUCTIONS[phase])
+
+  if (live) {
+    parts.push('')
+    parts.push(LIVE_STORY_NOTE)
+  }
 
   // Context
   if (sessionTitle || currentDraftVersion) {

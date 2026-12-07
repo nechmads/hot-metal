@@ -119,7 +119,7 @@ Tools available to the LLM during conversation:
 | `save_draft` | Save content as new draft version (auto-increments) |
 | `get_current_draft` | Retrieve latest draft for review |
 | `list_drafts` | List all draft versions with metadata |
-| `publish_to_cms` | Push final draft to CMS as published post |
+| `publish_to_cms` | Push final draft to CMS as published post (first publish only: a live story is updated with "Update post") |
 | `search_web` | Web search via Alexander AI |
 | `search_news` | News search via Alexander AI |
 | `ask_question` | Fast Q&A via Alexander AI |
