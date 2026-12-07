@@ -6,13 +6,13 @@ interface DayCount {
 }
 
 /**
- * One per writer (named by user id): counts their image generation requests
- * for the current UTC day. A Durable Object handles one request at a time, so
- * the count is exact even when requests arrive together, unlike the
- * per-location rate limiter in front of it.
+ * One per writer (named by user id): counts their uses of a costly feature for
+ * the current UTC day. A Durable Object handles one request at a time, so the
+ * count is exact even when requests arrive together, unlike a per-location
+ * rate limiter.
  */
-export class ImageQuota extends DurableObject<Env> {
-  /** Takes one of the day's `limit` requests; false when none are left. */
+export class DailyQuota extends DurableObject<Env> {
+  /** Takes one of the day's `limit` uses; false when none are left. -1 is unlimited. */
   async take(day: string, limit: number): Promise<{ ok: boolean; used: number }> {
     const saved = await this.ctx.storage.get<DayCount>('count')
     const used = saved?.day === day ? saved.count : 0
@@ -21,9 +21,15 @@ export class ImageQuota extends DurableObject<Env> {
     return { ok: true, used: used + 1 }
   }
 
-  /** Gives back a request that made no images. */
+  /** Gives back a use that cost nothing. */
   async giveBack(day: string): Promise<void> {
     const saved = await this.ctx.storage.get<DayCount>('count')
     if (saved?.day === day && saved.count > 0) await this.ctx.storage.put<DayCount>('count', { day, count: saved.count - 1 })
   }
 }
+
+/** A writer's image generation requests today. */
+export class ImageQuota extends DailyQuota {}
+
+/** A writer's Talk (live voice) calls today. */
+export class TalkQuota extends DailyQuota {}

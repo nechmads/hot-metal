@@ -34,6 +34,12 @@
       "value": "",
       "type": "string",
       "description": "Writing Style ID \u2014 auto-set when creating a style"
+    },
+    {
+      "key": "liveSessionId",
+      "value": "",
+      "type": "string",
+      "description": "Talk call ID \u2014 auto-set by Start a Talk Call"
     }
   ],
   "item": [
@@ -82,7 +88,7 @@
       "item": [
         {
           "name": "Get Current User",
-          "description": "Returns the signed-in dashboard user. No parameters or body. Fields: id (Clerk user ID), email and name (from the Clerk session claims), tier (plan tier), defaultStyleId (string or null): the account's default voice, used when neither a story nor its blog has a voice. Dashboard-only Clerk auth.",
+          "description": "Returns the signed-in dashboard user. No parameters or body. Fields: id (Clerk user ID), email and name (from the Clerk session claims), tier (plan tier), defaultStyleId (string or null): the account's default voice, used when neither a story nor its blog has a voice. Dashboard-only Clerk auth. talk (boolean): whether the user may use Talk, the live voice conversation before the first draft; true only when OPENAI_API_KEY is set and the user's ID or email is in TALK_ALLOWLIST.",
           "request": {
             "method": "GET",
             "header": [
@@ -102,7 +108,7 @@
                 "me"
               ]
             },
-            "description": "Returns the signed-in dashboard user. No parameters or body. Fields: id (Clerk user ID), email and name (from the Clerk session claims), tier (plan tier), defaultStyleId (string or null): the account's default voice, used when neither a story nor its blog has a voice. Dashboard-only Clerk auth."
+            "description": "Returns the signed-in dashboard user. No parameters or body. Fields: id (Clerk user ID), email and name (from the Clerk session claims), tier (plan tier), defaultStyleId (string or null): the account's default voice, used when neither a story nor its blog has a voice. Dashboard-only Clerk auth. talk (boolean): whether the user may use Talk, the live voice conversation before the first draft; true only when OPENAI_API_KEY is set and the user's ID or email is in TALK_ALLOWLIST."
           },
           "response": [
             {
@@ -115,7 +121,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"user_2abcDEF\",\n  \"email\": \"ada@example.com\",\n  \"name\": \"Ada Lovelace\",\n  \"tier\": \"creator\",\n  \"defaultStyleId\": \"style_9f2c\"\n}"
+              "body": "{\n  \"id\": \"user_2abcDEF\",\n  \"email\": \"ada@example.com\",\n  \"name\": \"Ada Lovelace\",\n  \"tier\": \"creator\",\n  \"defaultStyleId\": \"style_9f2c\",\n  \"talk\": true\n}"
             },
             {
               "name": "200 \u2014 OK (classic only)",
@@ -127,7 +133,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"user_2xyzGHI\",\n  \"email\": \"grace@example.com\",\n  \"name\": \"Grace Hopper\",\n  \"tier\": \"growth\",\n  \"defaultStyleId\": null\n}"
+              "body": "{\n  \"id\": \"user_2xyzGHI\",\n  \"email\": \"grace@example.com\",\n  \"name\": \"Grace Hopper\",\n  \"tier\": \"growth\",\n  \"defaultStyleId\": null,\n  \"talk\": false\n}"
             },
             {
               "name": "401 \u2014 Unauthorized",
@@ -1569,6 +1575,252 @@
                 }
               ],
               "body": "{\n  \"text\": \"Who is the intended audience?\",\n  \"finishReason\": \"stop\",\n  \"usage\": {\n    \"inputTokens\": 120,\n    \"outputTokens\": 40,\n    \"totalTokens\": 160\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Talk",
+      "description": "Talk (prototype): a live voice conversation with the writing partner before the first draft. Gated by the `OPENAI_API_KEY` secret and the `TALK_ALLOWLIST` var (`*` for everyone) on the hotmetal-web Worker; `GET /api/me` returns `talk: true` for users who may use it. See docs/API_GUIDE.md and docs/dashboard-v2.md.",
+      "item": [
+        {
+          "name": "Start a Talk Call",
+          "description": "Starts Talk: a live voice call (OpenAI GPT-Live, `gpt-live-1.1`, over WebRTC) with the story's writing partner, for planning before the first draft. The server creates the call, stays attached to it (research the partner asks for runs on our side with the chat's research tools), and returns OpenAI's SDP answer.\n\nThe browser must add its microphone track and create a data channel named `oai-events` before creating the offer, and send the offer after ICE gathering. Starting a second call on the same story ends the first.\n\n### Body\n\n| Field | Type | Required | Description |\n|---|---|---|---|\n| `sdp` | string (at most 64 KB) | **Yes** | The browser's WebRTC SDP offer. |\n\n### Response\n\n`{ \"sdp\": \"...\", \"liveSessionId\": \"sess_...\", \"maxSeconds\": 600 }`: OpenAI's SDP answer, for `setRemoteDescription({ type: 'answer', sdp })`, the call's ID for End, and the longest the call may run on the writer's plan (Creator 600, Growth 1800, Enterprise 3600 seconds; the server ends it then). If the client gives up after this succeeds, it should still call End, or the call stays open.\n\n### Possible Errors\n\n- `400` \u2014 invalid JSON, or `sdp` missing, blank or over 64 KB\n- `404` \u2014 Talk is off for the caller (`TALK_ALLOWLIST` is neither `*` nor lists them, or no `OPENAI_API_KEY`), or the story is not theirs\n- `409` \u2014 the story already has a draft, or the writer is busy with a turn\n- `429` \u2014 the writer has started all the calls their plan allows today (Creator 3, Growth 10, Enterprise 30 per UTC day); a call that fails to start doesn't count\n- `502` \u2014 OpenAI refused the call, or the server could not attach to it\n- `503` \u2014 `OPENAI_API_KEY` is not set",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLERK_JWT_TOKEN}}",
+                "description": "Required Clerk JWT for the signed-in user."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{WEB_BASE_URL}}/api/sessions/{{sessionId}}/talk",
+              "host": [
+                "{{WEB_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "talk"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sdp\": \"v=0\\r\\no=- 4611731400430051336 2 IN IP4 127.0.0.1\\r\\ns=-\\r\\nt=0 0\\r\\na=group:BUNDLE 0 1\\r\\n...\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Starts Talk: a live voice call (OpenAI GPT-Live, `gpt-live-1.1`, over WebRTC) with the story's writing partner, for planning before the first draft. The server creates the call, stays attached to it (research the partner asks for runs on our side with the chat's research tools), and returns OpenAI's SDP answer.\n\nThe browser must add its microphone track and create a data channel named `oai-events` before creating the offer, and send the offer after ICE gathering. Starting a second call on the same story ends the first.\n\n### Body\n\n| Field | Type | Required | Description |\n|---|---|---|---|\n| `sdp` | string (at most 64 KB) | **Yes** | The browser's WebRTC SDP offer. |\n\n### Response\n\n`{ \"sdp\": \"...\", \"liveSessionId\": \"sess_...\", \"maxSeconds\": 600 }`: OpenAI's SDP answer, for `setRemoteDescription({ type: 'answer', sdp })`, the call's ID for End, and the longest the call may run on the writer's plan (Creator 600, Growth 1800, Enterprise 3600 seconds; the server ends it then). If the client gives up after this succeeds, it should still call End, or the call stays open.\n\n### Possible Errors\n\n- `400` \u2014 invalid JSON, or `sdp` missing, blank or over 64 KB\n- `404` \u2014 Talk is off for the caller (`TALK_ALLOWLIST` is neither `*` nor lists them, or no `OPENAI_API_KEY`), or the story is not theirs\n- `409` \u2014 the story already has a draft, or the writer is busy with a turn\n- `429` \u2014 the writer has started all the calls their plan allows today (Creator 3, Growth 10, Enterprise 30 per UTC day); a call that fails to start doesn't count\n- `502` \u2014 OpenAI refused the call, or the server could not attach to it\n- `503` \u2014 `OPENAI_API_KEY` is not set"
+          },
+          "response": [
+            {
+              "name": "200 \u2014 Call started",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"sdp\": \"v=0\\r\\no=- 7351813209441982470 1 IN IP4 0.0.0.0\\r\\ns=-\\r\\nt=0 0\\r\\na=group:BUNDLE 0 1\\r\\n...\",\n  \"liveSessionId\": \"sess_abc123\",\n  \"maxSeconds\": 600\n}"
+            },
+            {
+              "name": "400 \u2014 No offer",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"A WebRTC offer is required\"\n}"
+            },
+            {
+              "name": "404 \u2014 Talk is off for this user",
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Not found\"\n}"
+            },
+            {
+              "name": "409 \u2014 Story already has a draft",
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"This story already has a draft. Talk is for planning before the first draft.\"\n}"
+            },
+            {
+              "name": "409 \u2014 Writer busy",
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"The writer is busy. Try again when it finishes.\"\n}"
+            },
+            {
+              "name": "429 \u2014 No calls left today",
+              "status": "Too Many Requests",
+              "code": 429,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"That\u2019s all 3 calls for today. You can talk again tomorrow, or keep going here by typing.\"\n}"
+            },
+            {
+              "name": "502 \u2014 Voice could not start",
+              "status": "Bad Gateway",
+              "code": 502,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Voice could not start. Try again in a moment.\"\n}"
+            },
+            {
+              "name": "503 \u2014 Not configured",
+              "status": "Service Unavailable",
+              "code": 503,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Talk is not set up on this server\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) pm.collectionVariables.set('liveSessionId', pm.response.json().liveSessionId)"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "End a Talk Call",
+          "description": "Ends the story's Talk call politely: the partner finishes its sentence, then the call closes. The spoken conversation and any research notes are then added to the chat. With `write: true` the chat then starts writing the first draft.\n\n### Body\n\n| Field | Type | Required | Description |\n|---|---|---|---|\n| `liveSessionId` | string | **Yes** | The call to end, from Start. If the story's current call is another one (another tab started it), nothing is ended. |\n| `write` | boolean | No | `true`: write the first draft after the call. Anything else: just go back to typing, even if the partner had started handing over. |\n\n### Response\n\n`{ \"ended\": true }`, or `{ \"ended\": false }` when the server no longer has that call (the browser then closes it itself over the data channel; with `write: true` no draft is started). Safe to repeat.\n\n### Possible Errors\n\n- `400` \u2014 `liveSessionId` missing\n- `404` \u2014 Talk is off for the caller, or the story is not theirs",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLERK_JWT_TOKEN}}",
+                "description": "Required Clerk JWT for the signed-in user."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{WEB_BASE_URL}}/api/sessions/{{sessionId}}/talk/end",
+              "host": [
+                "{{WEB_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "talk",
+                "end"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"liveSessionId\": \"{{liveSessionId}}\",\n  \"write\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Ends the story's Talk call politely: the partner finishes its sentence, then the call closes. The spoken conversation and any research notes are then added to the chat. With `write: true` the chat then starts writing the first draft.\n\n### Body\n\n| Field | Type | Required | Description |\n|---|---|---|---|\n| `liveSessionId` | string | **Yes** | The call to end, from Start. If the story's current call is another one (another tab started it), nothing is ended. |\n| `write` | boolean | No | `true`: write the first draft after the call. Anything else: just go back to typing, even if the partner had started handing over. |\n\n### Response\n\n`{ \"ended\": true }`, or `{ \"ended\": false }` when the server no longer has that call (the browser then closes it itself over the data channel; with `write: true` no draft is started). Safe to repeat.\n\n### Possible Errors\n\n- `400` \u2014 `liveSessionId` missing\n- `404` \u2014 Talk is off for the caller, or the story is not theirs"
+          },
+          "response": [
+            {
+              "name": "200 \u2014 Call ending",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"ended\": true\n}"
+            },
+            {
+              "name": "200 \u2014 No call on the server",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"ended\": false\n}"
+            },
+            {
+              "name": "404 \u2014 Talk is off for this user",
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Not found\"\n}"
+            },
+            {
+              "name": "400 \u2014 No call ID",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"liveSessionId is required\"\n}"
             }
           ]
         }
@@ -4629,7 +4881,7 @@
       "item": [
         {
           "name": "WebSocket Connection Info",
-          "description": "This is a placeholder request to document the WebSocket endpoint. **Do not send this as HTTP** \u2014 it's a WebSocket connection.\n\n### How to Connect\n\n1. Create a session via `POST /api/sessions`\n2. Copy the `id` from the response\n3. Connect with wscat:\n   ```\n   wscat -c ws://localhost:5173/agents/writer-agent/{id}\n   ```\n4. Send a message to start the conversation",
+          "description": "This is a placeholder request to document the WebSocket endpoint. **Do not send this as HTTP** \u2014 it's a WebSocket connection.\n\n### How to Connect\n\n1. Create a session via `POST /api/sessions`\n2. Copy the `id` from the response\n3. Connect with wscat:\n   ```\n   wscat -c ws://localhost:5173/agents/writer-agent/{id}\n   ```\n4. Send a message to start the conversation\n\n### Talk research activity\n\nDuring a Talk call (see the Talk folder), the agent also sends `talk-activity` messages on this connection whenever one of the partner's research steps starts or ends. Each is a full snapshot:\n\n```json\n{\n  \"type\": \"talk-activity\",\n  \"liveSessionId\": \"sess_abc123\",\n  \"busy\": true,\n  \"steps\": [\n    { \"id\": \"toolu_01\", \"tool\": \"search_web\", \"detail\": \"remote work productivity 2026\", \"state\": \"done\" },\n    { \"id\": \"toolu_02\", \"tool\": \"crawl_url\", \"detail\": \"gallup.com\", \"state\": \"running\" }\n  ],\n  \"sources\": [{ \"url\": \"https://www.gallup.com/workplace/remote\", \"title\": \"Remote work\" }]\n}\n```\n\n`tool`: search_web, search_news, crawl_url, ask_question or research_topic. `state`: running, done or failed. `detail`: the query, page host or question (\u2264 80 chars) or null. `state` is failed when the tool came back empty-handed. `sources`: the 12 most recent pages found in the call, oldest first. Ignore messages for another `liveSessionId`.",
           "request": {
             "method": "GET",
             "header": [],
@@ -4644,7 +4896,7 @@
                 "{{sessionId}}"
               ]
             },
-            "description": "This is a WebSocket endpoint \u2014 use wscat or a WebSocket client, not a regular HTTP request.\n\nURL: ws://localhost:5173/agents/writer-agent/{sessionId}"
+            "description": "This is a WebSocket endpoint \u2014 use wscat or a WebSocket client, not a regular HTTP request.\n\nURL: ws://localhost:5173/agents/writer-agent/{sessionId}\n\n### Talk research activity\n\nDuring a Talk call (see the Talk folder), the agent also sends `talk-activity` messages on this connection whenever one of the partner's research steps starts or ends. Each is a full snapshot:\n\n```json\n{\n  \"type\": \"talk-activity\",\n  \"liveSessionId\": \"sess_abc123\",\n  \"busy\": true,\n  \"steps\": [\n    { \"id\": \"toolu_01\", \"tool\": \"search_web\", \"detail\": \"remote work productivity 2026\", \"state\": \"done\" },\n    { \"id\": \"toolu_02\", \"tool\": \"crawl_url\", \"detail\": \"gallup.com\", \"state\": \"running\" }\n  ],\n  \"sources\": [{ \"url\": \"https://www.gallup.com/workplace/remote\", \"title\": \"Remote work\" }]\n}\n```\n\n`tool`: search_web, search_news, crawl_url, ask_question or research_topic. `state`: running, done or failed. `detail`: the query, page host or question (\u2264 80 chars) or null. `state` is failed when the tool came back empty-handed. `sources`: the 12 most recent pages found in the call, oldest first. Ignore messages for another `liveSessionId`."
           },
           "response": []
         }

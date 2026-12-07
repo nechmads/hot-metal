@@ -44,8 +44,26 @@ import {
   buildAutonomousSystemPrompt,
 } from "../prompts/system-prompt";
 import { createToolSet, createAutoWriteToolSet } from "../tools";
+import { createResearchTools } from "../tools/research";
 import { cleanupMessages } from "./message-utils";
-import { getCmsClient, logger } from "@hotmetal/shared";
+import {
+  attachSideband,
+  createLiveSession,
+  hangUpLiveSession,
+  LiveApiError,
+} from "./talk/live-api";
+import { liveInputFromHistory, liveInstructions } from "./talk/prompts";
+import { TalkSession, type TalkOutcome } from "./talk/talk-session";
+import { TalkActivityTracker } from "./talk/activity";
+import { TALK_MINUTES_HEADER } from "../lib/talk-access";
+import type { TalkActivity } from "../lib/talk-activity";
+import {
+  handoffMessage,
+  runTalkBackend,
+  talkItemsToMessages,
+  TALK_TOOL_NAMES,
+} from "./talk/backend";
+import { getCmsClient, getTierLimits, logger } from "@hotmetal/shared";
 import { resolveCmsPublicationId } from "../lib/cms-publication";
 import { createWilsonMiddleware } from "@hotmetal/shared/server";
 import type { Citation } from "@hotmetal/content-core";
@@ -85,6 +103,11 @@ type ChatCompletion = Pick<
 >;
 type HttpChatCapture = Partial<ChatCompletion> & { error?: boolean };
 
+/** The model that answers voice-mode delegations (research and reasoning). */
+const TALK_BACKEND_MODEL = "claude-sonnet-5";
+/** A WebRTC SDP offer is a few kilobytes; refuse anything far larger. */
+const MAX_SDP_BYTES = 64 * 1024;
+
 export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
   initialState: WriterAgentState = INITIAL_STATE;
   private _cachedUserTier: string | null = null;
@@ -94,6 +117,8 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
   private programmaticExecutions = 0;
   private ownerSocketHandlers = 0;
   private readonly ownerSocketWaiters = new Set<() => void>();
+  /** The live voice conversation, while one is open. Lives only in memory. */
+  private talk: { session: TalkSession; liveSessionId: string } | null = null;
   private sdkOnMessage?: (
     connection: Connection,
     message: WSMessage,
@@ -574,6 +599,12 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/internal/writer/"))
       return this.handleInternalWriterRequest(request, url.pathname);
+    // Exact paths: only the Worker's own stub requests (https://internal/talk/…)
+    // reach these, never /agents/writer-agent/<id>/… routed from a browser.
+    if (url.pathname === "/talk/start" && request.method === "POST")
+      return this.handleTalkStart(request);
+    if (url.pathname === "/talk/end" && request.method === "POST")
+      return this.handleTalkEnd(request);
 
     try {
       if (url.pathname.endsWith("/drafts") && request.method === "GET") {
@@ -695,17 +726,7 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
     const capture: HttpChatCapture = {};
     this.httpChatCaptures.set(userMsg.id, capture);
     try {
-      const result = await this.withProgrammaticWriter(async () => {
-        this.programmaticExecutions++;
-        try {
-          return await this.saveMessages((messages) => {
-            this.writerTurns().clearExecution();
-            return [...messages, userMsg];
-          });
-        } finally {
-          this.programmaticExecutions--;
-        }
-      });
+      const result = await this.runProgrammaticTurn([userMsg]);
       if (result.status !== "completed" || capture.error) {
         return Response.json(
           { error: "Failed to generate response" },
@@ -743,6 +764,269 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
       );
     } finally {
       this.httpChatCaptures.delete(userMsg.id);
+    }
+  }
+
+  /**
+   * Append messages and run a writer turn on them, as the owner, without a
+   * browser request: waits for any owner turn and keeps UI submissions out
+   * until it has started.
+   */
+  private runProgrammaticTurn(newMessages: UIMessage[]) {
+    return this.withProgrammaticWriter(async () => {
+      this.programmaticExecutions++;
+      try {
+        return await this.saveMessages((messages) => {
+          this.writerTurns().clearExecution();
+          return [...messages, ...newMessages];
+        });
+      } finally {
+        this.programmaticExecutions--;
+      }
+    });
+  }
+
+  // --- Talk: live voice conversation before the first draft ---
+
+  private async handleTalkStart(request: Request): Promise<Response> {
+    const apiKey = this.env.OPENAI_API_KEY;
+    if (!apiKey)
+      return Response.json(
+        { error: "Talk is not set up on this server" },
+        { status: 503 },
+      );
+    let sdp: unknown;
+    try {
+      ({ sdp } = (await request.json()) as { sdp?: unknown });
+    } catch {
+      return Response.json({ error: "Invalid JSON" }, { status: 400 });
+    }
+    if (
+      typeof sdp !== "string" ||
+      !sdp.trim() ||
+      new TextEncoder().encode(sdp).length > MAX_SDP_BYTES
+    )
+      return Response.json(
+        { error: "A WebRTC offer is required" },
+        { status: 400 },
+      );
+    // Talk covers the planning before the first draft; after that, the chat.
+    if (this.state.currentDraftVersion > 0 || this.getCurrentDraft())
+      return Response.json(
+        { error: "This story already has a draft. Talk is for planning before the first draft." },
+        { status: 409 },
+      );
+    if (this.state.isGenerating || this.autoWriteInProgress)
+      return Response.json(
+        { error: "The writer is busy. Try again when it finishes." },
+        { status: 409 },
+      );
+    // The Worker sets the writer's per-call allowance from their plan; the
+    // smallest plan's is the fallback if it is somehow missing.
+    const minutes = Number(request.headers.get(TALK_MINUTES_HEADER));
+    const maxMinutes =
+      Number.isFinite(minutes) && minutes > 0
+        ? minutes
+        : getTierLimits("creator").talkMinutesPerCall;
+    const story = {
+      title: this.state.title,
+      seedContext: this.state.seedContext,
+    };
+    const log = logger("web");
+    const startedAt = Date.now();
+    let liveSessionId: string;
+    let answer: string;
+    try {
+      ({ sessionId: liveSessionId, sdp: answer } = await createLiveSession({
+        apiKey,
+        sdp,
+        instructions: liveInstructions(story),
+        input: liveInputFromHistory(this.messages),
+        safetyIdentifier: this.state.userId,
+      }));
+    } catch (error) {
+      log.error("Talk session could not start", {
+        component: "talk",
+        sessionId: this.name,
+        status: error instanceof LiveApiError ? error.status : null,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return Response.json(
+        { error: "Voice could not start. Try again in a moment." },
+        { status: 502 },
+      );
+    }
+
+    let socket: WebSocket;
+    try {
+      socket = await attachSideband(apiKey, liveSessionId);
+    } catch (error) {
+      await hangUpLiveSession(apiKey, liveSessionId);
+      log.error("Talk sideband could not attach", {
+        component: "talk",
+        sessionId: this.name,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return Response.json(
+        { error: "Voice could not start. Try again in a moment." },
+        { status: 502 },
+      );
+    }
+
+    // What the partner's lookups are doing, for the writer to watch while
+    // they wait. Sent on the story's agent connection (the text chat's socket).
+    const activity = new TalkActivityTracker((snapshot) =>
+      this.broadcast(
+        JSON.stringify({
+          type: "talk-activity",
+          liveSessionId,
+          ...snapshot,
+        } satisfies TalkActivity),
+      ),
+    );
+    // Between lookups nothing reaches this object but OpenAI's events on our
+    // own outbound socket, which may not count as activity once the call is
+    // past 15 minutes; idle for a minute or two, it would be evicted and the
+    // call lost. An alarm heartbeat keeps it awake until the call ends.
+    let releaseKeepAlive: (() => void) | null = null;
+    let callOver = false;
+    const session = new TalkSession({
+      socket,
+      runDelegation: (transcript, signal) =>
+        this.runTalkDelegation(transcript, signal, activity),
+      onFinished: async (outcome) => {
+        callOver = true;
+        try {
+          await this.finishTalk(outcome, liveSessionId);
+        } finally {
+          releaseKeepAlive?.();
+        }
+      },
+      maxMs: maxMinutes * 60_000,
+      hangUp: () => hangUpLiveSession(apiKey, liveSessionId),
+      log: (message, fields) =>
+        log.info(message, {
+          component: "talk",
+          sessionId: this.name,
+          liveSessionId,
+          ...fields,
+        }),
+    });
+    // One call per story: a second tab replaces the first call. This runs only
+    // now, after the awaits above, so two starts at once can't orphan a call.
+    this.talk?.session.end(false);
+    this.talk = { session, liveSessionId };
+    // Not awaited: the session must already be listening when OpenAI's first events arrive.
+    this.keepAlive().then(
+      (release) => {
+        if (callOver) release();
+        else releaseKeepAlive = release;
+      },
+      (error: unknown) =>
+        log.warn("Talk keepalive could not start", {
+          component: "talk",
+          sessionId: this.name,
+          liveSessionId,
+          error: error instanceof Error ? error.message : String(error),
+        }),
+    );
+    log.info("Talk session started", {
+      component: "talk",
+      sessionId: this.name,
+      liveSessionId,
+      setupMs: Date.now() - startedAt,
+    });
+    return Response.json({
+      sdp: answer,
+      liveSessionId,
+      maxSeconds: maxMinutes * 60,
+    });
+  }
+
+  private async handleTalkEnd(request: Request): Promise<Response> {
+    let write = false;
+    let liveSessionId: unknown;
+    try {
+      const body = (await request.json()) as {
+        write?: unknown;
+        liveSessionId?: unknown;
+      };
+      write = body.write === true;
+      liveSessionId = body.liveSessionId;
+    } catch {
+      // An empty body just ends the call.
+    }
+    if (typeof liveSessionId !== "string" || !liveSessionId)
+      return Response.json(
+        { error: "liveSessionId is required" },
+        { status: 400 },
+      );
+    // A tab ends only its own call, never one another tab started since.
+    if (this.talk?.liveSessionId !== liveSessionId)
+      return Response.json({ ended: false });
+    this.talk.session.end(write);
+    return Response.json({ ended: true });
+  }
+
+  /** Answer one voice delegation with Claude and the research tools. */
+  private async runTalkDelegation(
+    transcript: string,
+    signal: AbortSignal,
+    activity: TalkActivityTracker,
+  ) {
+    activity.begin();
+    try {
+      const model = await this.trackedModel(TALK_BACKEND_MODEL, "talk");
+      const research = createResearchTools(this);
+      const tools: ToolSet = {};
+      for (const name of TALK_TOOL_NAMES) tools[name] = research[name];
+      return await runTalkBackend({
+        model,
+        story: { title: this.state.title, seedContext: this.state.seedContext },
+        history: await convertToModelMessages(cleanupMessages(this.messages)),
+        transcript,
+        tools: activity.observe(tools),
+        signal,
+      });
+    } finally {
+      activity.end();
+    }
+  }
+
+  /**
+   * Keep what was said in the story's history. If the writer asked for the
+   * draft, run the drafting turn on it; the text chat streams it as usual.
+   */
+  private async finishTalk(
+    outcome: TalkOutcome,
+    liveSessionId: string,
+  ): Promise<void> {
+    if (this.talk?.liveSessionId === liveSessionId) this.talk = null;
+    const spoken = talkItemsToMessages(outcome.items, () =>
+      crypto.randomUUID(),
+    );
+    try {
+      if (outcome.handoff) {
+        const handoff: UIMessage = {
+          id: crypto.randomUUID(),
+          role: "user",
+          metadata: { source: "talk" },
+          parts: [{ type: "text", text: handoffMessage(outcome.handoff.brief) }],
+        };
+        await this.runProgrammaticTurn([...spoken, handoff]);
+      } else if (spoken.length) {
+        await this.withProgrammaticWriter(() =>
+          this.persistMessages([...this.messages, ...spoken]),
+        );
+      }
+    } catch (error) {
+      logger("web").error("Talk transcript could not be saved", {
+        component: "talk",
+        sessionId: this.name,
+        liveSessionId,
+        handoff: !!outcome.handoff,
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
   }
 

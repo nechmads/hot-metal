@@ -12,7 +12,7 @@ export function PrivacyPage() {
             Privacy Policy
           </h1>
           <p className="mt-2 text-sm text-[var(--color-text-muted)]">
-            Last updated: March 6, 2026
+            Last updated: December 7, 2026
           </p>
 
           <div className="prose prose-slate mt-8 max-w-none">
@@ -162,6 +162,12 @@ export function PrivacyPage() {
                 <li>
                   We do not use your content to train third-party AI models unless you explicitly opt
                   in
+                </li>
+                <li>
+                  If you use Talk (a live voice conversation with your writing partner), the audio
+                  from your microphone is sent to OpenAI, which transcribes it and answers in a
+                  spoken voice. We do not record or keep the audio ourselves; we keep a written
+                  transcript of the conversation in your story, alongside the rest of your chat
                 </li>
                 <li>You retain all rights to content you create on Hot Metal</li>
               </ul>

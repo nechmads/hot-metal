@@ -413,6 +413,77 @@
 .v2 .cin textarea { flex: 1; border: 0; outline: 0; background: transparent; resize: none; font-size: 14px; line-height: 1.45; padding: 6px 0; max-height: 120px }
 .v2 .cin .send { width: 32px; height: 32px }
 .v2 .cin .send.stop { background: var(--ink); transform: none }
+.v2 .cin .send.talk-start { background: var(--amber-soft); color: var(--amber-2) }
+.v2 .cin .send.talk-start:hover { transform: scale(1.08) }
+/* the display rules above would otherwise beat the hidden attribute */
+.v2 .msgs[hidden], .v2 .cin[hidden] { display: none }
+
+/* Talk: the live voice call, in place of the messages. The orb is a drop of
+   molten metal: it glows with the partner's voice (--them) and ripples with
+   yours (--you); useTalk sets both on .talk every frame. */
+.v2 .talk { --you: 0; --them: 0; flex: 1; min-height: 0; min-width: 320px; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 22px 20px 16px; animation: v2-fadein .35s var(--ease) }
+/* the orb keeps its place while captions, the trail and sources come and go below it */
+.v2 .talk-stage { flex: none; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: clamp(8px, 5vh, 48px) 0 18px }
+.v2 .talk-orb { position: relative; width: 152px; height: 152px; display: grid; place-items: center; animation: v2-pop .55s var(--spring); transition: transform .5s var(--ease), opacity .5s }
+.v2 .talk-orb::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; background: radial-gradient(circle, rgba(245, 158, 11, .28) 0, rgba(253, 243, 228, .7) 42%, transparent 70%); opacity: calc(.5 + var(--them) * .5); transform: scale(calc(.8 + var(--them) * .4)); transition: transform .12s linear, opacity .2s }
+.v2 .talk-ring { position: absolute; inset: 30px; border-radius: 50%; border: 1.5px solid var(--amber); opacity: calc(var(--you) * .9); transform: scale(calc(1 + var(--you) * .5)); transition: transform .1s linear, opacity .15s }
+.v2 .talk-ring.late { border-color: var(--amber-line); opacity: calc(var(--you) * .7); transform: scale(calc(1.08 + var(--you) * .85)); transition-duration: .35s }
+.v2 .talk-orb i { position: relative; width: 88px; height: 88px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 36% 30%, #ffe3ad 0, #f6b45c 24%, var(--amber) 60%, var(--amber-2) 100%); box-shadow: 0 12px 30px rgba(217, 119, 6, .3), inset 0 -7px 16px rgba(120, 53, 15, .24); transform: scale(calc(1 + var(--them) * .14 + var(--you) * .05)); transition: transform .1s linear, filter .4s }
+/* a soft band of light slowly turning across the metal */
+.v2 .talk-orb i::after { content: ''; position: absolute; inset: -25%; background: linear-gradient(115deg, transparent 38%, rgba(255, 246, 222, .32) 50%, transparent 62%); animation: v2-spin 9s linear infinite }
+/* while the partner looks something up, sparks circle the drop */
+.v2 .talk-orbit, .v2 .talk-orbit b { position: absolute; inset: 0 }
+.v2 .talk-orbit { inset: 5px; opacity: 0; transition: opacity .4s }
+.v2 .talk-orbit b::before { content: ''; position: absolute; top: -3px; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 9px rgba(217, 119, 6, .6) }
+.v2 .talk-orbit b:nth-child(2) { transform: rotate(-15deg); opacity: .5 }
+.v2 .talk-orbit b:nth-child(3) { transform: rotate(-28deg); opacity: .22 }
+.v2 .talk-orb.thinking .talk-orbit { opacity: 1; animation: v2-spin 1.7s linear infinite }
+.v2 .talk-orb.thinking i { animation: v2-orbthink 1.7s ease-in-out infinite }
+@keyframes v2-orbthink { 50% { filter: brightness(1.08) saturate(1.12) } }
+.v2 .talk-orb.connecting i { filter: saturate(.5) brightness(1.08); animation: v2-orbwait 1.5s var(--ease) infinite }
+@keyframes v2-orbwait { 50% { box-shadow: 0 12px 30px rgba(217, 119, 6, .3), 0 0 0 16px rgba(217, 119, 6, .1) } }
+.v2 .talk-orb.muted i { filter: grayscale(.8) opacity(.8) }
+.v2 .talk-orb.muted .talk-ring { opacity: 0 }
+.v2 .talk-orb.ending { transform: scale(.88); opacity: .55 }
+.v2 .talk-statusrow { display: inline-flex; align-items: center; gap: 6px }
+/* the call's last minute on the writer's plan */
+.v2 .talk-left { font-size: 13px; color: var(--amber-2); font-variant-numeric: tabular-nums; animation: v2-fadein .3s }
+.v2 .talk-status { display: inline-flex; align-items: center; gap: 7px; min-height: 20px; font-size: 13px; color: var(--ink-2) }
+.v2 .talk-live { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: v2-livedot 2.2s ease-out infinite }
+@keyframes v2-livedot { from { box-shadow: 0 0 0 0 rgba(22, 163, 74, .35) } 70%, to { box-shadow: 0 0 0 7px rgba(22, 163, 74, 0) } }
+/* the last line from each side: the partner's in the writing face, yours quieter */
+.v2 .talk-captions { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 10px; margin: 0 0 16px; text-align: center }
+.v2 .talk-captions p { margin: 0; animation: v2-fadein .3s }
+.v2 .talk-captions .them { font: 400 17px/1.5 var(--serif); color: var(--ink); text-wrap: pretty }
+.v2 .talk-captions .you { font-size: 13.5px; line-height: 1.45; color: var(--ink-3) }
+/* the lookup in progress */
+.v2 .talk-trail { position: relative; width: 100%; max-width: 380px; margin-bottom: 12px; padding: 12px 14px; border-radius: 16px; background: var(--sunk); overflow: hidden; animation: v2-rise .35s var(--ease) both }
+.v2 .talk-trail-bar { position: absolute; top: 0; left: 0; width: 35%; height: 2px; background: linear-gradient(90deg, transparent, var(--amber), transparent); animation: v2-indet 1.6s var(--ease) infinite }
+.v2 .talk-trail ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px }
+.v2 .talk-trail-note { margin: 10px 0 0; font-size: 12px; color: var(--ink-3) }
+.v2 .talk-step { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 13px; color: var(--ink-2); animation: v2-msgin .3s var(--ease) both }
+.v2 .talk-step-ic { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--surface); color: var(--amber-2); box-shadow: var(--sh); transition: color .3s }
+.v2 .talk-step.running .talk-step-ic { animation: v2-pulse 1.6s var(--ease) infinite }
+.v2 .talk-step.done .talk-step-ic, .v2 .talk-step.failed .talk-step-ic { color: var(--ink-3) }
+.v2 .talk-step-tx { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.v2 .talk-step-tx em { font-style: normal; color: var(--ink-3) }
+.v2 .talk-step-tx em::before { content: '·'; margin: 0 6px }
+.v2 .talk-step-st { width: 16px; flex: none; display: grid; place-items: center; color: var(--green) }
+.v2 .talk-step-st svg { animation: v2-pop .35s var(--spring) }
+.v2 .talk-step.failed { color: var(--ink-3) }
+.v2 .talk-step.failed .talk-step-st { color: var(--ink-3) }
+.v2 .talk-step .spin { width: 12px; height: 12px; border-radius: 50%; border: 1.6px solid var(--line-2); border-top-color: var(--amber); animation: v2-spin .8s linear infinite }
+/* what the lookups found, collected over the call */
+.v2 .talk-found { width: 100%; max-width: 380px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 14px }
+.v2 .talk-src { display: inline-flex; align-items: center; gap: 6px; max-width: 168px; height: 26px; padding: 0 10px 0 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 12px; color: var(--ink-2); animation: v2-pop .4s var(--spring) both; transition: border-color .2s, color .2s, transform .18s var(--ease) }
+.v2 .talk-src span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.v2 .talk-src b { width: 18px; height: 18px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--amber-soft); color: var(--amber-2); font: 600 10px/1 var(--sans) }
+.v2 a.talk-src:hover { border-color: var(--amber-line); color: var(--ink); transform: translateY(-1px) }
+.v2 .talk-src.more { padding: 0 10px; color: var(--ink-3) }
+.v2 .talk-actions { margin-top: auto; padding-top: 6px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px }
+.v2 .talk-mute.on { color: #b91c1c }
+.v2 .talk-unblock { margin-bottom: 14px; animation: v2-pop .4s var(--spring) both }
+.v2 .talk-err { max-width: 380px; margin: 0 0 14px; font-size: 13px; color: #b91c1c; background: #fef2f2; border-radius: 12px; padding: 8px 12px; text-align: center }
 .v2 .row-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap }
 .v2 .error-line.left { text-align: left; padding: 0 }
 
@@ -1042,6 +1113,10 @@
 @media (prefers-reduced-motion: reduce) {
   .v2 *, .v2 *::before, .v2 *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important }
   .v2 .typer::after { display: none }
+  /* Talk's voice levels move the orb every frame, outside any animation: keep only a gentle glow. */
+  .v2 .talk-ring { display: none }
+  .v2 .talk-orb i { transform: none }
+  .v2 .talk-orb::before { transform: none }
 }
 
 /* ---------- settings (Phase 7) ---------- */

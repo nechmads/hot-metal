@@ -97,6 +97,8 @@ export interface CurrentUser {
   tier: string
   /** The account's default voice (writing style ID), or null. */
   defaultStyleId?: string | null
+  /** Whether Talk (live voice before the first draft) is on for this account. */
+  talk?: boolean
 }
 
 export async function fetchCurrentUser(): Promise<CurrentUser> {
@@ -109,6 +111,30 @@ export async function updateCurrentUser(data: { defaultStyleId: string | null })
     method: 'PATCH',
     headers: JSON_HEADERS,
     body: JSON.stringify(data),
+  })
+}
+
+// --- Talk (live voice before the first draft) ---
+
+/** Send the browser's WebRTC offer; returns OpenAI's SDP answer and the call's ID. */
+/** `maxSeconds`: the longest the call may run on the writer's plan; the server ends it then. */
+export async function startTalk(sessionId: string, sdp: string): Promise<{ sdp: string; liveSessionId: string; maxSeconds: number }> {
+  return request<{ sdp: string; liveSessionId: string; maxSeconds: number }>(`/api/sessions/${sessionId}/talk`, {
+    method: 'POST',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ sdp }),
+  })
+}
+
+/**
+ * End the call `liveSessionId`; `write` hands the conversation to the writer
+ * for the first draft. `ended: false` means the server no longer has that call.
+ */
+export async function endTalk(sessionId: string, liveSessionId: string, write: boolean): Promise<{ ended: boolean }> {
+  return request<{ ended: boolean }>(`/api/sessions/${sessionId}/talk/end`, {
+    method: 'POST',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ liveSessionId, write }),
   })
 }
 

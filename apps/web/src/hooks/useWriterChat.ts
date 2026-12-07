@@ -12,12 +12,17 @@ interface UseWriterChatOptions {
   sessionId: string
   chatToken: string
   onStateUpdate?: (state: WriterAgentState) => void
+  /** Any other message the agent sends on this connection (Talk's research activity, say). */
+  onMessage?: (data: unknown) => void
 }
 
-export function useWriterChat({ sessionId, chatToken, onStateUpdate }: UseWriterChatOptions) {
-  // Stabilize the callback via ref to prevent reconnection loops
+export function useWriterChat({ sessionId, chatToken, onStateUpdate, onMessage }: UseWriterChatOptions) {
+  // Stabilize the callbacks via refs to prevent reconnection loops
   const onStateUpdateRef = useRef(onStateUpdate)
   onStateUpdateRef.current = onStateUpdate
+  const onMessageRef = useRef(onMessage)
+  onMessageRef.current = onMessage
+  const stableOnMessage = useCallback((message: MessageEvent) => onMessageRef.current?.(message.data), [])
 
   const stableOnStateUpdate = useCallback((state: WriterAgentState, source: string) => {
     onStateUpdateRef.current?.(state)
@@ -27,6 +32,7 @@ export function useWriterChat({ sessionId, chatToken, onStateUpdate }: UseWriter
     agent: 'writer-agent',
     name: sessionId,
     onStateUpdate: stableOnStateUpdate,
+    onMessage: stableOnMessage,
     // Chat token is long-lived — no need to refresh on each connection
     query: async () => ({ token: chatToken }),
     queryDeps: [chatToken],

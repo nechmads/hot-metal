@@ -43,6 +43,10 @@ export enum AnalyticsEvent {
   ImageGenerationStarted = 'Image Generation Started',
   ImageSelected = 'Image Selected',
 
+  // Talk (live voice call before the first draft)
+  TalkStarted = 'Talk Started',
+  TalkEnded = 'Talk Ended',
+
   // Publishing
   PublishModalOpened = 'Publish Modal Opened',
   PostPublished = 'Post Published',
@@ -128,6 +132,9 @@ export interface AnalyticsEventProperties {
   // Image Generation
   [AnalyticsEvent.ImageGenerationStarted]: { promptSource: string }
   [AnalyticsEvent.ImageSelected]: Record<string, never>
+  [AnalyticsEvent.TalkStarted]: Record<string, never>
+  /** reason: typing, draft, time_limit, safety, dropped, left or closed (the partner handed over, another tab, or our server). */
+  [AnalyticsEvent.TalkEnded]: { reason: string; seconds: number }
 
   // Publishing
   [AnalyticsEvent.PublishModalOpened]: { isUpdate: boolean }
