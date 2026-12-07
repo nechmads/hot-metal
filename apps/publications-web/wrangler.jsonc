@@ -12,6 +12,17 @@
       "pattern": "*.hotmetalapp.com/*",
       "zone_name": "hotmetalapp.com",
     },
+    // Custom domains (Cloudflare for SaaS). A reader's request arrives with
+    // `Host: blog.example.com`, which the wildcard above does not match, so
+    // without this catch-all it falls through to the originless fallback
+    // origin (custom.hotmetalapp.com) and Cloudflare returns 522. The named
+    // routes on the zone (api., docs., the apex, ...) are more specific and
+    // still win. Keep it in config: `wrangler deploy` replaces this Worker's
+    // routes, so a route added only in the dashboard is dropped on deploy.
+    {
+      "pattern": "*/*",
+      "zone_name": "hotmetalapp.com",
+    },
   ],
   "services": [
     {

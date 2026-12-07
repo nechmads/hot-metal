@@ -202,6 +202,8 @@ Public REST surface at `/agents-api/v1`, mounted separately from the Clerk-authe
 ### apps/publications-web (Astro)
 `/`, `/posts`, `/[slug]`, `/atom`, `/rss`, `/atom/full`, `/rss/full`, `/robots.txt`, `/sitemap.xml`, `/api/comments/*`, `/api/images/[...path]`, `/internal/cache-purge`
 
+Worker routes (both in `apps/publications-web/wrangler.jsonc`): `*.hotmetalapp.com/*` for `<slug>` subdomains, and `*/*` for custom domains. Custom domains are Cloudflare for SaaS custom hostnames on the `hotmetalapp.com` zone; readers CNAME to `custom.hotmetalapp.com`, an originless fallback origin. Their requests carry the reader-facing `Host`, so only the `*/*` route sends them to this Worker; without it they reach the empty fallback origin and get a 522 even though the hostname and certificate show as active. Keep the route in config, since `wrangler deploy` replaces the Worker's routes and drops any route added only in the dashboard.
+
 ### services/publisher
 `POST /publish/blog`, `POST /publish/linkedin`, `POST /publish/twitter`, `GET /oauth/linkedin/callback`, `GET /oauth/twitter/callback`, `/feeds/*`
 
