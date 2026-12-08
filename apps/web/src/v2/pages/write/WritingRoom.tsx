@@ -280,7 +280,7 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
         className={`wbody ${chatOpen ? 'chat-open' : 'nochat'}`}
         style={{ '--split': splitVar(split) } as CSSProperties}
       >
-        {/* The agent hooks suspend while the connection is set up. */}
+        {/* The chat suspends once, on opening, while it loads the conversation so far. */}
         <Suspense
           fallback={
             <aside className="chat" aria-label="Writing partner" aria-busy="true" inert={!chatOpen}>
