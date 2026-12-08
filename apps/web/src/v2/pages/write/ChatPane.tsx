@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MutableRefObject } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import type { UIMessage } from 'ai'
 import { useValue } from '@legendapp/state/react'
@@ -9,6 +9,7 @@ import { useWriterChat } from '@/hooks/useWriterChat'
 import type { WriterAgentState } from '@/hooks/useWriterState'
 import type { Session } from '@/lib/types'
 import { Icon } from '../../icons'
+import { parseFeedbackMessage, type ParsedFeedback } from './feedback'
 import { liveReplyId, toolLine } from './tool-line'
 import type { RoomState } from '../../data/useStoryActions'
 import { TalkPanel } from './TalkPanel'
@@ -51,8 +52,42 @@ function textOf(message: UIMessage): string {
     .join('')
 }
 
+/** Feedback sent from feedback mode, shown as the notes rather than the raw message. */
+function FeedbackCard({ feedback }: { feedback: ParsedFeedback }) {
+  const count = feedback.notes.length
+  return (
+    <div className="msg me fbmsg">
+      <div className="fbmsg-h">
+        <Icon name="comment" small />
+        Feedback on version {feedback.version}
+        {count > 0 && (
+          <span className="faint">
+            {' '}
+            · {count} note{count === 1 ? '' : 's'}
+          </span>
+        )}
+      </div>
+      {count > 0 && (
+        <ol>
+          {feedback.notes.map((n, i) => (
+            <li key={i}>
+              <q title={n.where}>{n.quote}</q>
+              <span>{n.text}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {feedback.general && <p className="fbmsg-g">{feedback.general}</p>}
+    </div>
+  )
+}
+
 function Message({ message, streaming }: { message: UIMessage; streaming: boolean }) {
-  if (message.role === 'user') return <div className="msg me">{textOf(message)}</div>
+  if (message.role === 'user') {
+    const text = textOf(message)
+    const feedback = parseFeedbackMessage(text)
+    return feedback ? <FeedbackCard feedback={feedback} /> : <div className="msg me">{text}</div>
+  }
   return (
     <>
       {message.parts.map((part, i) => {
@@ -94,6 +129,13 @@ interface ChatPaneProps {
   onStateUpdate: (state: WriterAgentState) => void
   /** A turn finished: the partner may have saved or changed something. */
   onTurnDone: () => void
+  /**
+   * Filled with a way for the room to send a message (feedback from the
+   * draft). It returns false when a message can't go now.
+   */
+  sendRef: MutableRefObject<((text: string) => boolean) | null>
+  /** Whether a message can go now (no reply running, not talking). */
+  onBusyChange: (busy: boolean) => void
 }
 
 /**
@@ -101,7 +143,20 @@ interface ChatPaneProps {
  * chat (useWriterChat). It stays mounted while hidden so the connection and
  * any running turn survive closing the panel.
  */
-export function ChatPane({ session, chatToken, open, focusRequest, onClose, phase, hasDraft, draftCount, onStateUpdate, onTurnDone }: ChatPaneProps) {
+export function ChatPane({
+  session,
+  chatToken,
+  open,
+  focusRequest,
+  onClose,
+  phase,
+  hasDraft,
+  draftCount,
+  onStateUpdate,
+  onTurnDone,
+  sendRef,
+  onBusyChange,
+}: ChatPaneProps) {
   const talk = useTalk(session.id, hasDraft)
   const { messages, status, isServerStreaming, isRecovering, error, sendMessage, stop } = useWriterChat({
     sessionId: session.id,
@@ -184,6 +239,21 @@ export function ChatPane({ session, chatToken, open, focusRequest, onClose, phas
     },
     [draft, pending, sendMessage],
   )
+
+  // The room sends feedback through the same conversation, once nothing else is running.
+  const busy = pending || isServerStreaming || isRecovering || talking
+  useEffect(() => {
+    sendRef.current = (text: string) => {
+      if (busy) return false
+      stuck.current = true
+      sendMessage({ text })
+      return true
+    }
+    return () => {
+      sendRef.current = null
+    }
+  }, [busy, sendMessage, sendRef])
+  useEffect(() => onBusyChange(busy), [busy, onBusyChange])
 
   const halt = () => {
     stop()

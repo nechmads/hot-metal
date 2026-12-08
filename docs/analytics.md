@@ -75,7 +75,7 @@ The `track()` method is fully type-safe — TypeScript enforces the correct prop
 - **Ideas**: Promoted, Dismissed, Cleared (bulk)
 - **Writing Sessions**: Created, Opened, Deleted
 - **Chat/AI**: MessageSent, GenerationStopped
-- **Drafts**: Created, Edited, Copied
+- **Drafts**: Created, Edited, Copied, Feedback Sent
 - **Image Generation**: Started, Selected
 - **Talk** (live voice): Started (`revising`: the story already had a draft), Ended (`reason`, `seconds`)
 - **Publishing**: ModalOpened, PostPublished, LinkedInPostPublished, TwitterPostPublished, Failed
@@ -115,6 +115,7 @@ Track calls live in these dashboard files in `apps/web/src/v2/`:
 - `pages/write/PublishDialog.tsx` — dialog opened, SEO auto-generate, publish (blog/LinkedIn/X), publish failure
 - `pages/write/SocialShare.tsx` — tweet auto-generate, LinkedIn post optimized
 - `pages/write/ChatPane.tsx` — chat message sent, generation stopped
+- `pages/write/WritingRoom.tsx` — feedback sent (notes from feedback mode: the version, how many notes, and whether there was a note on the whole draft)
 - `pages/write/CoverImage.tsx` — image generation started, image selected
 - `pages/write/useTalk.ts` — Talk started (the call went live), Talk ended (why, and how long it lasted)
 - `pages/voice/VoicePage.tsx` — style created (learned from a blog, `method: 'url'`), style duplicated, publication style changed

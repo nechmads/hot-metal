@@ -416,6 +416,71 @@
 .v2 .vprose.editing .tiptap { outline: 0; min-height: 240px }
 .v2 .vprose.editing { border-radius: 10px; box-shadow: 0 0 0 10px transparent; transition: box-shadow .2s }
 .v2 .vprose.editing:focus-within { box-shadow: 0 0 0 10px var(--bg), 0 0 0 11px var(--amber-line) }
+
+/* ---------- feedback mode (notes on the draft) ---------- */
+.v2 .doc { position: relative }
+.v2 .fbtoggle { gap: 6px }
+.v2 .fbtoggle.on { border-color: var(--amber-line); background: var(--amber-soft); color: var(--amber-2) }
+.v2 .fbcount { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--amber); color: #fff; font: 600 11px/18px var(--sans); text-align: center; animation: v2-pop .3s var(--spring) backwards }
+.v2 .vprose.feedback ::selection { background: rgba(217, 119, 6, .24) }
+.v2 .vprose ::highlight(v2-fb) { background-color: rgba(217, 119, 6, .13); text-decoration: underline 2px rgba(217, 119, 6, .55); text-underline-offset: 4px }
+.v2 .vprose ::highlight(v2-fb-on) { background-color: rgba(217, 119, 6, .3); text-decoration: underline 2px var(--amber); text-underline-offset: 4px }
+.v2 .fbmark { position: absolute; right: 6px; z-index: 4; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--amber-line); background: var(--amber-soft); color: var(--amber-2); font: 600 11.5px/20px var(--sans); text-align: center; animation: v2-pop .35s var(--spring) backwards; transition: background .2s, color .2s, border-color .2s, transform .2s var(--ease), top .3s var(--ease) }
+.v2 .fbmark:hover, .v2 .fbmark.on { background: var(--amber); border-color: var(--amber); color: #fff; transform: scale(1.1) }
+.v2 .fbpick { position: absolute; z-index: 6; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px 0 11px; border-radius: 999px; background: var(--ink); color: #fff; font: 500 13px var(--sans); box-shadow: 0 8px 24px rgba(28, 25, 23, .22); animation: v2-popin .25s var(--spring) backwards; white-space: nowrap }
+.v2 .fbpick:hover { background: #2e2925 }
+.v2 .fbbox { position: absolute; z-index: 6; width: min(320px, calc(100% - 16px)); padding: 10px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 14px; box-shadow: var(--sh-lg); animation: v2-popin .3s var(--spring) backwards; scroll-margin: 80px 0 260px }
+.v2 .fbbox textarea { display: block; width: 100%; min-height: 44px; padding: 4px 4px 8px; border: 0; outline: 0; resize: none; background: transparent; color: var(--ink); font: 14.5px/1.5 var(--sans) }
+.v2 .fbbox textarea::placeholder, .v2 .fbgen::placeholder { color: var(--ink-3) }
+.v2 .fbbtns, .v2 .fbhead, .v2 .fbfoot { display: flex; align-items: center; gap: 6px }
+.v2 .fbbtns .grow, .v2 .fbhead .grow, .v2 .fbfoot .grow { flex: 1 }
+.v2 .fbbtns .ib { width: 30px; height: 30px }
+/* The tray sits at the bottom of the pane: under a short draft, or floating over a long one. */
+.v2 .docwrap:has(> .fbtray) { display: flex; flex-direction: column }
+.v2 .docwrap:has(> .fbtray) > .doc { width: 100%; flex: none; padding-bottom: 48px }
+.v2 .fbtray { position: sticky; bottom: 16px; z-index: 7; flex: none; width: min(616px, calc(100% - 32px)); margin: auto auto 16px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 18px; box-shadow: var(--sh-lg); animation: v2-fbup .45s var(--spring) backwards }
+.v2 .fbhead { padding: 6px 6px 0 6px }
+.v2 .fbfold { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border-radius: 10px; color: var(--ink); font: 500 13.5px var(--sans); transition: background .2s }
+.v2 .fbfold:hover { background: var(--sunk) }
+.v2 .fbfold > .i:first-child { color: var(--amber) }
+.v2 .fbfold .chev { color: var(--ink-3); transition: transform .3s var(--ease) }
+.v2 .fbtray.folded .fbfold .chev { transform: rotate(180deg) }
+.v2 .fbmain { padding: 2px 12px 0 }
+.v2 .fbhint { margin: 4px 4px 10px; color: var(--ink-3); font-size: 13.5px }
+.v2 .fblist { list-style: none; margin: 2px 0 8px; padding: 0; max-height: min(34vh, 260px); overflow: auto; overscroll-behavior: contain }
+.v2 .fblist li { display: flex; align-items: flex-start; gap: 2px; border-radius: 10px; transition: background .2s; animation: v2-msgin .4s var(--spring) backwards }
+.v2 .fblist li:hover, .v2 .fblist li.on { background: var(--sunk) }
+.v2 .fbrow { flex: 1; min-width: 0; display: flex; gap: 10px; padding: 8px; border-radius: 10px; text-align: left }
+.v2 .fbrow .num { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; border: 1px solid var(--amber-line); background: var(--amber-soft); color: var(--amber-2); font: 600 11px/18px var(--sans); text-align: center }
+.v2 .fbrow .txt { min-width: 0; display: flex; flex-direction: column; gap: 2px }
+.v2 .fbrow .q { overflow: hidden; color: var(--ink-3); font: italic 13px/1.4 var(--serif); white-space: nowrap; text-overflow: ellipsis }
+.v2 .fbrow .t { display: -webkit-box; overflow: hidden; color: var(--ink); font-size: 13.5px; line-height: 1.4; white-space: pre-wrap; -webkit-line-clamp: 2; -webkit-box-orient: vertical }
+.v2 .fbrow .tag { align-self: flex-start; margin-top: 2px; padding: 1px 8px; border-radius: 999px; background: var(--amber-soft); color: var(--amber-2); font-size: 11.5px }
+.v2 .fblist li.gone .q { text-decoration: line-through }
+.v2 .fblist li.gone .num { background: var(--sunk); border-color: var(--line-2); color: var(--ink-3) }
+.v2 .fblist .ib { width: 30px; height: 30px; margin-top: 3px; color: var(--ink-3) }
+.v2 .fbgen { display: block; width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; outline: 0; resize: none; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans); transition: border-color .2s, box-shadow .2s }
+.v2 .fbgen:focus { border-color: var(--amber-line); box-shadow: 0 0 0 4px var(--amber-soft) }
+.v2 .fbfoot { padding: 10px 10px 10px 12px }
+.v2 .fbfoot .vbtn.amber { gap: 6px }
+.v2 .fbfoot .vbtn[aria-disabled=true] { opacity: .4; cursor: default }
+.v2 .fbfoot .danger-text { color: #dc2626 }
+.v2 .fbwait { color: var(--ink-3); font-size: 12.5px }
+@keyframes v2-fbup { from { opacity: 0; transform: translateY(16px) scale(.98) } to { opacity: 1; transform: none } }
+/* Sent feedback in the conversation */
+.v2 .msg.me.fbmsg { max-width: 92%; white-space: normal }
+.v2 .fbmsg-h { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600 }
+.v2 .fbmsg-h .faint { color: rgba(255, 255, 255, .55); font-weight: 400 }
+.v2 .msg.fbmsg ol { display: grid; gap: 8px; list-style: none; margin: 8px 0 0; padding: 0 }
+.v2 .msg.fbmsg li { display: grid; gap: 2px; padding-left: 10px; border-left: 2px solid rgba(255, 255, 255, .22) }
+.v2 .msg.fbmsg q { display: -webkit-box; overflow: hidden; color: rgba(255, 255, 255, .6); font: italic 12.5px/1.4 var(--serif); -webkit-line-clamp: 2; -webkit-box-orient: vertical }
+.v2 .msg.fbmsg li span, .v2 .msg.fbmsg .fbmsg-g { white-space: pre-wrap }
+.v2 .msg.fbmsg .fbmsg-g { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .14) }
+.v2 .msg.fbmsg .fbmsg-h + .fbmsg-g { margin-top: 6px; padding-top: 0; border-top: 0 }
+@media (max-width: 720px) {
+  .v2 .fbmark { right: 0; width: 18px; height: 18px; font-size: 10.5px; line-height: 16px }
+  .v2 .fbtray { width: calc(100% - 20px); bottom: 10px; margin-bottom: 10px }
+}
 .v2 .skel { display: grid; gap: 14px; margin-top: 8px }
 .v2 .skel i { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--sunk) 0%, #eae6e0 50%, var(--sunk) 100%); background-size: 200% 100%; animation: v2-shimmer 1.6s linear infinite }
 @keyframes v2-shimmer { from { background-position: 100% 0 } to { background-position: -100% 0 } }

@@ -9,13 +9,17 @@ import { readSplit, writeSplit } from '../../lib/split'
 import { sessionStage, STAGES, STEP_NAME, type Stage } from '../../lib/stories'
 import { destinations } from '../../paths'
 import { Popover } from '../../shell/Popover'
+import { useRefocus } from '../../shell/useRefocus'
 import { useV2 } from '../../shell/V2Context'
 import { ChatPane } from './ChatPane'
 import { DeleteStoryDialog } from './DeleteStoryDialog'
 import { DraftDoc } from './DraftDoc'
+import { feedbackMessage, hasFeedback } from './feedback'
+import { FeedbackTray } from './FeedbackTray'
 import type { PublishedPost } from './PublishDialog'
 import { SplitHandle, splitVar } from './SplitHandle'
 import { useDraft } from './useDraft'
+import { useFeedback } from './useFeedback'
 
 // Loaded on first use: it brings the Markdown-to-HTML converter for "take it elsewhere".
 const PublishDialog = lazy(() => import('./PublishDialog'))
@@ -111,6 +115,9 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
   const [agent, setAgent] = useState<WriterAgentState | null>(null)
   const draft = useDraft(session.id)
   const hasDraft = !!draft.drafts?.length
+  const feedback = useFeedback(session.id)
+  const sendToChat = useRef<((text: string) => boolean) | null>(null)
+  const [chatBusy, setChatBusy] = useState(true)
   // A side panel on wide screens starts open. On phones the sheet starts closed and opens by itself
   // only when there's no draft yet, since then the conversation is all there is.
   const [chatOpen, setChatOpen] = useState(() => window.innerWidth > SHEET_MAX)
@@ -172,6 +179,36 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
   const liveVersion = Math.max(0, ...(draft.drafts ?? []).filter((d) => d.is_final).map((d) => d.version))
   const changed = published && (edited || (liveVersion > 0 && latest > liveVersion))
   const shown = draft.content && draft.content.version === draft.selected ? draft.content : null
+
+  // Feedback mode ends if the draft goes away (deleted versions after a publish) or editing starts.
+  const { stop: stopFeedback } = feedback
+  useEffect(() => {
+    if (feedback.active && (!hasDraft || draft.editing)) stopFeedback()
+  }, [feedback.active, hasDraft, draft.editing, stopFeedback])
+
+  // The tray goes away with focus in it: the Feedback button takes it back.
+  const refocus = useRefocus()
+  const backToToggle = () => refocus(() => document.querySelector<HTMLElement>('.v2 .fbtoggle'))
+  const leaveFeedback = () => {
+    feedback.stop()
+    backToToggle()
+  }
+
+  const sendFeedback = () => {
+    const batch = feedback.batch
+    if (!hasFeedback(batch)) return
+    const notes = batch.notes.filter((n) => n.text.trim()).length
+    if (!sendToChat.current?.(feedbackMessage(batch, latest))) {
+      toast('Your writing partner is still replying. Send it once they’re done.', 'error')
+      return
+    }
+    AnalyticsManager.track(AnalyticsEvent.FeedbackSent, { draftVersion: batch.version, notes, general: !!batch.general.trim() })
+    feedback.clear()
+    feedback.stop()
+    backToToggle()
+    // Show the reply as it comes in.
+    setChatOpen(true)
+  }
   const stage: Stage = published ? 'published' : sessionStage(session)
 
   const pull = useCallback(async () => {
@@ -302,6 +339,8 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
             draftCount={draft.drafts?.length ?? null}
             onStateUpdate={onStateUpdate}
             onTurnDone={pull}
+            sendRef={sendToChat}
+            onBusyChange={setChatBusy}
           />
         </Suspense>
         <SplitHandle room={room} split={split} onChange={onSplit} hidden={!chatOpen} />
@@ -316,7 +355,17 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
               setSession((s) => ({ ...s, featuredImageUrl: url }))
               if (published) setEdited(true)
             }}
+            feedback={feedback}
           />
+          {feedback.active && draft.selected !== null && (
+            <FeedbackTray
+              feedback={feedback}
+              version={draft.selected}
+              busy={chatBusy}
+              onSend={sendFeedback}
+              onLeave={leaveFeedback}
+            />
+          )}
         </div>
       </div>
       {publishOpen && draft.selected !== null && (

@@ -264,6 +264,91 @@ Decisions and why:
   styles don't use. `.vprose` styles them directly, and v2 uses `.vprose`
   rather than `.prose`, which the classic stylesheet styles globally.
 
+### Feedback mode (notes on the draft)
+
+Instead of typing "in the second paragraph, change…", the writer can mark up
+the draft and send all the notes at once.
+
+- **Feedback** sits beside Edit above the draft. It works on the latest
+  version as it reads (not while editing by hand, and the version menu stays
+  put meanwhile); Edit is hidden while it's on. Its count shows the notes
+  not sent yet.
+- **Select text and press Comment.** The button appears under the selection
+  (above it when the tray would cover it), and opens a small box under the
+  passage. Enter adds the note, Shift+Enter starts a new line, Escape
+  cancels. Clicking elsewhere, tabbing out, or the box closing any other way
+  (another note opened, the draft reloading) keeps what was typed. A
+  selection that cuts a word takes the whole word, within its paragraph:
+  blocks sit side by side with no text between them, so a heading's last
+  word and the next paragraph's first word would otherwise merge. On phones
+  the button follows the selection through `selectionchange`; a touch that
+  scrolls ends in `pointercancel`, which resets the "button held" state.
+- **Notes show in place.** Each passage gets an amber highlight and a numbered
+  dot in the right margin, in reading order. Clicking either opens the note
+  to change or remove it; clicking the dot again closes it. When the keyboard
+  closes a note, focus goes to its dot; when the tray closes, to Feedback.
+- **The tray** floats at the bottom of the draft: the notes (click one to
+  jump to it), a box for a note on the whole draft, Discard (asks again) and
+  **Send feedback**. Send waits while the partner is replying or Talk is on.
+  The × leaves feedback mode and keeps the notes.
+- **Sending** puts one message in the conversation, opens the conversation,
+  and ends feedback mode. The conversation shows it as a card (the quotes and
+  notes) rather than the raw text.
+- **Kept until sent.** Notes are saved on this device
+  (`hotmetal:v2:feedback:<sessionId>` in localStorage), so a reload or
+  closing the story keeps them. If the partner saves a new version first,
+  each note looks for its passage in the new one; a note whose passage was
+  rewritten shows "Text changed" and still goes out.
+
+The message (built by `feedbackMessage` in `pages/write/feedback.ts`, read
+back for the card by `parseFeedbackMessage`, both tested in
+`test/v2-feedback.spec.ts`):
+
+```
+Feedback on version 3 (2 notes and a note on the whole draft)
+
+1. Paragraph 2 under “Why now”
+> the exact text the note is about
+Make this punchier.
+
+2. Item 1 of the list under “What the tools are good at”
+> another passage
+Merge these two.
+
+A note on the whole draft:
+Trim the middle section.
+
+Please make all of these changes in one new version and keep everything else as it is. …
+```
+
+Decisions and why:
+
+- **Quotes, not line numbers.** A rendered draft has no stable lines: they
+  change with the pane's width. The exact quoted text is what the agent can
+  find in the Markdown it reads with `get_current_draft`. The quote is the
+  text as it reads on the page (no Markdown marks or link addresses), and
+  the message and the prompt say so, so the agent matches on words;
+  the section heading and paragraph (or list item) number help a person
+  reading the message and tell repeated phrases apart. Quotes over 280
+  characters are shortened to their start and end.
+- **Built on the browser, not a library.** The CSS Custom Highlight API
+  (every current browser since 2025) highlights passages without changing
+  the Markdown renderer's DOM, so Streamdown can re-render freely. Each note
+  keeps its quote, its offset in the draft's text and the 32 characters
+  before it (`locate()` prefers the same spot, then the same words after the
+  same prefix, then the nearest copy). Annotation libraries (Recogito's text
+  annotator and similar) bring their own popups and styling for a job this
+  small.
+- **One message through the existing chat.** The room sends it through the
+  conversation's own connection (`ChatPane`'s `sendRef`), so it is a normal
+  turn: it shows in the history, Talk and other tabs see it, and nothing new
+  is needed on the server. The writer agent's prompt has a short "Feedback
+  Notes" section on the format: make every change in one `save_draft`, ask
+  about a passage it can't find, then list the changes by note number.
+- **No margin column.** The draft pane is often under 700px wide beside the
+  conversation, so notes live in the tray instead of a Google Docs style
+  margin; only the numbered dots use the margin.
+
 ## Publishing (Phase 4)
 
 Publish in the writing room opens `pages/write/PublishDialog.tsx`, loaded

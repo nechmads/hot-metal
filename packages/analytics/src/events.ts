@@ -38,6 +38,7 @@ export enum AnalyticsEvent {
   DraftCreated = 'Draft Created',
   DraftEdited = 'Draft Edited',
   DraftCopied = 'Draft Copied',
+  FeedbackSent = 'Feedback Sent',
 
   // Image Generation
   ImageGenerationStarted = 'Image Generation Started',
@@ -128,6 +129,8 @@ export interface AnalyticsEventProperties {
   [AnalyticsEvent.DraftCreated]: { draftVersion: number; source: string }
   [AnalyticsEvent.DraftEdited]: { draftVersion: number }
   [AnalyticsEvent.DraftCopied]: { draftVersion: number; format: string }
+  /** Notes from feedback mode, sent to the writing partner as one message. */
+  [AnalyticsEvent.FeedbackSent]: { draftVersion: number; notes: number; general: boolean }
 
   // Image Generation
   [AnalyticsEvent.ImageGenerationStarted]: { promptSource: string }

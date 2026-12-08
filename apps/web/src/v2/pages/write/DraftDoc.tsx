@@ -7,8 +7,10 @@ import { Popover } from '../../shell/Popover'
 import { BlogTag } from '../../shell/BlogTag'
 import { useV2 } from '../../shell/V2Context'
 import { CoverImage } from './CoverImage'
+import { DraftFeedback } from './DraftFeedback'
 import { MovePicker } from './MovePicker'
 import type { SaveStatus, useDraft } from './useDraft'
+import type { FeedbackState } from './useFeedback'
 
 type DraftState = ReturnType<typeof useDraft>
 
@@ -53,14 +55,15 @@ const SAVE_TEXT: Record<SaveStatus, string> = {
   empty: 'A draft can’t be empty',
 }
 
-function VersionMenu({ draft }: { draft: DraftState }) {
+function VersionMenu({ draft, locked }: { draft: DraftState; locked: boolean }) {
   const anchor = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
   const list = draft.drafts ?? []
   if (!list.length || draft.selected === null) return null
   const latest = list[list.length - 1].version
-  if (list.length === 1) return <span className="vers static">Version {draft.selected}</span>
+  // Feedback is written on the latest version, so the version stays put meanwhile.
+  if (list.length === 1 || locked) return <span className="vers static">Version {draft.selected}</span>
   return (
     <>
       <button
@@ -151,6 +154,7 @@ interface DraftDocProps {
   onMoved: (session: Session) => void
   /** The featured image was set or removed. */
   onCover: (url: string | null) => void
+  feedback: FeedbackState
 }
 
 /** While editing: puts an image into the draft where the cursor is. */
@@ -191,13 +195,20 @@ function InlineImageButton({ editor }: { editor: RefObject<TiptapEditorHandle | 
 }
 
 /** The story itself: where it's going, the title, and the latest draft. */
-export function DraftDoc({ session, draft, published, writing, onMoved, onCover }: DraftDocProps) {
+export function DraftDoc({ session, draft, published, writing, onMoved, onCover, feedback }: DraftDocProps) {
   const { pubs } = useV2()
   const editor = useRef<TiptapEditorHandle>(null)
+  const article = useRef<HTMLElement>(null)
+  const prose = useRef<HTMLDivElement>(null)
   const { content, editing } = draft
   const title = content?.title?.trim() || session.title?.trim() || 'Untitled story'
   const sources = editing ? [] : parseSources(content?.citations ?? null)
   const hasDrafts = !!draft.drafts?.length
+  const latest = draft.drafts?.length ? draft.drafts[draft.drafts.length - 1].version : null
+  /** Feedback is for the latest version, as it reads (not while editing it). */
+  const canFeedback = !!content && content.version === latest && draft.selected === latest && !editing
+  const feedbackOn = feedback.active && canFeedback && !draft.loadingContent
+  const noteCount = feedback.notes.length
 
   let body
   if (draft.drafts === null) {
@@ -238,17 +249,17 @@ export function DraftDoc({ session, draft, published, writing, onMoved, onCover 
         <TiptapEditor ref={editor} sessionId={session.id} content={draft.editorSeed} onUpdate={draft.edit} />
       </div>
     ) : (
-      <div className={`vprose${draft.loadingContent ? ' switching' : ''}`}>
+      <div ref={prose} className={`vprose${draft.loadingContent ? ' switching' : ''}${feedbackOn ? ' feedback' : ''}`}>
         <MemoizedMarkdown content={content.content} id={`v2-draft-${content.version}`} />
       </div>
     )
   }
 
   return (
-    <article className="doc st" aria-busy={draft.loadingContent}>
+    <article ref={article} className="doc st" aria-busy={draft.loadingContent}>
       {hasDrafts && content && (
         <div className="docmeta">
-          <VersionMenu draft={draft} />
+          <VersionMenu draft={draft} locked={feedback.active} />
           <span className="words">{content.word_count.toLocaleString()} words</span>
           <span className="grow" />
           {draft.listFailed && (
@@ -262,15 +273,37 @@ export function DraftDoc({ session, draft, published, writing, onMoved, onCover 
             </span>
           )}
           {editing && content && !draft.loadingContent && <InlineImageButton editor={editor} />}
+          {!editing && (
+            <button
+              type="button"
+              className={`vbtn sm fbtoggle ${feedback.active ? 'line on' : 'ghost'}`}
+              aria-pressed={feedback.active}
+              onClick={feedback.active ? feedback.stop : feedback.start}
+              disabled={!feedback.active && !canFeedback}
+              title={
+                feedback.active
+                  ? 'Leave feedback mode (notes are kept)'
+                  : canFeedback
+                    ? 'Select text and leave notes, then send them together'
+                    : 'Switch to the latest version to give feedback'
+              }
+            >
+              <Icon name="comment" small /> Feedback
+              {noteCount > 0 && <span className="fbcount">{noteCount}</span>}
+            </button>
+          )}
           {/* A live story can be edited too: the post changes only when it's updated. */}
           {editing ? (
             <button type="button" className="vbtn line sm" onClick={() => void draft.stopEditing()}>
               <Icon name="check" small /> Done
             </button>
           ) : (
-            <button type="button" className="vbtn ghost sm" onClick={draft.startEditing} disabled={!draft.canEdit}>
-              <Icon name="pen" small /> Edit
-            </button>
+            // Editing by hand and leaving notes don't mix: notes point at text the edit could change.
+            !feedback.active && (
+              <button type="button" className="vbtn ghost sm" onClick={draft.startEditing} disabled={!draft.canEdit}>
+                <Icon name="pen" small /> Edit
+              </button>
+            )
           )}
         </div>
       )}
@@ -288,6 +321,7 @@ export function DraftDoc({ session, draft, published, writing, onMoved, onCover 
         <h1 className={title === 'Untitled story' ? 'untitled' : undefined}>{title}</h1>
       )}
       {body}
+      {feedbackOn && content && <DraftFeedback root={prose} article={article} feedback={feedback} version={content.version} />}
       {sources.length > 0 && (
         <details className="sources">
           <summary>
