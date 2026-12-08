@@ -353,19 +353,21 @@ html.one-signal body {
   vertical-align: 0.08em;
 }
 
+/* The type size lives on the h2, not the link: `ch` resolves against the
+   element's own font size, so with the size on the link `18ch` meant 18
+   characters of 16px text (~180px) and the headline broke after every word. */
 .sig-lead h2 {
   margin: 0;
   max-width: 18ch;
   text-wrap: balance;
-}
-
-.sig-lead h2 a {
-  display: inline-block;
-  text-decoration: none;
   font-size: clamp(2.05rem, 6.1vw, 4.05rem);
   font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 1.01;
+}
+
+.sig-lead h2 a {
+  text-decoration: none;
   color: var(--color-ink);
   transition: color 0.18s;
 }
