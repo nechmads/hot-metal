@@ -24,6 +24,8 @@ export interface NewBlogOptions {
 export const destinations = {
   story: (sessionId: string) => v2Path(`/stories/${sessionId}`),
   stories: (show?: string) => v2Path(show ? `/stories?show=${show}` : '/stories'),
+  /** Stories' Ideas, with this idea opened. */
+  idea: (ideaId: string) => v2Path(`/stories?show=idea&idea=${encodeURIComponent(ideaId)}`),
   blogs: () => v2Path('/blogs'),
   blog: (publicationId: string) => v2Path(`/blogs/${publicationId}`),
   newBlog: (options: NewBlogOptions = {}) => {

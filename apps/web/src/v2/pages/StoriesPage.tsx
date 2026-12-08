@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import type { Idea, Session } from '@/lib/types'
 import { Icon, StageDot } from '../icons'
@@ -20,6 +20,7 @@ import { BlogTag } from '../shell/BlogTag'
 import { BlogFilter, ScopeSwitcher } from '../shell/ScopeSwitcher'
 import { Segmented, type SegmentOption } from '../shell/Segmented'
 import { useV2 } from '../shell/V2Context'
+import { IdeaDetails } from './IdeaDetails'
 import { IdeaTools } from './IdeaTools'
 import { DeleteStoryDialog } from './write/DeleteStoryDialog'
 
@@ -43,6 +44,8 @@ function Row({
   showTag,
   busy,
   leaving,
+  open,
+  onToggle,
   onWrite,
   onDismiss,
   onDelete,
@@ -51,6 +54,9 @@ function Row({
   showTag: boolean
   busy: string | null
   leaving: boolean
+  /** An idea's details are showing. */
+  open: boolean
+  onToggle: (ideaId: string) => void
   onWrite: (idea: Idea) => void
   onDismiss: (idea: Idea, row: HTMLElement) => void
   onDelete: (session: Session, row: HTMLElement) => void
@@ -87,34 +93,50 @@ function Row({
     )
   }
   const starting = busy === item.id
+  const detailId = `idea-${item.id}`
+  // The reveal button covers the row and carries the title; Write and Not for me sit above it.
   return (
-    <div className={`srow is-idea${starting ? ' busy' : ''}`}>
-      <StageDot stage="idea" />
-      <span className="t">{item.title}</span>
-      {tag}
-      <span className="m">{meta(item)}</span>
-      <span className="hov">
+    <div className={`ibox${open ? ' open' : ''}`}>
+      <div className={`srow is-idea${starting ? ' busy' : ''}${open ? ' open' : ''}`}>
         <button
           type="button"
-          className="vbtn line sm"
-          disabled={busy !== null}
-          onClick={() => onWrite(item.idea)}
-        >
-          {starting ? 'Starting…' : 'Write this'}
-        </button>
-        <button
-          type="button"
-          className="ib"
-          aria-label={`Not for me: ${item.title}`}
-          title="Not for me"
-          disabled={busy !== null || leaving}
-          onClick={(e) => onDismiss(item.idea, e.currentTarget.closest('.srow') as HTMLElement)}
-        >
-          <Icon name="x" small />
-        </button>
-      </span>
-      {/* Keeps the meta column in line with story rows, which end in an arrow. */}
-      <span className="go blank" aria-hidden="true" />
+          className="reveal"
+          aria-expanded={open}
+          aria-controls={open ? detailId : undefined}
+          aria-label={item.title}
+          onClick={() => onToggle(item.id)}
+        />
+        <StageDot stage="idea" />
+        <span className="t" aria-hidden="true">
+          {item.title}
+        </span>
+        {tag}
+        <span className="m">{meta(item)}</span>
+        <span className="hov">
+          <button
+            type="button"
+            className="vbtn line sm"
+            disabled={busy !== null}
+            onClick={() => onWrite(item.idea)}
+          >
+            {starting ? 'Starting…' : 'Write this'}
+          </button>
+          <button
+            type="button"
+            className="ib"
+            aria-label={`Not for me: ${item.title}`}
+            title="Not for me"
+            disabled={busy !== null || leaving}
+            onClick={(e) => onDismiss(item.idea, e.currentTarget.closest('.srow') as HTMLElement)}
+          >
+            <Icon name="x" small />
+          </button>
+        </span>
+        <span className="go chev" aria-hidden="true">
+          <Icon name="down" small />
+        </span>
+      </div>
+      {open && <IdeaDetails idea={item.idea} id={detailId} />}
     </div>
   )
 }
@@ -167,6 +189,29 @@ export function StoriesPage() {
   const setFilter = (next: Stage | 'all') =>
     setParams(next === 'all' ? {} : { show: next }, { replace: true })
 
+  // The open idea lives in the URL (`?idea=`), so Home can link straight to it.
+  const openIdea = params.get('idea')
+  const toggleIdea = (id: string) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (next.get('idea') === id) next.delete('idea')
+        else next.set('idea', id)
+        return next
+      },
+      { replace: true },
+    )
+  // Arriving with an idea open (from Home): bring it into view once, when the list is there.
+  // Opening one on this page leaves the scroll where the writer put it.
+  const arrivedWith = useRef(openIdea)
+  useEffect(() => {
+    if (!data || !arrivedWith.current) return
+    const box = document.getElementById(`idea-${arrivedWith.current}`)?.closest('.ibox')
+    arrivedWith.current = null
+    // Its top, not its middle: a long brief must not push the title and actions off screen.
+    box?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' })
+  }, [data])
+
   const dismiss = async (idea: Idea, row: HTMLElement) => {
     if (leaving.has(idea.id)) return
     const animate = !reducedMotion()
@@ -199,6 +244,8 @@ export function StoriesPage() {
         showTag={showTag}
         busy={busy}
         leaving={leaving.has(item.id)}
+        open={item.kind === 'idea' && item.id === openIdea}
+        onToggle={toggleIdea}
         onWrite={writeIdea}
         onDismiss={dismiss}
         onDelete={(session, el) => setDeleting({ session, row: el })}

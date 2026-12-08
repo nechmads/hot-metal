@@ -11,9 +11,9 @@ tags:
   - "tailwind"
   - "verification"
 created_at: "2026-12-04"
-updated_at: "2026-12-07"
+updated_at: "2026-12-08"
 created_by: "claude"
-verified_at: "2026-12-07"
+verified_at: "2026-12-08"
 supersedes: []
 superseded_by: null
 ---
@@ -117,6 +117,13 @@ superseded_by: null
 - A grid child that switches to `position: fixed` (the chat bottom sheet
   below 900px) leaves the grid, and the next children auto-place into its
   cells. Give `.wbody` children explicit `grid-area`s.
+- Since the switch (2026-12-07) the mock-`fetch` harness needs two changes.
+  `V2App`'s routes are relative, so render it under
+  `<Routes><Route path="/dashboard/*" element={<V2App />} /></Routes>` (at
+  the root the main area is blank). And a real `ClerkProvider` now redirects
+  to `/sign-in`, so alias `@clerk/react` to a stub (`UserButton = () => null`,
+  `useUser`) in a separate Vite config (react + tailwind plugins, no
+  Cloudflare plugin, own port) instead of wrapping in `ClerkProvider`.
 
 ## Evidence
 
@@ -140,3 +147,5 @@ superseded_by: null
 - Writing-room split (2026-12-07, commit `9d87cc3`): a minimal harness checked
   the 50/50 split, dragging, keyboard and the phone sheet; explicit grid areas
   kept the draft in column 3 while the sheet was open.
+- Idea details on Stories (2026-12-08): the harness above checked open/close,
+  keyboard, `?idea=` arrival from Home and the 375px layout.

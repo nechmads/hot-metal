@@ -143,7 +143,10 @@ function Ideas({
               </span>
               {showTags && <BlogTag pub={pubs?.find((p) => p.id === idea.publicationId)} />}
             </span>
-            <h4>{idea.title}</h4>
+            {/* The title's link covers the card and opens the idea's notes on Stories. */}
+            <h4>
+              <Link to={destinations.idea(idea.id)}>{idea.title}</Link>
+            </h4>
             <div className="acts">
               <button type="button" className="vbtn line sm" disabled={busy !== null} onClick={() => onWrite(idea)}>
                 {busy === idea.id ? 'Starting…' : 'Write this'} <Icon name="arrow" small className="arr" />
