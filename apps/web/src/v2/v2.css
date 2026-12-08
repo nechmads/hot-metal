@@ -446,7 +446,8 @@
 .v2 .fbfold .chev { color: var(--ink-3); transition: transform .3s var(--ease) }
 .v2 .fbtray.folded .fbfold .chev { transform: rotate(180deg) }
 .v2 .fbmain { padding: 2px 12px 0 }
-.v2 .fbhint { margin: 4px 4px 10px; color: var(--ink-3); font-size: 13.5px }
+.v2 .fbhint { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; padding: 10px 12px; border-radius: 12px; background: var(--amber-soft); color: var(--ink); font: 500 14.5px/1.4 var(--sans) }
+.v2 .fbhint svg { flex: none; color: var(--amber) }
 .v2 .fblist { list-style: none; margin: 2px 0 8px; padding: 0; max-height: min(34vh, 260px); overflow: auto; overscroll-behavior: contain }
 .v2 .fblist li { display: flex; align-items: flex-start; gap: 2px; border-radius: 10px; transition: background .2s; animation: v2-msgin .4s var(--spring) backwards }
 .v2 .fblist li:hover, .v2 .fblist li.on { background: var(--sunk) }
@@ -461,6 +462,8 @@
 .v2 .fblist .ib { width: 30px; height: 30px; margin-top: 3px; color: var(--ink-3) }
 .v2 .fbgen { display: block; width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; outline: 0; resize: none; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--sans); transition: border-color .2s, box-shadow .2s }
 .v2 .fbgen:focus { border-color: var(--amber-line); box-shadow: 0 0 0 4px var(--amber-soft) }
+.v2 .fbaddgen { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 2px; padding: 6px 8px; border-radius: 8px; color: var(--ink-2); font: 500 13.5px var(--sans); transition: background .2s, color .2s }
+.v2 .fbaddgen:hover { background: var(--bg); color: var(--ink) }
 .v2 .fbfoot { padding: 10px 10px 10px 12px }
 .v2 .fbfoot .vbtn.amber { gap: 6px }
 .v2 .fbfoot .vbtn[aria-disabled=true] { opacity: .4; cursor: default }

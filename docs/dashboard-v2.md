@@ -273,11 +273,20 @@ the draft and send all the notes at once.
   version as it reads (not while editing by hand, and the version menu stays
   put meanwhile); Edit is hidden while it's on. Its count shows the notes
   not sent yet.
-- **Select text and press Comment.** The button appears under the selection
-  (above it when the tray would cover it), and opens a small box under the
-  passage. Enter adds the note, Shift+Enter starts a new line, Escape
-  cancels. Clicking elsewhere, tabbing out, or the box closing any other way
-  (another note opened, the draft reloading) keeps what was typed. A
+- **Select text and the note box opens.** With a mouse, letting go of a
+  selection opens a small box under the passage with the cursor in it (an
+  empty box closes without a note). Touch and keyboard selections get a
+  **Comment** button instead, under the selection (above it when the tray
+  would cover it), because a box would take the focus while the selection's
+  handles or Shift+arrows are still moving it. Decided 2026-12-08 after a
+  hands-on test: with only the Comment button, the writer selected text and
+  then typed in the tray's whole-draft box, which cleared the selection. Only
+  the main button counts (a right-click is left to the context menu). The
+  tradeoff: in feedback mode a mouse selection turns into a note, so copying
+  from the draft means leaving feedback mode first. Enter adds the note,
+  Shift+Enter starts a new line, Escape cancels. Clicking elsewhere, tabbing
+  out, or the box closing any other way (another note opened, the draft
+  reloading) keeps what was typed. A
   selection that cuts a word takes the whole word, within its paragraph:
   blocks sit side by side with no text between them, so a heading's last
   word and the next paragraph's first word would otherwise merge. On phones
@@ -288,8 +297,11 @@ the draft and send all the notes at once.
   to change or remove it; clicking the dot again closes it. When the keyboard
   closes a note, focus goes to its dot; when the tray closes, to Feedback.
 - **The tray** floats at the bottom of the draft: the notes (click one to
-  jump to it), a box for a note on the whole draft, Discard (asks again) and
-  **Send feedback**. Send waits while the partner is replying or Talk is on.
+  jump to it), or before the first note a highlighted hint ("Select text in
+  the draft to add feedback on specific sections"); a **Note on the whole
+  draft** link that opens its box (it stays open while it has text, so it
+  never looks like the place to type a note on a selection); Discard (asks
+  again) and **Send feedback**. Send waits while the partner is replying or Talk is on.
   The × leaves feedback mode and keeps the notes.
 - **Sending** puts one message in the conversation, opens the conversation,
   and ends feedback mode. The conversation shows it as a card (the quotes and

@@ -305,8 +305,9 @@ interface Mark {
 }
 
 /**
- * Feedback mode over the draft: select text and a "Comment" button appears;
- * it opens a box for the note. Notes show as highlights with a numbered mark
+ * Feedback mode over the draft: select text with the mouse and a box for the
+ * note opens under it (a touch or keyboard selection gets a "Comment" button
+ * that opens the box). Notes show as highlights with a numbered mark
  * in the margin; clicking either opens the note again.
  */
 export function DraftFeedback({ root, article, feedback, version }: DraftFeedbackProps) {
@@ -415,25 +416,11 @@ export function DraftFeedback({ root, article, feedback, version }: DraftFeedbac
     [],
   )
 
-  // A selection inside the draft offers "Comment". While the mouse is down
-  // the selection is still growing, so it waits for the button to come up.
-  // Touch selections (long press, then the handles) are followed through
-  // selectionchange; a touch that scrolls ends in pointercancel, not pointerup.
-  useEffect(() => {
-    /** A pointer went down in the draft (a tap may open a highlighted note). */
-    let inside = false
-    /** A mouse button is held in the draft. */
-    let down = false
-    let timer = 0
-    const check = () => {
-      const el = root.current
-      const sel = document.getSelection()
-      if (!el || !sel || sel.rangeCount === 0 || sel.isCollapsed) return setPick(null)
-      const range = sel.getRangeAt(0)
-      if (!el.contains(range.startContainer) || !el.contains(range.endContainer) || !range.toString().trim())
-        return setPick(null)
+  /** Where the "Comment" button goes for a selection. */
+  const pickFor = useCallback(
+    (range: Range): Pick | null => {
       const at = place(range)
-      if (!at) return setPick(null)
+      if (!at) return null
       const width = article.current?.clientWidth ?? 0
       const left = Math.max(8, Math.min(at.lastRect.right - 24, width - 120))
       // Under the selection's end, unless the feedback tray (or the screen's edge) would cover it.
@@ -441,15 +428,65 @@ export function DraftFeedback({ root, article, feedback, version }: DraftFeedbac
       const floor = document.querySelector('.v2 .fbtray')?.getBoundingClientRect().top ?? window.innerHeight
       const below = at.lastRect.bottom + 6
       const fits = pageTop + below + PICK_H + 8 <= Math.min(floor, window.innerHeight)
-      setPick({ range: range.cloneRange(), top: fits ? below : at.first.top - PICK_H - 6, left: fits ? left : Math.max(8, Math.min(at.first.left, width - 120)) })
+      return { range, top: fits ? below : at.first.top - PICK_H - 6, left: fits ? left : Math.max(8, Math.min(at.first.left, width - 120)) }
+    },
+    [place, article],
+  )
+  // The button moves with its passage when the draft re-renders or changes size.
+  useLayoutEffect(() => setPick((p) => p && pickFor(p.range)), [layout, pickFor])
+
+  /** Opens the box for a new note on `range` (snapped to whole words). */
+  const startNote = (range: Range) => {
+    const el = root.current
+    if (!el) return
+    setPick(null)
+    const made = anchorFor(el, range)
+    if (!made) return
+    const snapped = rangeAt(textNodes(el), made.anchor.start, made.anchor.start + made.anchor.quote.length) ?? range
+    // The selection's text has line breaks between paragraphs (a range's own text doesn't),
+    // so read it from the selection once it covers the whole words.
+    const sel = document.getSelection()
+    sel?.removeAllRanges()
+    sel?.addRange(snapped)
+    const excerpt = tidy(sel?.toString() ?? '') || made.anchor.quote
+    sel?.removeAllRanges()
+    setOpenId(null)
+    setPending({ ...made, excerpt, range: snapped })
+  }
+  const startRef = useRef(startNote)
+  startRef.current = startNote
+
+  // A mouse selection in the draft opens a note's box right away, so the place
+  // to type is under the text (not the tray's whole-draft box). Touch and
+  // keyboard selections get a "Comment" button instead: a box would take the
+  // focus while the selection's handles (or Shift+arrows) are still moving it.
+  // Touch selections are followed through selectionchange; a touch that
+  // scrolls ends in pointercancel, not pointerup.
+  useEffect(() => {
+    /** A pointer went down in the draft (a tap may open a highlighted note). */
+    let inside = false
+    /** A mouse button is held in the draft: the selection is still growing. */
+    let down = false
+    let timer = 0
+    let upTimer = 0
+    const check = (open: boolean) => {
+      const el = root.current
+      const sel = document.getSelection()
+      if (!el || !sel || sel.rangeCount === 0 || sel.isCollapsed) return setPick(null)
+      const range = sel.getRangeAt(0)
+      if (!el.contains(range.startContainer) || !el.contains(range.endContainer) || !range.toString().trim())
+        return setPick(null)
+      if (open) startRef.current(range.cloneRange())
+      else setPick(pickFor(range.cloneRange()))
     }
     const schedule = () => {
       window.clearTimeout(timer)
-      timer = window.setTimeout(check, 150)
+      timer = window.setTimeout(() => check(false), 150)
     }
     const onDown = (e: PointerEvent) => {
       inside = !!root.current?.contains(e.target as Node)
-      down = inside && e.pointerType === 'mouse'
+      // The main button only: a right-click (or Ctrl-click on a Mac) is for the context menu.
+      down = inside && e.pointerType === 'mouse' && e.button === 0 && !e.ctrlKey
     }
     const onCancel = () => {
       inside = false
@@ -458,6 +495,7 @@ export function DraftFeedback({ root, article, feedback, version }: DraftFeedbac
     }
     const onUp = (e: PointerEvent) => {
       if (!inside) return
+      const mouse = down
       inside = false
       down = false
       const sel = document.getSelection()
@@ -470,7 +508,9 @@ export function DraftFeedback({ root, article, feedback, version }: DraftFeedbac
           }
         }
       }
-      window.setTimeout(check, 0)
+      // Its own timer: a late selectionchange (rescheduling `timer`) mustn't cancel it.
+      window.clearTimeout(upTimer)
+      upTimer = window.setTimeout(() => check(mouse), 0)
     }
     const onChange = () => {
       if (!down) schedule()
@@ -481,30 +521,13 @@ export function DraftFeedback({ root, article, feedback, version }: DraftFeedbac
     document.addEventListener('selectionchange', onChange)
     return () => {
       window.clearTimeout(timer)
+      window.clearTimeout(upTimer)
       document.removeEventListener('pointerdown', onDown)
       document.removeEventListener('pointerup', onUp)
       document.removeEventListener('pointercancel', onCancel)
       document.removeEventListener('selectionchange', onChange)
     }
-  }, [root, article, place, setOpenId])
-
-  const startNote = () => {
-    const el = root.current
-    if (!el || !pick) return
-    const made = anchorFor(el, pick.range)
-    if (!made) return setPick(null)
-    const range = rangeAt(textNodes(el), made.anchor.start, made.anchor.start + made.anchor.quote.length) ?? pick.range
-    // The selection's text has line breaks between paragraphs (a range's own text doesn't),
-    // so read it from the selection once it covers the whole words.
-    const sel = document.getSelection()
-    sel?.removeAllRanges()
-    sel?.addRange(range)
-    const excerpt = tidy(sel?.toString() ?? '') || made.anchor.quote
-    sel?.removeAllRanges()
-    setOpenId(null)
-    setPending({ ...made, excerpt, range })
-    setPick(null)
-  }
+  }, [root, pickFor, setOpenId])
 
   const open = openId ? notes.find((n) => n.id === openId) : undefined
   const openMark = open ? marks.find((m) => m.id === open.id) : undefined
@@ -536,7 +559,7 @@ export function DraftFeedback({ root, article, feedback, version }: DraftFeedbac
           // Keep the selection: a click would otherwise clear it first.
           onPointerDown={(e) => e.preventDefault()}
           onMouseDown={(e) => e.preventDefault()}
-          onClick={startNote}
+          onClick={() => startNote(pick.range)}
         >
           <Icon name="comment" small /> Comment
         </button>

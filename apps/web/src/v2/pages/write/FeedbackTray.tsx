@@ -25,6 +25,11 @@ export function FeedbackTray({ feedback, version, busy, onSend, onLeave }: Feedb
   const general = useRef<HTMLTextAreaElement>(null)
   const ready = hasFeedback(batch)
   const count = notes.length
+  const generalText = batch?.general ?? ''
+  // The whole-draft box stays a small link until it's used, so it doesn't
+  // look like the place to type a note on selected text.
+  const [writing, setWriting] = useState(false)
+  const showGeneral = writing || !!generalText.trim()
 
   const fit = () => {
     const el = general.current
@@ -32,7 +37,16 @@ export function FeedbackTray({ feedback, version, busy, onSend, onLeave }: Feedb
     el.style.height = 'auto'
     el.style.height = `${Math.min(el.scrollHeight, 120)}px`
   }
-  useLayoutEffect(fit, [folded])
+  useLayoutEffect(fit, [folded, showGeneral])
+  const addLink = useRef<HTMLButtonElement>(null)
+  /** Escape folded the empty box: focus goes back to the link that opened it. */
+  const refocusLink = useRef(false)
+  useEffect(() => {
+    // The tray is pinned over the draft: focusing it mustn't scroll the draft.
+    if (writing) general.current?.focus({ preventScroll: true })
+    else if (refocusLink.current) addLink.current?.focus({ preventScroll: true })
+    refocusLink.current = false
+  }, [writing])
 
   // "Discard" asks once more; the question goes away after a few seconds.
   useEffect(() => {
@@ -64,7 +78,9 @@ export function FeedbackTray({ feedback, version, busy, onSend, onLeave }: Feedb
       {!folded && (
         <div className="fbmain">
           {count === 0 ? (
-            <p className="fbhint">Select text in the draft to add a note.</p>
+            <p className="fbhint">
+              <Icon name="pen" small /> Select text in the draft to add feedback on specific sections
+            </p>
           ) : (
             <ol className="fblist">
               {notes.map((n, i) => {
@@ -93,21 +109,39 @@ export function FeedbackTray({ feedback, version, busy, onSend, onLeave }: Feedb
               })}
             </ol>
           )}
-          <label className="sr" htmlFor="v2-fb-general">
-            A note on the whole draft
-          </label>
-          <textarea
-            id="v2-fb-general"
-            ref={general}
-            className="fbgen"
-            rows={1}
-            placeholder="A note on the whole draft…"
-            value={batch?.general ?? ''}
-            onChange={(e) => {
-              setGeneral(batch?.version ?? version, e.target.value)
-              fit()
-            }}
-          />
+          {showGeneral ? (
+            <>
+              <label className="sr" htmlFor="v2-fb-general">
+                A note on the whole draft
+              </label>
+              <textarea
+                id="v2-fb-general"
+                ref={general}
+                className="fbgen"
+                rows={1}
+                placeholder="A note on the whole draft…"
+                value={generalText}
+                onChange={(e) => {
+                  setGeneral(batch?.version ?? version, e.target.value)
+                  fit()
+                }}
+                // While it has focus it stays, even when its text is deleted.
+                onFocus={() => setWriting(true)}
+                onBlur={() => setWriting(false)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape' && !generalText.trim()) {
+                    e.preventDefault()
+                    refocusLink.current = true
+                    setWriting(false)
+                  }
+                }}
+              />
+            </>
+          ) : (
+            <button type="button" ref={addLink} className="fbaddgen" onClick={() => setWriting(true)}>
+              <Icon name="plus" small /> Note on the whole draft
+            </button>
+          )}
         </div>
       )}
       <div className="fbfoot">
