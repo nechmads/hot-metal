@@ -7,7 +7,7 @@ interface __BaseEnv_Env {
 	DISPATCH_NAMESPACE: "hotmetal-emdash";
 	PUBLICATIONS_BASE_DOMAIN: "hotmetalapp.com";
 	ZONE_NAME: "hotmetalapp.com";
-	EMDASH_BUNDLE_VERSION: "emdash-1.7.0-hotmetal.1b712b82d701";
+	EMDASH_BUNDLE_VERSION: "emdash-1.7.0-hotmetal.ac0694c3610e";
 	AXIOM_DATASET: "hotmetal-prod";
 	TURNSTILE_SITE_KEY: "0x4AAAAAACk8MjvpV7HFhXQ9";
 	DAL: Service /* entrypoint DataLayer from hotmetal-data-layer */;
