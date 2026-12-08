@@ -1,4 +1,12 @@
-const BASE_URL = process.env.SITE_URL ?? "https://hotmetalapp.com";
+export const BASE_URL = process.env.SITE_URL ?? "https://hotmetalapp.com";
+
+/** The share card for every public page (1200x630, the home hero). */
+export const OG_IMAGE = {
+  url: `${BASE_URL}/images/og-hotmetal.png`,
+  width: 1200,
+  height: 630,
+  alt: "Hot Metal: the best way to write and publish in your own voice.",
+};
 
 export type PageConfig = {
   path: string;
@@ -8,92 +16,181 @@ export type PageConfig = {
   description: string;
   ogTitle: string;
   ogDescription: string;
-  ogUrl: string;
+  /** Listed in sitemap.xml. Legal pages stay indexable but out of the sitemap's priority. */
+  sitemapPriority: number;
+  /** Extra JSON-LD nodes for this page (the site-wide ones are added for every page). */
+  jsonLd?: Record<string, unknown>[];
+};
+
+export const canonicalUrl = (path: string) =>
+  path === "/" ? `${BASE_URL}/` : `${BASE_URL}${path}`;
+
+const ORGANIZATION = {
+  "@type": "Organization",
+  "@id": `${BASE_URL}/#organization`,
+  name: "Hot Metal",
+  url: `${BASE_URL}/`,
+  logo: `${BASE_URL}/icons/web-app-manifest-512x512.png`,
+};
+
+const WEBSITE = {
+  "@type": "WebSite",
+  "@id": `${BASE_URL}/#website`,
+  name: "Hot Metal",
+  url: `${BASE_URL}/`,
+  description: "The blogging platform for the AI era.",
+  publisher: { "@id": `${BASE_URL}/#organization` },
+};
+
+/** Site-wide nodes, emitted on every pre-rendered page. */
+export const SITE_JSON_LD = [ORGANIZATION, WEBSITE];
+
+// Plan facts mirror PricingPage (Creator free; Growth from $9/month).
+const SOFTWARE_APPLICATION = {
+  "@type": "SoftwareApplication",
+  "@id": `${BASE_URL}/#app`,
+  name: "Hot Metal",
+  url: `${BASE_URL}/`,
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Web",
+  description:
+    "Talk an idea through, out loud or in chat. Hot Metal researches it, drafts it in your voice, and publishes it to your blog, LinkedIn and X.",
+  publisher: { "@id": `${BASE_URL}/#organization` },
+  offers: [
+    {
+      "@type": "Offer",
+      name: "Creator",
+      price: "0",
+      priceCurrency: "USD",
+      url: `${BASE_URL}/pricing`,
+    },
+    {
+      "@type": "Offer",
+      name: "Growth",
+      price: "9",
+      priceCurrency: "USD",
+      url: `${BASE_URL}/pricing`,
+    },
+  ],
 };
 
 export const pages: PageConfig[] = [
   {
     path: "/",
     outputPath: "index.html",
-    component: "LandingContent",
-    title: "Hot Metal — AI-Powered Writing Assistant",
+    component: "HomePage",
+    title: "Hot Metal: the blogging platform for the AI era",
     description:
-      "Build authority — one great post at a time. Write faster, keep your voice, and turn topics into publish-ready posts on autopilot.",
-    ogTitle: "Hot Metal — Build authority, one great post at a time",
+      "The blogging platform for the AI era. Talk an idea through, out loud or in chat. Hot Metal researches it, drafts it in your voice, and publishes it. Free plan, no credit card needed.",
+    ogTitle: "Hot Metal: the best way to write and publish in your own voice",
     ogDescription:
-      "Write faster, keep your voice, and turn topics into publish-ready posts. Human-in-the-loop or fully automated — your call.",
-    ogUrl: BASE_URL,
+      "Talk an idea through, out loud or in chat. Hot Metal researches it, drafts it in your voice, and publishes it to your blog, LinkedIn and X.",
+    sitemapPriority: 1.0,
+    jsonLd: [SOFTWARE_APPLICATION],
   },
   {
-    path: "/about",
-    outputPath: "about/index.html",
-    component: "AboutPage",
-    title: "About — Hot Metal",
+    path: "/companies",
+    outputPath: "companies/index.html",
+    component: "CompaniesPage",
+    title: "Hot Metal for companies: scale a content machine",
     description:
-      "Learn about Hot Metal, the AI-powered writing assistant built for consistency and authority.",
-    ogTitle: "About Hot Metal",
+      "Run many blogs, each with its own topics, voice, look and custom domain, on Autopilot or semi-autopilot. Pull it all into your workflows with the API, MCP and RSS.",
+    ogTitle: "Hot Metal for companies: scale a content machine",
     ogDescription:
-      "Hot Metal was built out of a personal need — a content engine that helps you show up consistently with high-quality posts.",
-    ogUrl: `${BASE_URL}/about`,
+      "Many blogs, each with its own topics, voice and schedule, on Autopilot or with a review step. Pull it all into your own workflows and agents.",
+    sitemapPriority: 0.9,
   },
   {
-    path: "/faq",
-    outputPath: "faq/index.html",
-    component: "FaqPage",
-    title: "FAQ — Hot Metal",
+    path: "/ai-agents",
+    outputPath: "ai-agents/index.html",
+    component: "AgentsPage",
+    title: "Hot Metal for agents: connect your assistant or build on the API",
     description:
-      "Frequently asked questions about Hot Metal's workflow, Scout, writing agent, publishing, and more.",
-    ogTitle: "FAQ — Hot Metal",
+      "Add the Hot Metal MCP connector to Claude or another assistant and start stories by asking. Or build your own agent on the Agents API, with an OpenAPI spec.",
+    ogTitle: "Hot Metal for agents",
     ogDescription:
-      "The most common questions about consistency, Scout, the writer agent, publishing, feeds, and privacy.",
-    ogUrl: `${BASE_URL}/faq`,
-  },
-  {
-    path: "/privacy",
-    outputPath: "privacy/index.html",
-    component: "PrivacyPage",
-    title: "Privacy Policy — Hot Metal",
-    description:
-      "Hot Metal's privacy policy — how we collect, use, and safeguard your information.",
-    ogTitle: "Privacy Policy — Hot Metal",
-    ogDescription:
-      "Learn how Hot Metal handles your data, privacy rights, and our commitment to security.",
-    ogUrl: `${BASE_URL}/privacy`,
-  },
-  {
-    path: "/terms",
-    outputPath: "terms/index.html",
-    component: "TermsPage",
-    title: "Terms of Service — Hot Metal",
-    description:
-      "Hot Metal's terms of service — your agreement for using the platform.",
-    ogTitle: "Terms of Service — Hot Metal",
-    ogDescription:
-      "Terms governing your use of Hot Metal, the AI-powered writing assistant.",
-    ogUrl: `${BASE_URL}/terms`,
+      "Start stories from Claude or another assistant with the Hot Metal MCP connector, or build on the Agents API.",
+    sitemapPriority: 0.8,
   },
   {
     path: "/pricing",
     outputPath: "pricing/index.html",
     component: "PricingContent",
-    title: "Pricing — Hot Metal",
+    title: "Pricing: Hot Metal",
     description:
-      "Simple, transparent pricing. Start free and upgrade when you're ready for more publications, automation, and custom writing styles.",
-    ogTitle: "Pricing — Hot Metal",
+      "Start free with the Creator plan, no credit card needed. Growth adds more blogs, more posts a week, custom voices and longer Talk calls.",
+    ogTitle: "Hot Metal pricing",
     ogDescription:
-      "Start free with the Creator plan. Upgrade to Growth for more publications, custom writing styles, and advanced automation.",
-    ogUrl: `${BASE_URL}/pricing`,
+      "Start free, no credit card needed. Upgrade to Growth for more blogs, more posts and custom voices.",
+    sitemapPriority: 0.8,
+  },
+  {
+    path: "/faq",
+    outputPath: "faq/index.html",
+    component: "FaqPage",
+    title: "FAQ: Hot Metal",
+    description:
+      "Answers about Hot Metal: how writing works, ideas and scouting, publishing to your blog and LinkedIn, running several blogs, feeds and owning your content.",
+    ogTitle: "Hot Metal FAQ",
+    ogDescription:
+      "How writing, ideas, publishing and your blog work in Hot Metal.",
+    sitemapPriority: 0.6,
+  },
+  {
+    path: "/about",
+    outputPath: "about/index.html",
+    component: "AboutPage",
+    title: "About Hot Metal",
+    description:
+      "Why Hot Metal exists: a place to write and publish consistently, in your own voice.",
+    ogTitle: "About Hot Metal",
+    ogDescription:
+      "Why Hot Metal exists: a place to write and publish consistently, in your own voice.",
+    sitemapPriority: 0.5,
   },
   {
     path: "/blog",
     outputPath: "blog/index.html",
     component: "BlogContent",
-    title: "Blog — Hot Metal",
+    title: "Blog: Hot Metal",
     description:
-      "Behind the scenes of building Hot Metal — product updates, writing experiments, and lessons learned.",
-    ogTitle: "Blog — Hot Metal",
+      "Product updates, writing experiments and lessons from building Hot Metal.",
+    ogTitle: "The Hot Metal blog",
     ogDescription:
-      "Product updates, writing experiments, and lessons learned shipping an AI content engine.",
-    ogUrl: `${BASE_URL}/blog`,
+      "Product updates, writing experiments and lessons from building Hot Metal.",
+    sitemapPriority: 0.6,
+  },
+  {
+    path: "/analyze",
+    outputPath: "analyze/index.html",
+    component: "AnalyzePage",
+    title: "Free AEO and GEO analysis: Hot Metal",
+    description:
+      "Enter a page's URL and get a free report by email: 17 AEO and GEO checks on how likely AI answer engines are to cite it.",
+    ogTitle: "Free AEO and GEO analysis",
+    ogDescription:
+      "How likely are AI answer engines to cite your content? Get a free 17-point report by email.",
+    sitemapPriority: 0.5,
+  },
+  {
+    path: "/privacy",
+    outputPath: "privacy/index.html",
+    component: "PrivacyPage",
+    title: "Privacy Policy: Hot Metal",
+    description:
+      "How Hot Metal collects, uses and protects your information.",
+    ogTitle: "Hot Metal privacy policy",
+    ogDescription: "How Hot Metal collects, uses and protects your information.",
+    sitemapPriority: 0.2,
+  },
+  {
+    path: "/terms",
+    outputPath: "terms/index.html",
+    component: "TermsPage",
+    title: "Terms of Service: Hot Metal",
+    description: "The terms for using Hot Metal.",
+    ogTitle: "Hot Metal terms of service",
+    ogDescription: "The terms for using Hot Metal.",
+    sitemapPriority: 0.2,
   },
 ];

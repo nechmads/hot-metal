@@ -1,0 +1,359 @@
+<main id="main">
+
+<!-- Hero: one quiet box. Submitting it opens the sign-up sheet. -->
+<section class="fold" id="hero" aria-labelledby="h1">
+  <h1 id="h1" class="rise" style="--i:1">The best way to write and publish in your own voice.</h1>
+  <p class="sub rise" style="--i:2">Talk an idea through. Hot Metal researches it, drafts it in your voice, and publishes it.</p>
+
+  <form class="box rise" style="--i:3" id="box" novalidate autocomplete="off">
+    <label for="idea" class="sr">What do you want to write about?</label>
+    <textarea id="idea" rows="2" maxlength="140" placeholder="What will you write about?"></textarea>
+    <div class="box-foot">
+      <div class="box-btns">
+        <button type="button" class="talk-btn" id="talkBtn" aria-label="Talk it through out loud">
+          <svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span>Talk</span>
+        </button>
+        <button type="submit" class="send" id="sendBtn" aria-label="Start this story">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </form>
+
+  <p class="hero-fine rise" style="--i:4">Free plan. No credit card needed.</p>
+</section>
+
+<!-- How a story comes together: a step index and one fixed frame. Plays by itself in view. -->
+<section class="sec how" id="how" aria-labelledby="how-h">
+  <div class="wrap">
+    <div class="head rv">
+      <h2 id="how-h">How Hot Metal helps you write.</h2>
+    </div>
+    <div class="how-in">
+      <div class="tabs" id="howTabs" aria-label="How Hot Metal helps you write">
+        <button type="button" class="tab" id="t0" aria-controls="p0"><span class="tl">Ideas find you</span><span class="td"><span>Hot Metal scouts your topics and brings ideas with an angle and sources. Or bring your own.</span></span></button>
+        <button type="button" class="tab" id="t1" aria-controls="p1"><span class="tl">Talk it through</span><span class="td"><span>Out loud or in chat. Hot Metal asks who it’s for and what the angle is.</span></span></button>
+        <button type="button" class="tab" id="t2" aria-controls="p2"><span class="tl">Research</span><span class="td"><span>Sources gathered before a word is drafted.</span></span></button>
+        <button type="button" class="tab" id="t3" aria-controls="p3"><span class="tl">Draft in your voice</span><span class="td"><span>A first draft that sounds like you wrote it.</span></span></button>
+        <button type="button" class="tab" id="t4" aria-controls="p4"><span class="tl">Edit together</span><span class="td"><span>Ask for a change, or edit it by hand.</span></span></button>
+        <button type="button" class="tab" id="t5" aria-controls="p5"><span class="tl">Publish</span><span class="td"><span>To your blog, and to LinkedIn and X.</span></span></button>
+      </div>
+      <div class="how-panels" id="howPanels">
+
+        <article class="hp" id="p0" aria-labelledby="c0">
+          <h3 class="hp-cap" id="c0">Ideas find you<small>Hot Metal scouts your topics and brings ideas with an angle and sources. Or bring your own.</small></h3>
+          <div class="fr">
+            <div class="fr-top"><span><b>Field Notes</b> · Ideas</span></div>
+            <div class="fr-body">
+              <ul class="ideas2">
+                <li><b>What I got wrong about pricing my first product</b><small>Angle: a $9 price was fear, not strategy · 3 sources</small></li>
+                <li><b>The customer who told me no</b><small>Angle: the feedback that changed the price · 2 sources</small></li>
+              </ul>
+              <span class="own"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Or bring your own idea</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="hp" id="p1" aria-labelledby="c1">
+          <h3 class="hp-cap" id="c1">Talk it through<small>Out loud or in chat. Hot Metal asks who it’s for and what the angle is.</small></h3>
+          <div class="fr">
+            <div class="fr-top"><span class="mini" aria-hidden="true"><span>Out loud</span><span class="on">In chat</span></span></div>
+            <div class="fr-body chatlog">
+              <p class="bub them">Who is this for?</p>
+              <p class="bub me">First-time founders, about to pick a price.</p>
+              <p class="bub them">And the angle?</p>
+              <p class="bub me">Cheap isn’t kind. It’s just quiet.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="hp" id="p2" aria-labelledby="c2">
+          <h3 class="hp-cap" id="c2">Research<small>Sources gathered before a word is drafted.</small></h3>
+          <div class="fr">
+            <div class="fr-top"><span><b>Field Notes</b> · Sources</span></div>
+            <div class="fr-body">
+              <ul class="srcl">
+                <li><span class="gl"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 2.6 14.4 0 17M12 3.5c-2.6 2.6-2.6 14.4 0 17"/></svg></span><span>Why founders underprice their first product<small>Essay</small></span></li>
+                <li><span class="gl"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 2.6 14.4 0 17M12 3.5c-2.6 2.6-2.6 14.4 0 17"/></svg></span><span>Price as a signal of quality<small>Study</small></span></li>
+                <li><span class="gl"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 2.6 14.4 0 17M12 3.5c-2.6 2.6-2.6 14.4 0 17"/></svg></span><span>Raising prices without losing customers<small>Guide</small></span></li>
+              </ul>
+              <p class="kp">Key points: <i>price signals quality</i> · <i>tell customers first</i></p>
+            </div>
+          </div>
+        </article>
+
+        <article class="hp" id="p3" aria-labelledby="c3">
+          <h3 class="hp-cap" id="c3">Draft in your voice<small>A first draft that sounds like you wrote it.</small></h3>
+          <div class="fr">
+            <div class="fr-top"><span><b>Field Notes</b> · Draft</span></div>
+            <div class="fr-body">
+              <p class="dr-h">What I got wrong about pricing my first product</p>
+              <p class="dr-p">I priced my first product at $9 a month because I was scared of the word no. It took a year, and one blunt customer, to learn that cheap wasn’t kind; it was just quiet.</p>
+              <p class="dr-p">She ran a bookkeeping practice and told me the price made the product feel like a toy. Nobody had complained about $9.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="hp" id="p4" aria-labelledby="c4">
+          <h3 class="hp-cap" id="c4">Edit together<small>Ask for a change, or edit it by hand.</small></h3>
+          <div class="fr">
+            <div class="fr-top"><span><b>Field Notes</b> · Draft</span></div>
+            <div class="fr-body">
+              <p class="bub me">Make the ending land harder.</p>
+              <p class="ed-p ed-ctx">Nobody had complained about $9. Nobody had been excited about it either.</p>
+              <p class="ed-p">So I raised it to $29 and wrote to everyone first. Two people left. <del>Most stayed, and three of them wrote back to say it was about time.</del> <ins>Most stayed. Three wrote back: about time.</ins></p>
+            </div>
+          </div>
+        </article>
+
+        <article class="hp" id="p5" aria-labelledby="c5">
+          <h3 class="hp-cap" id="c5">Publish<small>To your blog, and to LinkedIn and X.</small></h3>
+          <div class="fr">
+            <div class="fr-top"><span><b>Field Notes</b> · Published</span></div>
+            <div class="fr-body">
+              <p class="pb-h">What I got wrong about pricing my first product</p>
+              <ul class="pb-rows">
+                <li><span class="ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></span>Published to your blog</li>
+                <li><span class="ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></span>Shared to LinkedIn</li>
+                <li><span class="ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></span>Shared to X</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Consistency: Autopilot keeps going between sessions (card left, words right) -->
+<section class="sec" id="consistency" aria-labelledby="cons-h">
+  <div class="wrap split flip">
+    <div class="txt rv">
+      <h2 id="cons-h">Hot Metal keeps going.</h2>
+      <p class="ans">Consistency is the hard part. Between sessions it scouts ideas on your topics, researches them and drafts on your schedule.</p>
+    </div>
+    <div class="surf cons rv" id="cons">
+      <div class="cons-top"><span class="sw" aria-hidden="true"></span><b>Autopilot</b></div>
+      <fieldset class="opt">
+        <legend>What it does</legend>
+        <div class="seg">
+          <label><input type="radio" name="mode" value="ideas"><span>Suggest ideas to me</span></label>
+          <label><input type="radio" name="mode" value="review" checked><span>Draft for my review</span></label>
+          <label><input type="radio" name="mode" value="publish"><span>Write and publish</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="opt">
+        <legend>How often</legend>
+        <div class="seg alt">
+          <label><input type="radio" name="sched" value="several"><span>Several times a day</span></label>
+          <label><input type="radio" name="sched" value="daily"><span>Every day</span></label>
+          <label><input type="radio" name="sched" value="few" checked><span>Every few days</span></label>
+          <label><input type="radio" name="sched" value="weekly"><span>Weekly</span></label>
+        </div>
+      </fieldset>
+      <div class="week" id="week" aria-hidden="true"><span>Mon<em><i></i></em></span><span>Tue<em></em></span><span class="today">Wed<em></em></span><span>Thu<em><i></i></em></span><span>Fri<em></em></span><span>Sat<em></em></span><span>Sun<em><i></i></em></span></div>
+      <ul class="ideas" id="consRows">
+        <li><span class="d">Mon</span><b>The customer who told me no</b><span class="badge rev">Ready for review</span></li>
+        <li><span class="d">Thu</span><b>Why $9 felt safer than $29</b><span class="badge rev">Ready for review</span></li>
+        <li><span class="d">Sun</span><b>Three emails I send every new customer</b><span class="badge sc"><span class="spin" aria-hidden="true"></span>Drafting</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- Written for your audience: one idea, two openings, set on the page -->
+<section class="sec" id="audience" aria-labelledby="aud-h">
+  <div class="wrap">
+    <div class="head rv">
+      <h2 id="aud-h">Written for your audience.</h2>
+      <p class="ans">Before it drafts, Hot Metal asks who the post is for and shapes the angle for them. One idea, two readers:</p>
+    </div>
+    <div class="aud rv">
+      <div class="aud-pair">
+        <div class="aud-c">
+          <p class="aud-open">Your first price isn’t a number. It’s a guess about how much you trust what you built. Mine said: not much.</p>
+          <p class="aud-for">for first-time founders</p>
+        </div>
+        <div class="aud-c">
+          <p class="aud-open">If you’ve ever quoted a day rate and watched the client say yes too fast, you already know what this post is about.</p>
+          <p class="aud-for">for freelancers setting rates</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Talk: the one dark card -->
+<section class="sec" id="talk" aria-labelledby="talk-h">
+  <div class="wrap split">
+    <div class="txt rv">
+      <h2 id="talk-h">Yes. Say it out loud.</h2>
+      <p class="ans">A live call with Hot Metal, before the first draft and after it.</p>
+    </div>
+    <div class="scene sc-talk rv">
+      <div class="surf call" id="call">
+            <div class="call-top"><span class="live"><i></i>Talk · live</span><span class="timer" id="timer">03:41</span></div>
+            <div class="wave" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
+            <div class="caps a">
+              <p class="cap"><span class="sr">Hot Metal: </span>What do you wish you'd known before launch?</p>
+              <p class="cap you"><span class="sr">You: </span>That nobody reads the pricing page the way I do.</p>
+              <p class="cap"><span class="sr">Hot Metal: </span>Is that the angle, or the opening line?</p>
+            </div>
+            <div class="caps b" aria-hidden="true">
+              <p class="cap"><span class="sr">Hot Metal: </span>I tightened the opening. Want to hear it?</p>
+              <p class="cap you"><span class="sr">You: </span>Yes. And cut the part about the spreadsheet.</p>
+              <p class="cap"><span class="sr">Hot Metal: </span>Cut. Reading it back now.</p>
+            </div>
+            <div class="phase" aria-hidden="true"><span>Before the draft</span><span>After a draft</span></div>
+          </div>
+    </div>
+  </div>
+</section>
+
+<!-- Voice: before and after, set directly on the page -->
+<section class="sec" id="voice" aria-labelledby="voice-h">
+  <div class="wrap">
+    <div class="head rv">
+      <h2 id="voice-h">It sounds like you.</h2>
+      <p class="ans">Point it at your blog and it learns how you write. Every draft follows your voice.</p>
+    </div>
+    <div class="scene sc-voice vs rv">
+      <p class="vs-gen"><del class="cl">In today’s fast-paced digital landscape, choosing the right price is crucial to your product’s long-term success.</del></p>
+      <span class="vs-to" aria-hidden="true"></span>
+      <p class="vs-you">I priced my first product at $9 because I was scared of the word no.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Blog looks: the visual peak, wide and centred -->
+<section class="sec" id="blog" aria-labelledby="blog-h">
+  <div class="wrap">
+    <div class="head rv">
+      <h2 id="blog-h">To a blog worth owning.</h2>
+      <p class="ans">Eight looks, your own domain, RSS and comments. Or copy the story anywhere.</p>
+    </div>
+    <div class="scene sc-looks peek rv">
+      <ul class="view" id="fan" aria-label="The eight blog looks">
+              <li class="lk" data-k="0"><span class="sr">Starter</span><div class="sl sl-starter" aria-hidden="true"><div class="hd"><b>Field Notes</b><span>Archive · About · RSS</span></div><p class="dt">September 2 · 6 min read</p><p class="h">What I got wrong about pricing my first product</p><p class="p">I priced my first product at $9 a month because I was scared of the word no. It took a year, and one blunt customer, to learn that cheap wasn’t kind; it was just quiet.</p><p class="p">She ran a bookkeeping practice and told me the price made the product feel like a toy. Nobody had complained about $9. Nobody had been excited about it either.</p></div></li>
+              <li class="lk" data-k="1"><span class="sr">Editorial</span><div class="sl sl-editorial" aria-hidden="true"><p class="mast">Field Notes</p><p class="tg">Maya Okafor on building small, profitable things</p><div class="rl"></div><p class="eb">Essay · September 2</p><p class="h">What I got wrong about pricing my first product</p><p class="p">I priced my first product at $9 a month because I was scared of the word no. It took a year, and one blunt customer, to learn that cheap wasn’t kind; it was just quiet.</p><p class="p">She ran a bookkeeping practice and told me the price made the product feel like a toy. Nobody had complained about $9. Nobody had been excited about it either. When I raised it to $29, two people left and the rest finally started to care.</p></div></li>
+              <li class="lk" data-k="2"><span class="sr">Bold</span><div class="sl sl-bold" aria-hidden="true"><div class="hd"><i>F</i><b>Field Notes</b><span class="nv"><span>Home</span><span>RSS</span></span></div><div class="bd"><em>// Featured</em><p class="h">What I got wrong about pricing my first product</p><p class="p">I priced my first product at $9 a month because I was scared of the word no. It took a year, and one blunt customer, to learn that cheap wasn’t kind; it was just quiet.</p><p class="p">She ran a bookkeeping practice and told me the price made the product feel like a toy. Nobody had complained about $9. Nobody had been excited about it either.</p></div></div></li>
+              <li class="lk on" data-k="3"><span class="sr">Press Machine</span><div class="sl sl-press" aria-hidden="true"><div class="rule"></div><p class="mast">Field Notes</p><p class="tg">Maya Okafor on building small, profitable things</p><div class="dl"><span>No. 41 · Sunday</span><span>Front page · Archive · Subscribe</span></div><em class="eb">01 · Lead story</em><p class="h">What I got wrong about pricing my first product</p><p class="p">I priced my first product at $9 a month because I was scared of the word no. It took a year, and one blunt customer, to learn that cheap wasn’t kind; it was just quiet. She ran a bookkeeping practice and told me the price made the product feel like a toy. Nobody had complained about $9. Nobody had been excited about it either. When I raised it to $29, two people left and the rest finally started to care.</p></div></li>
+              <li class="lk" data-k="4"><span class="sr">One Signal</span><div class="sl sl-signal" aria-hidden="true"><div class="hd"><div><b>Field Notes</b><span>Maya Okafor on building small, profitable things</span></div><span class="nv"><i>■ Home</i><span>Archive</span><span>Subscribe</span></span></div><p class="meta">■ Issue 41 · Sunday</p><em>■ 001 / Lead dispatch</em><p class="h">What I got wrong about pricing my first product</p><p class="p">I priced my first product at $9 a month because I was scared of the word no. It took a year, and one blunt customer, to learn that cheap wasn’t kind; it was just quiet.</p><p class="p">She ran a bookkeeping practice and told me the price made the product feel like a toy. Nobody had complained about $9. Nobody had been excited about it either.</p></div></li>
+              <li class="lk" data-k="5"><span class="sr">Cover Stock</span><div class="sl sl-cover" aria-hidden="true"><div class="hd"><b>Field Notes</b><span>Maya Okafor on building small, profitable things</span><span class="nv">Shelf · About</span></div><div class="grid"><div class="cov"><div class="ch"><span>Field Notes</span><span>No. 41</span></div><em>Lead</em><p class="h">What I got wrong about pricing my first product</p></div><p class="p">I priced my first product at $9 a month because I was scared of the word no. It took a year, and one blunt customer, to learn that cheap wasn’t kind; it was just quiet. She ran a bookkeeping practice and told me the price made the product feel like a toy.</p></div></div></li>
+              <li class="lk" data-k="6"><span class="sr">Horizon</span><div class="sl sl-horizon" aria-hidden="true"><div class="hd"><b>Field Notes</b><span class="tg">Maya Okafor on building small, profitable things</span><span class="nv">Archive · About</span></div><div class="tl"><div><small>February</small><strong>02</strong></div><div><small>March</small><strong>03</strong></div><div><small>September</small><strong>09</strong></div></div><span class="axis"><span class="flag"></span></span><small class="rd">Sep 2 · 9 min read</small><p class="h">What I got wrong about pricing my first product</p><p class="p">I priced my first product at $9 a month because I was scared of the word no. It took a year, and one blunt customer, to learn that cheap wasn’t kind; it was just quiet.</p><p class="p">She ran a bookkeeping practice and told me the price made the product feel like a toy. Nobody had complained about $9. Nobody had been excited about it either.</p></div></li>
+              <li class="lk" data-k="7"><span class="sr">Poster</span><div class="sl sl-poster" aria-hidden="true"><small>september 2 · 9 min read</small><p class="h">What I got wrong about pricing my first product</p><p class="p">I priced my first product at $9 a month because I was scared of the word no. It took a year, and one blunt customer, to learn that cheap wasn’t kind; it was just quiet.</p><div class="side"><b>Field Notes</b> · Maya Okafor</div></div></li>
+            </ul>
+      <ul class="names" id="names" aria-label="Choose a look">
+              <li><button type="button" data-k="0" aria-pressed="false">Starter</button></li>
+              <li><button type="button" data-k="1" aria-pressed="false">Editorial</button></li>
+              <li><button type="button" data-k="2" aria-pressed="false">Bold</button></li>
+              <li><button type="button" data-k="3" aria-pressed="true">Press Machine</button></li>
+              <li><button type="button" data-k="4" aria-pressed="false">One Signal</button></li>
+              <li><button type="button" data-k="5" aria-pressed="false">Cover Stock</button></li>
+              <li><button type="button" data-k="6" aria-pressed="false">Horizon</button></li>
+              <li><button type="button" data-k="7" aria-pressed="false">Poster</button></li>
+            </ul>
+    </div>
+  </div>
+</section>
+
+<!-- Two light teasers: assistants and companies -->
+<section class="sec ways-sec" aria-label="More ways to use Hot Metal">
+  <div class="wrap">
+    <div class="ways">
+      <div class="way rv" id="assistant">
+        <p class="way-line">Connect Claude, then say “Start a story in Hot Metal about…”</p>
+        <a class="link" href="agents.html">Hot Metal for agents <svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="way rv" id="companies">
+        <p class="way-line">Many blogs, each with its own topics, voice and schedule.</p>
+        <a class="link" href="companies.html">Hot Metal for companies <svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Pricing -->
+<section class="pricing" id="pricing" aria-labelledby="price-h">
+  <div class="wrap">
+    <div class="center rv">
+      <h2 id="price-h">Free to start.</h2>
+    </div>
+    <div class="plans">
+      <article class="plan rv">
+        <h3>Creator</h3>
+        <p class="price">Free</p>
+        <ul>
+          <li><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>2 blogs</li>
+          <li><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>3 autopilot posts a week per blog</li>
+          <li><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>Talk calls up to 10 minutes</li>
+        </ul>
+        <a class="btn btn-p" href="#">Start writing free</a>
+      </article>
+      <article class="plan rv">
+        <h3>Growth</h3>
+        <p class="price"><small>from</small>$9<small>/month</small></p>
+        <ul>
+          <li><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>5 blogs</li>
+          <li><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>10 posts a week per blog</li>
+          <li><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>5 custom voices</li>
+          <li><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>Talk calls up to 30 minutes</li>
+        </ul>
+        <a class="btn btn-s" href="#">Choose Growth</a>
+      </article>
+    </div>
+    <p class="center compare"><a class="link" href="#">Compare plans <svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="faq" id="faq" aria-labelledby="faq-h">
+  <div class="wrap">
+    <div class="center rv">
+      <h2 id="faq-h">Questions, answered.</h2>
+    </div>
+    <div class="qa">
+      <details>
+        <summary>Do I need a blog to start?<span class="pm" aria-hidden="true"><svg class="i s" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+        <p>No. Write without one and copy the finished story anywhere. You can start a blog any time.</p>
+      </details>
+      <details>
+        <summary>Do I control what gets published?<span class="pm" aria-hidden="true"><svg class="i s" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+        <p>Always. Nothing is published unless you publish it, or you set a blog’s Autopilot to write and publish.</p>
+      </details>
+      <details>
+        <summary>What does Talk cost?<span class="pm" aria-hidden="true"><svg class="i s" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+        <p>Talk is included in every plan. Calls run up to 10 minutes on Creator and up to 30 minutes on Growth.</p>
+      </details>
+      <details>
+        <summary>Can I use my own domain?<span class="pm" aria-hidden="true"><svg class="i s" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+        <p>Your blog can live on your own domain.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- Closing box: the same box, the same sheet -->
+<section class="end" aria-labelledby="end-h">
+  <div class="end-in rv">
+    <h2 class="h2" id="end-h">The blogging platform for the AI era.</h2>
+    <form class="box" id="endbox" novalidate autocomplete="off">
+      <label for="idea2" class="sr">What do you want to write about?</label>
+      <textarea id="idea2" rows="2" maxlength="140" placeholder="What will you write about?"></textarea>
+      <div class="box-foot">
+        <div class="box-btns">
+          <button type="button" class="talk-btn" id="talkBtn2" aria-label="Talk it through out loud">
+            <svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span>Talk</span>
+          </button>
+          <button type="submit" class="send" id="sendBtn2" aria-label="Start this story">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>
+          </button>
+        </div>
+      </div>
+    </form>
+    <p class="end-fine">Free plan. No credit card needed.</p>
+  </div>
+</section>
+
+</main>

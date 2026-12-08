@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /connect/
+Disallow: /api/
+Disallow: /sign-in
+Disallow: /sign-up
+Disallow: /analyze/reports/
+
+Sitemap: https://hotmetalapp.com/sitemap.xml

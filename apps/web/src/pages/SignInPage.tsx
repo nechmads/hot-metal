@@ -1,14 +1,12 @@
 import { SignIn } from '@clerk/react'
-import { PublicNavbar } from '@/components/public/PublicNavbar'
+import { MarketingLayout } from '@/marketing/MarketingLayout'
 
 export function SignInPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--color-bg-primary)]">
-      <PublicNavbar />
-
-      <main className="flex flex-1 items-center justify-center px-4">
+    <MarketingLayout navOnly>
+      <div className="auth">
         <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" />
-      </main>
-    </div>
+      </div>
+    </MarketingLayout>
   )
 }

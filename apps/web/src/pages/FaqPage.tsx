@@ -1,16 +1,6 @@
 import { Link } from "react-router";
-import {
-  CheckCircleIcon,
-  GlobeIcon,
-  MagnifyingGlassIcon,
-  NewspaperIcon,
-  PencilLineIcon,
-  RocketLaunchIcon,
-  ShieldCheckIcon,
-  SparkleIcon,
-} from "@phosphor-icons/react";
-import { PublicNavbar } from "@/components/public/PublicNavbar";
-import { PublicFooter } from "@/components/public/PublicFooter";
+import { MarketingLayout } from "@/marketing/MarketingLayout";
+import { FaqMark } from "@/marketing/icons";
 
 type Faq = {
   question: string;
@@ -21,7 +11,6 @@ type FaqSection = {
   id: string;
   title: string;
   description?: string;
-  icon: React.ReactNode;
   faqs: Faq[];
 };
 
@@ -31,7 +20,6 @@ export function FaqPage() {
       id: "product",
       title: "Product & workflow",
       description: "What Hot Metal is, and how people actually use it.",
-      icon: <SparkleIcon size={18} />,
       faqs: [
         {
           question: "What is Hot Metal?",
@@ -46,7 +34,7 @@ export function FaqPage() {
         {
           question: "What’s the typical workflow?",
           answer: (
-            <ol className="mt-1 list-decimal space-y-1 pl-5">
+            <ol>
               <li>Create a publication (or several).</li>
               <li>Add the topics you want to be known for.</li>
               <li>Set a Scout schedule and (optional) auto-mode.</li>
@@ -57,11 +45,12 @@ export function FaqPage() {
           ),
         },
         {
-          question: "Do I need a publication to use it?",
+          question: "Do I need a blog to use it?",
           answer: (
             <>
-              Yes — the workflow is publication-first (topics, schedules, and
-              feeds live under a publication).
+              No. Write without one and copy the finished story anywhere. You
+              can start a blog any time; topics, Autopilot schedules and feeds
+              live under a blog.
             </>
           ),
         },
@@ -71,7 +60,6 @@ export function FaqPage() {
       id: "scout",
       title: "Scout & ideas",
       description: "Where the ideas come from, and how to control them.",
-      icon: <MagnifyingGlassIcon size={18} />,
       faqs: [
         {
           question: "What does Scout do?",
@@ -120,7 +108,6 @@ export function FaqPage() {
       id: "writing",
       title: "Writing, voice, and styles",
       description: "How the writer agent works — and how you keep your voice.",
-      icon: <PencilLineIcon size={18} />,
       faqs: [
         {
           question: "How do I write a post?",
@@ -158,7 +145,6 @@ export function FaqPage() {
       title: "Publishing & automation",
       description:
         "Human-in-the-loop vs. auto-mode, plus what publishing looks like today.",
-      icon: <CheckCircleIcon size={18} />,
       faqs: [
         {
           question: "Is Hot Metal fully automated?",
@@ -203,7 +189,6 @@ export function FaqPage() {
       id: "publications",
       title: "Publications & blogs",
       description: "Multi-publication support and how it’s organized.",
-      icon: <NewspaperIcon size={18} />,
       faqs: [
         {
           question: "Can I manage multiple publications and blogs?",
@@ -230,7 +215,6 @@ export function FaqPage() {
       id: "feeds",
       title: "Ownership, feeds, and export",
       description: "Your content, your distribution.",
-      icon: <GlobeIcon size={18} />,
       faqs: [
         {
           question: "Do I get RSS/Atom feeds?",
@@ -267,7 +251,6 @@ export function FaqPage() {
       id: "privacy",
       title: "Privacy & security",
       description: "The serious stuff (kept short and human-readable).",
-      icon: <ShieldCheckIcon size={18} />,
       faqs: [
         {
           question: "How is authentication handled?",
@@ -305,7 +288,6 @@ export function FaqPage() {
       id: "access",
       title: "Access, pricing, and rollout",
       description: "How to get in (and what to expect).",
-      icon: <RocketLaunchIcon size={18} />,
       faqs: [
         {
           question: "How do I get access?",
@@ -325,53 +307,32 @@ export function FaqPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[var(--color-bg-primary)]">
-      <PublicNavbar />
-
-      <main className="mx-auto max-w-4xl px-6 pb-24 pt-10 md:pt-16">
-        <div className="rounded-2xl border border-[var(--color-border-default)] bg-[var(--color-bg-card)] p-8">
-          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--color-text-primary)] md:text-4xl">
-            FAQ
-          </h1>
-          <p className="mt-3 max-w-2xl text-base leading-relaxed text-[var(--color-text-muted)]">
+    <MarketingLayout>
+      <div className="pg">
+        <header className="pg-head">
+          <h1>FAQ</h1>
+          <p className="sub">
             The most common questions about consistency, Scout, the writer
             agent, publishing, feeds, and privacy. If you’re wondering it,
             someone else already asked it — loudly.
           </p>
-
-          <div className="mt-6 flex flex-wrap gap-2">
+          <nav className="chips" aria-label="FAQ sections">
             {sections.map((section) => (
-              <a
-                key={section.id}
-                href={`#${section.id}`}
-                className="rounded-full border border-[var(--color-border-default)] bg-[var(--color-bg-primary)] px-3 py-1.5 text-sm font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-bg-card)]"
-              >
+              <a key={section.id} href={`#${section.id}`}>
                 {section.title}
               </a>
             ))}
-          </div>
-        </div>
+          </nav>
+        </header>
 
-        <div className="mt-10 space-y-10">
+        <div className="pg-body pg-narrow">
           {sections.map((section) => (
-            <section key={section.id} id={section.id} className="scroll-mt-24">
-              <div className="mb-4 flex items-start gap-3">
-                <div className="mt-1 text-[var(--color-accent)]">
-                  {section.icon}
-                </div>
-                <div>
-                  <h2 className="text-xl font-bold tracking-tight text-[var(--color-text-primary)] md:text-2xl">
-                    {section.title}
-                  </h2>
-                  {section.description ? (
-                    <p className="mt-1 text-base text-[var(--color-text-muted)]">
-                      {section.description}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-
-              <div className="space-y-3">
+            <section key={section.id} id={section.id} className="pg-sec">
+              <h2>{section.title}</h2>
+              {section.description ? (
+                <p className="pg-p">{section.description}</p>
+              ) : null}
+              <div className="qa">
                 {section.faqs.map((faq) => (
                   <FaqItem
                     key={faq.question}
@@ -382,35 +343,25 @@ export function FaqPage() {
               </div>
             </section>
           ))}
-        </div>
 
-        <div className="mt-12 rounded-2xl border border-[var(--color-border-default)] bg-[var(--color-bg-card)] p-8 text-center">
-          <h3 className="text-xl font-bold tracking-tight text-[var(--color-text-primary)] md:text-2xl">
-            Ready to get started?
-          </h3>
-          <p className="mx-auto mt-2 max-w-2xl text-base leading-relaxed text-[var(--color-text-muted)]">
-            Sign up free and start building your content engine today.
-            Consistency loves company.
-          </p>
-          <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link
-              to="/sign-up"
-              className="rounded-lg bg-[var(--color-accent)] px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-[var(--color-accent-hover)]"
-            >
-              Get Started For Free
-            </Link>
-            <Link
-              to="/"
-              className="rounded-lg border border-[var(--color-border-default)] px-6 py-3 text-base font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-bg-card)]"
-            >
-              Back to landing
-            </Link>
-          </div>
+          <section className="pg-cta">
+            <h2 className="pg-h2">Ready to get started?</h2>
+            <p className="pg-p">
+              Sign up free and start building your content engine today.
+              Consistency loves company.
+            </p>
+            <div className="cta-row">
+              <Link to="/sign-up" className="btn btn-p lg">
+                Start writing free
+              </Link>
+              <Link to="/" className="link">
+                Back to home
+              </Link>
+            </div>
+          </section>
         </div>
-      </main>
-
-      <PublicFooter />
-    </div>
+      </div>
+    </MarketingLayout>
   );
 }
 
@@ -422,18 +373,12 @@ function FaqItem({
   answer: React.ReactNode;
 }) {
   return (
-    <details className="group rounded-xl border border-[var(--color-border-default)] bg-[var(--color-bg-card)] p-5">
-      <summary className="cursor-pointer list-none text-base font-semibold text-[var(--color-text-primary)]">
-        <span className="flex items-start justify-between gap-4">
-          <span>{question}</span>
-          <span className="select-none text-[var(--color-text-muted)] transition-transform group-open:rotate-45">
-            +
-          </span>
-        </span>
+    <details>
+      <summary>
+        {question}
+        <FaqMark />
       </summary>
-      <div className="mt-3 text-base leading-relaxed text-[var(--color-text-muted)]">
-        {answer}
-      </div>
+      <div className="qa-a">{answer}</div>
     </details>
   );
 }

@@ -1,0 +1,87 @@
+<main id="main">
+
+<section class="pfold" aria-labelledby="h1">
+  <h1 id="h1" class="rise" style="--i:1">Write with Hot Metal from your assistant.</h1>
+  <p class="sub rise" style="--i:2">Add one connector to Claude or another MCP assistant, choose what it may touch, then ask: “Start a story in Hot Metal about…”</p>
+  <div class="cta-row rise" style="--i:3">
+    <a class="btn btn-p lg" href="#">Start free</a>
+    <a class="link" href="#api">Jump to the API <svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </div>
+  <div class="surf hero-card setup rise" id="connect" style="--i:4">
+    <div class="setup-url">
+      <p class="setup-k" id="url-k">Connector URL</p>
+      <div class="url" aria-labelledby="url-k"><code id="mcpUrl">https://hotmetalapp.com/mcp</code><button type="button" class="copy-btn" data-copy="mcpUrl">Copy</button></div>
+    </div>
+    <div class="setup-grid">
+      <fieldset class="setup-set">
+        <legend class="setup-k">Blogs it can use</legend>
+        <ul class="toggles">
+          <li><span id="sw-a">Field Notes</span><button type="button" class="sw" role="switch" aria-checked="true" aria-labelledby="sw-a"></button></li>
+          <li><span id="sw-b">Weekend Projects</span><button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="sw-b"></button></li>
+        </ul>
+      </fieldset>
+      <fieldset class="setup-set">
+        <legend class="setup-k">What it may do</legend>
+        <ul class="toggles">
+          <li><span id="sw-c">Publish</span><button type="button" class="sw" role="switch" aria-checked="true" aria-labelledby="sw-c"></button></li>
+          <li><span id="sw-d">Share to LinkedIn</span><button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="sw-d"></button></li>
+          <li><span id="sw-e">Share to X</span><button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="sw-e"></button></li>
+        </ul>
+      </fieldset>
+    </div>
+    <p class="card-foot">Revoke access any time. For assistants that read skills: <a href="https://hotmetalapp.com/skills/use-hotmetal/SKILL.md">use-hotmetal/SKILL.md</a></p>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="can-h">
+  <div class="wrap split">
+    <div class="txt rv">
+      <h2 id="can-h">The whole story, start to finish.</h2>
+      <p class="ans">Everything happens in your Hot Metal account, with the access you chose.</p>
+    </div>
+    <div class="surf rv">
+      <ul class="can">
+        <li><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>Start a story and talk it through with the writer</li>
+        <li><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>Draft, edit and publish</li>
+        <li><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>Manage blogs, topics and ideas</li>
+        <li><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>Run the idea scout</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="api" aria-labelledby="api-h">
+  <div class="wrap split flip">
+    <div class="txt rv">
+      <h2 id="api-h">Use the API.</h2>
+      <p class="ans">Manage publications and topics, and have the writer draft and publish. You can also store posts you wrote, so an existing archive moves in with <code>POST /publications/{id}/posts</code>.</p>
+      <p class="more"><a class="link" href="https://hotmetalapp.com/agents-api/v1/openapi.json">Read the OpenAPI spec <svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
+    </div>
+    <figure class="code rv">
+      <figcaption class="code-top"><span>curl</span><button type="button" class="copy-btn" data-copy="curl">Copy</button></figcaption>
+<pre tabindex="0" aria-label="Example request"><code id="curl"><span class="c"># Base URL  https://hotmetalapp.com/agents-api/v1</span>
+<span class="c"># Auth      a bearer token: the hm_… key from your dashboard</span>
+<span class="c"># publishedAt keeps the post's original date</span>
+curl -X POST "https://hotmetalapp.com/agents-api/v1/publications/$PUBLICATION_ID/posts" \
+  -H "Authorization: Bearer $HOTMETAL_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d <span class="s">'{
+    "title": "What I got wrong about pricing my first product",
+    "markdown": "I priced my first product at $9 a month because I was scared of the word no.",
+    "publishedAt": "2025-09-02T09:00:00Z"
+  }'</span></code></pre>
+    </figure>
+  </div>
+</section>
+
+<section class="end" aria-labelledby="end-h">
+  <div class="end-in rv">
+    <h2 id="end-h">Make an account, then connect.</h2>
+    <div class="cta-row">
+      <a class="btn btn-p lg" href="#">Start free</a>
+    </div>
+    <p class="end-fine">Free plan. No credit card needed.</p>
+  </div>
+</section>
+
+</main>

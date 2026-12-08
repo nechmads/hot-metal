@@ -6,6 +6,7 @@ import { useStartBlog } from './blogs/useStartBlog'
 import { Popover } from '../shell/Popover'
 import { BlogAvatar } from '../shell/ScopeSwitcher'
 import { useV2 } from '../shell/V2Context'
+import { takePendingIdea } from '@/lib/pending-idea'
 
 const PHRASES = [
   'why tool fatigue keeps getting worse',
@@ -172,6 +173,14 @@ export function Composer({ onStart, starting, disabled, onIdeas }: ComposerProps
       el.setSelectionRange(text.length, text.length)
     })
   }
+
+  // An idea typed into the marketing page's box before sign-up opens here,
+  // ready to send. Read once on mount; takePendingIdea clears it.
+  useEffect(() => {
+    const pending = takePendingIdea()
+    if (pending) prefill(pending)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
+  }, [])
 
   return (
     <>

@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { ArrowSquareOutIcon } from "@phosphor-icons/react";
-import { PublicNavbar } from "@/components/public/PublicNavbar";
-import { PublicFooter } from "@/components/public/PublicFooter";
+import { MarketingLayout } from "@/marketing/MarketingLayout";
+import { ArrowRight } from "@/marketing/icons";
 
 const RSS_URL = "https://hot-metal-story.hotmetalapp.com/rss";
 
@@ -50,6 +49,11 @@ function formatDate(dateStr: string): string {
   });
 }
 
+function toIsoDate(dateStr: string): string | undefined {
+  const date = new Date(dateStr);
+  return isNaN(date.getTime()) ? undefined : date.toISOString();
+}
+
 export function BlogPage() {
   return <BlogContent />;
 }
@@ -76,99 +80,71 @@ export function BlogContent() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[var(--color-bg-primary)]">
-      <PublicNavbar />
-
-      <main className="mx-auto max-w-4xl px-6 pb-24 pt-10 md:pt-16">
-        {/* Hero */}
-        <div className="rounded-2xl border border-[var(--color-border-default)] bg-[var(--color-bg-card)] p-8">
-          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--color-text-primary)] md:text-4xl">
-            Blog
-          </h1>
-          <p className="mt-3 max-w-2xl text-base leading-relaxed text-[var(--color-text-muted)]">
+    <MarketingLayout>
+      <div className="pg">
+        <header className="pg-head">
+          <h1>Blog</h1>
+          <p className="sub">
             Behind the scenes of building Hot Metal — product updates, writing
             experiments, and lessons learned shipping an AI content engine.
           </p>
-        </div>
+        </header>
 
-        {/* Posts */}
-        <div className="mt-10">
+        <div className="pg-body pg-narrow">
           {loading ? (
-            <div className="py-12 text-center text-[var(--color-text-muted)]">
-              Loading posts...
-            </div>
+            <p className="pg-state">Loading posts...</p>
           ) : error ? (
-            <div className="py-12 text-center text-[var(--color-text-muted)]">
-              Couldn't load posts right now. Check back soon.
-            </div>
+            <p className="pg-state">Couldn't load posts right now. Check back soon.</p>
           ) : posts.length === 0 ? (
-            <div className="py-12 text-center text-[var(--color-text-muted)]">
-              No posts yet — stay tuned.
-            </div>
+            <p className="pg-state">No posts yet — stay tuned.</p>
           ) : (
-            <div className="grid gap-6 md:grid-cols-2">
+            <ul className="posts">
               {posts.map((post) => (
-                <BlogPostCard key={post.link} post={post} />
+                <li key={post.link}>
+                  <BlogPostCard post={post} />
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </div>
 
-        {/* CTA */}
-        <div className="mt-12 rounded-2xl border border-[var(--color-border-default)] bg-[var(--color-bg-card)] p-8 text-center">
-          <h3 className="text-xl font-bold tracking-tight text-[var(--color-text-primary)] md:text-2xl">
-            Ready to get started?
-          </h3>
-          <p className="mx-auto mt-2 max-w-2xl text-base leading-relaxed text-[var(--color-text-muted)]">
-            Sign up free and start building your content engine today.
-            Consistency loves company.
-          </p>
-          <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link
-              to="/sign-up"
-              className="rounded-lg bg-[var(--color-accent)] px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-[var(--color-accent-hover)]"
-            >
-              Get Started For Free
-            </Link>
-            <Link
-              to="/"
-              className="rounded-lg border border-[var(--color-border-default)] px-6 py-3 text-base font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-bg-card)]"
-            >
-              Back to landing
-            </Link>
-          </div>
+          <section className="pg-cta">
+            <h2 className="pg-h2">Ready to get started?</h2>
+            <p className="pg-p">
+              Sign up free and start building your content engine today.
+              Consistency loves company.
+            </p>
+            <div className="cta-row">
+              <Link to="/sign-up" className="btn btn-p lg">
+                Start writing free
+              </Link>
+              <Link to="/" className="link">
+                Back to home
+              </Link>
+            </div>
+          </section>
         </div>
-      </main>
-
-      <PublicFooter />
-    </div>
+      </div>
+    </MarketingLayout>
   );
 }
 
+/** A post: its title first, then the date (no small text above the headline). */
 function BlogPostCard({ post }: { post: BlogPost }) {
   return (
     <a
       href={post.link}
       target="_blank"
       rel="noopener noreferrer"
-      className="group rounded-2xl border border-[var(--color-border-default)] bg-[var(--color-bg-card)] p-6 transition-colors hover:border-[var(--color-accent)]"
+      className="post"
     >
+      <h2>{post.title}</h2>
       {post.pubDate ? (
-        <time className="text-sm text-[var(--color-text-muted)]">
-          {formatDate(post.pubDate)}
-        </time>
+        <time dateTime={toIsoDate(post.pubDate)}>{formatDate(post.pubDate)}</time>
       ) : null}
-      <h2 className="mt-2 text-lg font-bold tracking-tight text-[var(--color-text-primary)]">
-        {post.title}
-      </h2>
-      {post.description ? (
-        <p className="mt-2 text-base leading-relaxed text-[var(--color-text-muted)]">
-          {post.description}
-        </p>
-      ) : null}
-      <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--color-accent)] group-hover:underline">
+      {post.description ? <p>{post.description}</p> : null}
+      <span className="link">
         Read more
-        <ArrowSquareOutIcon size={16} />
+        <ArrowRight />
       </span>
     </a>
   );
