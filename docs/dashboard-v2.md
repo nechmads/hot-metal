@@ -100,7 +100,9 @@ Before the switch (Phase 8), v2 gained what classic could still do and v2
 couldn't: story images, editing and updating a live post, deleting a story,
 editing, copying and removing voices, clearing ideas in bulk and removing a
 topic. See [Before the switch](#before-the-switch-capabilities-v2-was-missing).
-Every classic screen now has a v2 home.
+Every classic screen now has a v2 home. One was missed at the switch: classic's
+idea page (angle, brief, sources). It came back as the idea row that opens in
+place on Stories (see below).
 
 Phase 2 (backend) adds what the new screens need. Each change is additive, so
 classic keeps working unchanged. Endpoint details are in
@@ -161,6 +163,17 @@ story's stage:
 Ideas, Published. The sliding filter (`shell/Segmented.tsx`) keeps its choice
 in the URL (`?show=ready`), so Home can link straight to a filter. Ideas offer
 "Write this" (promote, then open the room) and "Not for me" (dismiss).
+
+**Reading an idea before writing it.** Clicking an idea row opens it in place
+(`pages/IdeaDetails.tsx`): the angle, the brief (`summary`, split into
+paragraphs) and the sources. Only http(s) source links are shown, since they
+come from the web. Nothing new is fetched: `GET /api/ideas` already returns
+these fields. One idea is open at a time, and it lives in the URL
+(`?idea=<id>`); choosing a filter closes it. A whole-row button carries the
+title and `aria-expanded`; Write and Not for me sit above it and stay shown
+while the idea is open. Home's idea cards link to `destinations.idea(id)`
+(Stories, Ideas filter, that idea open); arriving that way scrolls the idea's
+top into view once, and opening an idea on the page itself never scrolls.
 Beside it, a blog filter (`BlogFilter` in `shell/ScopeSwitcher.tsx`) picks
 "All blogs" or one blog. It changes the same scope as the switcher at the top
 rather than keeping its own, so the page never shows one blog while the
