@@ -8,6 +8,7 @@ import { stagger } from '../lib/stagger'
 import { sessionStage } from '../lib/stories'
 import { editedAgo, relativeTime, upcomingAt } from '../lib/time'
 import { destinations } from '../paths'
+import { AccountButton } from '../shell/AccountButton'
 import { BlogTag } from '../shell/BlogTag'
 import { BlogAvatar, ScopeSwitcher } from '../shell/ScopeSwitcher'
 import { useV2 } from '../shell/V2Context'
@@ -243,6 +244,7 @@ export function HomePage() {
           <Link className="classic-sm" to={destinations.settings()}>
             <Icon name="sliders" small /> Settings
           </Link>
+          <AccountButton />
         </span>
       </div>
       <div className="page enter">

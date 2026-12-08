@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router'
 import { stagger } from '../../lib/stagger'
+import { AccountButton } from '../../shell/AccountButton'
 import { ScopeSwitcher } from '../../shell/ScopeSwitcher'
 import { ApiKeysCard } from './ApiKeysCard'
 import { AssistantsCard } from './AssistantsCard'
@@ -28,6 +29,7 @@ export function SettingsPage() {
     <>
       <div className="top">
         <ScopeSwitcher />
+        <AccountButton />
       </div>
       <div className="page enter">
         <div className="narrow">

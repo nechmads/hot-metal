@@ -1292,3 +1292,51 @@
   .v2 .setcard .shead {flex-wrap:wrap}
   .v2 .netic {display:none}
 }
+
+/* ---------- phones, tablets and touch ---------- */
+/* The account menu: in the rail on wider screens, on Home and Settings on phones (AccountButton). */
+.v2 .acct-sm { display: none; align-items: center }
+/* Tablets only: phones keep one column (the 720px block above). */
+@media (720px < width <= 900px) {
+  .v2 .voices { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+/* A long blog name ends in an ellipsis instead of breaking out of the pill. */
+.v2 .switcher { min-width: 0; max-width: 100% }
+.v2 .switcher .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+@media (max-width: 720px) {
+  .v2 .acct-sm { display: inline-flex }
+  /* A story's title gets the row; when it was touched moves under it. */
+  .v2 .srow.is-story { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; align-items: center }
+  .v2 .srow.is-story > .sd { align-self: start; margin-top: 3px }
+  .v2 .srow.is-story .t { grid-column: 2; grid-row: 1 }
+  .v2 .srow.is-story .m { grid-column: 2; grid-row: 2; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px }
+  .v2 .srow.is-story .hov { grid-column: 3; grid-row: 1 / span 2 }
+  /* The filter shows every tab on a phone instead of hiding the last one past the edge. */
+  .v2 .seg { gap: 0 }
+  .v2 .seg button { padding: 0 8px; gap: 4px; font-size: 13px }
+  .v2 .seg button .n { font-size: 11.5px }
+  /* The writing room's bar fits a 360px phone: shorter step lines, a compact Publish. */
+  .v2 .wbar { padding: 10px 10px; gap: 6px }
+  .v2 .wact { gap: 2px }
+  .v2 .stepper { min-width: 0 }
+  .v2 .stepper .bar { width: 8px; margin: 0 4px }
+  .v2 .wact .vbtn { height: 34px; padding: 0 13px; font-size: 13.5px }
+  /* DNS values are meant to be read and typed elsewhere: show them whole. */
+  .v2 .dns code { white-space: normal; overflow-wrap: anywhere }
+}
+@media (max-width: 400px) {
+  .v2 .hide-xs { display: none }
+}
+@media (max-width: 359px) {
+  .v2 .stepper .s.now > span { display: none }
+}
+/* iOS Safari zooms the page into a focused field whose text is under 16px. */
+@media (pointer: coarse) {
+  .v2 .cin textarea, .v2 .pfields textarea, .v2 .pfields > label > input, .v2 .addr-in input, .v2 .stext textarea,
+  .v2 .finput, .v2 .pop.topics input, .v2 .tf, .v2 .voicedlg textarea.tf, .v2 .mcpprompt textarea { font-size: 16px }
+  /* Small icon buttons get a fingertip-sized target. */
+  .v2 .ib.sm { width: 36px; height: 36px }
+  .v2 .addr { height: 40px }
+  .v2 .addr .ib { width: 34px; height: 34px }
+  .v2 .idea .acts .ib, .v2 .vmore { width: 36px; height: 36px }
+}

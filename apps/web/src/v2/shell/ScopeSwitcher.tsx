@@ -143,7 +143,7 @@ export function ScopeSwitcher() {
         onClick={() => setOpen((o) => !o)}
       >
         {scopedPub ? <BlogAvatar pub={scopedPub} /> : <AllBlogsAvatar pubs={pubs} />}
-        {scopedPub ? scopedPub.name : 'All blogs'}
+        <span className="nm">{scopedPub ? scopedPub.name : 'All blogs'}</span>
         <span className="chev">
           <Icon name="down" small />
         </span>

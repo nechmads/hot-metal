@@ -248,7 +248,7 @@ function Room({ initial }: { initial: Session & { chatToken: string } }) {
           <StoryMenu session={session} />
           {changed ? (
             <button type="button" className="vbtn amber" onClick={() => void openPublish()} disabled={!hasDraft}>
-              Update post
+              Update<span className="hide-xs"> post</span>
             </button>
           ) : published ? (
             <button
