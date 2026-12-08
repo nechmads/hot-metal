@@ -811,7 +811,8 @@ curl -X POST 'https://hotmetalapp.com/api/sessions/ses_123/generate-images' \
   -d '{"prompt":"A quiet harbour at dawn, boats in soft fog, editorial photography"}'
 ```
 
-Success (200), after 10–40 seconds:
+Success (200), as soon as the slowest of the four images is ready (each is
+its own fal call; fal is given up to 180 seconds for each):
 
 ```json
 {
@@ -822,7 +823,7 @@ Success (200), after 10–40 seconds:
 }
 ```
 
-Usually four images; fewer if some couldn't be stored. In local dev (no
+Usually four images; fewer if some couldn't be made or stored. In local dev (no
 `IMAGE_BASE_URL`) the URLs are `{origin}/api/images/sessions/…`.
 
 Errors:
@@ -832,8 +833,8 @@ Errors:
   differently").
 - 429: too many requests in a short while (`Retry-After: 60`), or the day's cap
   for your plan is used up (Creator 10, Growth 30, Enterprise 100 requests a
-  UTC day). A request fal turned down outright doesn't count; one that timed
-  out or failed after fal made the images does.
+  UTC day). A request fal turned down outright (every image) doesn't count;
+  one that timed out or failed after fal made the images does.
 - 502: fal or storage failed. 503: image generation isn't configured
   (`FAL_API_KEY` unset).
 

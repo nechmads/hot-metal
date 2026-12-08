@@ -309,7 +309,7 @@ Managed by Paddle subscriptions. Tiers stored in `users.tier` and `subscriptions
 
 **LLM tracking:** Wilson middleware wraps Anthropic calls. Reports: provider, model, tokens, userId, userTier, featureName, duration.
 
-**Image pipeline:** Prompt generation (Claude Haiku) -> Image generation (Seedream 5.0 Pro on fal.ai, 4 images in one call, 1280×1280 JPEG) -> copied from fal’s CDN to R2 -> served via `/api/images/` proxy or `images.hotmetalapp.com`.
+**Image pipeline:** Prompt generation (Claude Haiku) -> Image generation (Seedream 5.0 Pro on fal.ai, 4 images, one call each side by side, 1280×1280 JPEG) -> copied from fal’s CDN to R2 -> served via `/api/images/` proxy or `images.hotmetalapp.com`.
 
 **D1 access:** Only DAL touches D1 directly. All other services use DAL via service binding RPC.
 

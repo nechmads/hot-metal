@@ -5,7 +5,7 @@ import { Hono } from 'hono'
 import type { AppEnv } from '../server'
 import type { WriterAgent } from '../agent/writer-agent'
 import { createImagePrompt } from '../lib/writing'
-import { downloadFalImage, FalImageError, generateSeedreamImages, SEEDREAM_MODEL } from '../lib/fal-images'
+import { describeFalFailure, downloadFalImage, FalImageError, generateSeedreamImages, SEEDREAM_MODEL } from '../lib/fal-images'
 import { getTierLimits, logger } from '@hotmetal/shared'
 import { createWilsonMiddleware, reportLlmUsage } from '@hotmetal/shared/server'
 
@@ -96,26 +96,39 @@ images.post('/sessions/:sessionId/generate-images', async (c) => {
   if (!ok) {
     return c.json({ error: 'You’ve made all the images you can today. You can make more tomorrow, or upload your own.' }, 429)
   }
-  // Only a request fal turned down outright is given back: once fal may have
-  // made the images (even if we timed out or couldn't store them), it counts.
-  const giveBack = () => quota.giveBack(day).catch(() => {})
-
   const imageGenStart = Date.now()
-  let generated: string[]
-  try {
-    generated = await generateSeedreamImages({ apiKey, prompt: body.prompt.trim(), count: IMAGE_COUNT })
-  } catch (err) {
-    const rejected = err instanceof FalImageError && err.rejected
-    if (err instanceof FalImageError && err.unbilled) await giveBack()
+  const { images: generated, failures } = await generateSeedreamImages({ apiKey, prompt: body.prompt.trim(), count: IMAGE_COUNT })
+  const genMs = Date.now() - imageGenStart
+  for (const { error, durationMs } of failures) {
+    logger('web').warn('generate-images: a fal request failed', {
+      component: 'images',
+      sessionId,
+      durationMs,
+      ...describeFalFailure(error),
+    })
+  }
+  const errors = failures.map((f) => f.error)
+
+  if (!generated.length) {
+    const rejection = errors.find((e): e is FalImageError => e instanceof FalImageError && e.rejected)
+    // Only a request fal turned down outright is given back: once fal may have
+    // made an image (even if we timed out or couldn't store it), it counts.
+    if (errors.every((e) => e instanceof FalImageError && e.unbilled)) await quota.giveBack(day).catch(() => {})
+    // The reason the writer is shown; each call's own reason is logged above.
+    const first = describeFalFailure(rejection ?? errors[0])
     logger('web').error('generate-images error', {
       component: 'images',
       sessionId,
-      rejected,
-      error: err instanceof Error ? err.message : String(err),
-      detail: err instanceof FalImageError ? err.detail : '',
+      durationMs: genMs,
+      failed: errors.length,
+      rejected: !!rejection,
+      timedOut: first.timedOut,
+      status: first.status,
+      error: first.error,
+      detail: first.detail,
     })
-    return rejected
-      ? c.json({ error: (err as Error).message }, 422)
+    return rejection
+      ? c.json({ error: rejection.message }, 422)
       : c.json({ error: 'Couldn’t make images right now. Try again.' }, 502)
   }
 
@@ -126,10 +139,12 @@ images.post('/sessions/:sessionId/generate-images', async (c) => {
     userId: c.get('userId'),
     userTier: c.get('userTier'),
     featureName: 'image_generate',
-    durationMs: Date.now() - imageGenStart,
+    durationMs: genMs,
     metadata: {
       trigger: 'user',
       image_count: generated.length,
+      // Failed calls that fal may still bill (anything but a 4xx refusal).
+      maybe_billed_failures: errors.filter((e) => !(e instanceof FalImageError && e.unbilled)).length,
       ...(session.publicationId ? { publication_id: session.publicationId } : {}),
     },
   })
@@ -157,9 +172,20 @@ images.post('/sessions/:sessionId/generate-images', async (c) => {
     }),
   )
   const imageEntries = stored.filter((e) => e !== null)
+  const summary = {
+    component: 'images',
+    sessionId,
+    durationMs: Date.now() - imageGenStart,
+    generateMs: genMs,
+    requested: IMAGE_COUNT,
+    generated: generated.length,
+    stored: imageEntries.length,
+  }
   if (!imageEntries.length) {
+    logger('web').error('generate-images error: no image could be stored', summary)
     return c.json({ error: 'Couldn’t make images right now. Try again.' }, 502)
   }
+  logger('web').info('generate-images done', summary)
 
   return c.json({ images: imageEntries })
 })
