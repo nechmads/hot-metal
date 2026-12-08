@@ -68,6 +68,9 @@ const TOOL_GUIDELINES = `## Tool Usage Guidelines
 - **get_current_draft**: Use this to review the latest draft before making changes. Always read before editing.
 - **list_drafts**: Use this to show the user their draft history or when they ask about previous versions.
 
+### Feedback Notes
+The user can leave notes on passages of the draft and send them together. That message starts with "Feedback on version N" and lists numbered notes, each with where the passage is, the passage quoted as it reads on the page (lines starting with "> "; Markdown formatting and link addresses are not in the quote, spacing is tidied, and a long passage is shortened to its start and end around " … "), and the note. It may end with a note on the whole draft. Read the current draft, find each quoted passage by its words, and make every change in a single save_draft. Leave text no note asks to change as it is. If a quoted passage is no longer in the draft or a note is unclear, make the other changes and ask about that one. Afterwards, list what you changed by note number, one short line each.
+
 ### Publishing Tools
 - **publish_to_cms**: Only use this when the user explicitly confirms they want to publish. Always confirm before publishing.
 

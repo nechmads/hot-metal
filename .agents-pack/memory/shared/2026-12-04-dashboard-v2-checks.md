@@ -10,6 +10,7 @@ tags:
   - "dashboard-v2"
   - "tailwind"
   - "verification"
+  - "feedback-mode"
 created_at: "2026-12-04"
 updated_at: "2026-12-08"
 created_by: "claude"
@@ -139,6 +140,30 @@ superseded_by: null
   focus, so v2 forces 16px under `pointer: coarse` (see "Phones and tablets"
   in `docs/dashboard-v2.md`).
 
+- Streamdown's draft HTML has no text between top-level blocks (only list
+  items get a "\n" node), so the `.vprose` text nodes joined read
+  "Why nowThird." for an h2 followed by a paragraph. Anything that grows a
+  selection or matches words across that text must stop at block edges
+  (feedback mode's `anchorFor` checks `blockOf` for both characters).
+- Selection UI on touch: a touch that scrolls, or a long-press selection on
+  Android Chrome, ends in `pointercancel`, not `pointerup`. Gate "wait for the
+  button to come up" on mouse pointers only and follow touch through
+  `selectionchange`.
+- An inline editor box (feedback notes) that saves on outside `pointerdown`
+  must skip the controls that toggle it (their click would reopen it), and
+  keep typed text on unmount and on focus leaving. Reset its "settled" ref on
+  mount, or StrictMode's first cleanup marks it settled for good.
+- Browser pane: after a scroll or a box's `scrollIntoView`, coordinate clicks
+  miss. Click by `find` ref instead. The writing-room harness can be copied
+  from another worktree's `apps/web/node_modules/.v2-harness/` (change its
+  port, drop `./audit` if present).
+- Browser pane: script-made selections and `el.focus()`/`el.blur()` don't
+  prove a mouse flow. The pane runs as a background page, so focus and blur
+  events may never fire. Check selection and focus UI with real
+  `left_click_drag` and clicks. The real-agent test passed, but the first
+  hands-on mouse test failed: the writer typed in the always-visible tray box
+  instead of using the small Comment button.
+
 ## Evidence
 
 - Phase 1 commit on `feat/dashboard-v2-shell`; `docs/dashboard-v2.md`.
@@ -163,3 +188,6 @@ superseded_by: null
   kept the draft in column 3 while the sheet was open.
 - Idea details on Stories (2026-12-08): the harness above checked open/close,
   keyboard, `?idea=` arrival from Home and the 375px layout.
+- Feedback mode (2026-12-08, commit `3f76380`): the block-edge, `pointercancel`
+  and toggle/unmount pitfalls above came from code review; the block-edge and
+  editor-box fixes were checked in the harness, while touch was not tried on a device.
