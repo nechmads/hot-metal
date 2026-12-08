@@ -125,6 +125,20 @@ superseded_by: null
   `useUser`) in a separate Vite config (react + tailwind plugins, no
   Cloudflare plugin, own port) instead of wrapping in `ClerkProvider`.
 
+- Copying the harness from another worktree (2026-12-08): its `main.tsx`
+  still imported the deleted `lib/oauth-return`, and the `@/lib/api` mock
+  lacked `startTalk`/`endTalk`. Diff the names v2 imports from `@/lib/api`
+  against the mock's exports before starting it. Vite doesn't watch files
+  under `node_modules`, so restart the harness after editing its entry.
+- In the browser pane, a background tab barely runs timers or paints:
+  screenshots show half-faded entrance animations and lists that never load.
+  Front the tab (`tabs_select`) before judging a layout.
+- Responsive checks: the pane's `mobile` preset (and any width under 768)
+  also emulates touch, so `hover: none` and `pointer: coarse` rules apply; the
+  `tablet` preset and wider do not. Fields under 16px make iOS Safari zoom on
+  focus, so v2 forces 16px under `pointer: coarse` (see "Phones and tablets"
+  in `docs/dashboard-v2.md`).
+
 ## Evidence
 
 - Phase 1 commit on `feat/dashboard-v2-shell`; `docs/dashboard-v2.md`.

@@ -585,7 +585,8 @@ tabs.
 
 ### Account settings (`/dashboard/settings`)
 
-Reached from Settings in the rail (and in the phone header on Home). Sections
+Reached from Settings in the rail (and in the phone header on Home). On phones
+the page header also carries the account menu (see Phones and tablets). Sections
 can be linked with a hash: `destinations.settings('sharing' | 'emails' |
 'assistants' | 'api-keys')`. `destinations.connections()` is
 `/dashboard/settings#sharing`.
@@ -637,6 +638,37 @@ See [API_GUIDE.md](API_GUIDE.md#email-preferences-get--patch-apinotificationspre
 Tests: `test/v2-settings.spec.ts` (about changes, comments filter, domain
 input, OAuth return, plan summary, connection line, assistant access rules)
 and `test/notification-preferences-http.spec.ts`.
+
+## Phones and tablets
+
+The layout changes at a few widths, all in `v2.css`:
+
+| Width | What changes |
+| --- | --- |
+| ≤ 1000px | The start-a-blog flow's side panel narrows. |
+| ≤ 900px | The writing room's conversation becomes a bottom sheet; blog and look grids drop to two columns; Voice cards go to two columns. |
+| ≤ 720px (phones) | The rail becomes a bottom tab bar, and the writing room hides it. Dialogs open as bottom sheets. Story rows put the date under the title so the title gets the row. The writing room's top bar is compact (short step lines, smaller Publish). DNS values wrap instead of being cut off. |
+| ≤ 400px | "Update post" reads "Update" (`.hide-xs`). |
+| < 360px | The writing room's step label hides; only the dots show. |
+
+Touch screens (`pointer: coarse`, which includes iPads) get two more things.
+Every text field is at least 16px, because iOS Safari zooms the whole page
+into a focused field with smaller text. Small icon buttons (copy, more) grow to
+a 36px target. Anything shown only on hover elsewhere is always shown under
+`hover: none`.
+
+The account menu (Clerk's `UserButton`) lives at the bottom of the rail. The
+phone tab bar has no room for it, so `shell/AccountButton.tsx` shows it in the
+header of Home and Settings below 720px. Without it there was no way to sign
+out on a phone.
+
+The Stories filter tabs fit a 375px phone. At 360px they scroll sideways, which
+the control has always allowed.
+
+How these were checked (2026-12-08): the mock harness (see the repo memory
+note on dashboard v2 checks) at 320, 360, 375, 768, 820, 1024 and 1280px wide,
+with a script that lists anything wider than the screen, text fields under
+16px and tap targets under 32px.
 
 ## Before the switch: capabilities v2 was missing
 
