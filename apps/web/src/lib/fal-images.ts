@@ -1,3 +1,5 @@
+import { DEFAULT_IMAGE_SIZE, type ImageSize } from '@hotmetal/content-core'
+
 /**
  * Image generation through fal.ai with ByteDance Seedream 5.0 Pro
  * (https://fal.ai/models/bytedance/seedream/v5/pro/text-to-image).
@@ -11,13 +13,6 @@
 
 export const SEEDREAM_MODEL = 'bytedance/seedream/v5/pro/text-to-image'
 const ENDPOINT = `https://fal.run/${SEEDREAM_MODEL}`
-
-/**
- * Square, because the blog templates show a story's image as a square or crop
- * it. 1280² is inside fal's cheaper price tier (up to 1536²) and above the
- * model's minimum of 921,600 pixels.
- */
-export const IMAGE_SIZE = { width: 1280, height: 1280 } as const
 
 /** Why fal turned a request down, in words a writer can act on. */
 export class FalImageError extends Error {
@@ -69,6 +64,12 @@ interface GenerateOptions {
   apiKey: string
   prompt: string
   count: number
+  /**
+   * Width and height in pixels: the blog template's shape
+   * (`templateImageSize` in content-core), since a square cropped to a 16:5
+   * strip loses most of the picture. Defaults to a square.
+   */
+  size?: ImageSize
   fetcher?: typeof fetch
   /**
    * How long one call may take. The browser waits as long as it needs to and a
@@ -84,13 +85,14 @@ async function requestSeedreamImage({
   prompt,
   fetcher,
   timeoutMs,
+  size,
 }: Required<Omit<GenerateOptions, 'count'>>): Promise<string> {
   const res = await fetcher(ENDPOINT, {
     method: 'POST',
     headers: { Authorization: `Key ${apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       prompt,
-      image_size: IMAGE_SIZE,
+      image_size: { width: size.width, height: size.height },
       num_images: 1,
       output_format: 'jpeg',
       enhance_prompt_mode: 'standard',
@@ -134,6 +136,7 @@ export async function generateSeedreamImages({
   count,
   fetcher = fetch,
   timeoutMs = 180_000,
+  size = DEFAULT_IMAGE_SIZE,
 }: GenerateOptions): Promise<SeedreamResult> {
   const images: string[] = []
   const failures: SeedreamResult['failures'] = []
@@ -141,7 +144,7 @@ export async function generateSeedreamImages({
     Array.from({ length: count }, async () => {
       const start = Date.now()
       try {
-        images.push(await requestSeedreamImage({ apiKey, prompt, fetcher, timeoutMs }))
+        images.push(await requestSeedreamImage({ apiKey, prompt, fetcher, timeoutMs, size }))
       } catch (error) {
         failures.push({ error, durationMs: Date.now() - start })
       }
@@ -165,7 +168,7 @@ export function describeFalFailure(err: unknown) {
   }
 }
 
-/** Larger than any 1280² image Seedream returns; guards what we copy to R2. */
+/** Larger than any image of up to 2.4 megapixels Seedream returns; guards what we copy to R2. */
 const MAX_DOWNLOAD = 15 * 1024 * 1024
 
 /** fal serves results from its own CDN, e.g. `https://v3b.fal.media/files/...`. */

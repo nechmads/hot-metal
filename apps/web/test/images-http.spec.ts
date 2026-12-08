@@ -145,7 +145,10 @@ describe('POST /sessions/:id/generate-images', () => {
       `${ORIGIN}/api/sessions/${SID}/generate-images`,
       { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: 'a harbour' }) },
       {
-        DAL: { getSessionById: vi.fn(async () => ({ id: SID, userId: 'user_1', publicationId: null })) },
+        DAL: {
+          getSessionById: vi.fn(async () => ({ id: SID, userId: 'user_1', publicationId: null })),
+          getPublicationById: vi.fn(async () => null),
+        },
         FAL_API_KEY: 'k',
         IMAGE_BASE_URL: BASE,
         IMAGE_RATE_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
@@ -313,5 +316,27 @@ describe('POST /sessions/:id/generate-images', () => {
       expect(giveBack).not.toHaveBeenCalled()
       fetchSpy.mockRestore()
     })
+  })
+
+  it('makes the images in the shape the story’s blog shows them', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (input) =>
+        String(input).startsWith('https://fal.run/')
+          ? new Response(JSON.stringify({ images: [{ url: FAL }] }), { headers: { 'Content-Type': 'application/json' } })
+          : new Response(new Uint8Array(8), { headers: { 'Content-Type': 'image/jpeg' } }),
+      )
+    const getPublicationById = vi.fn(async () => ({ id: 'pub-1', templateId: 'one-signal' }))
+    const res = await call({
+      DAL: {
+        getSessionById: vi.fn(async () => ({ id: SID, userId: 'user_1', publicationId: 'pub-1' })),
+        getPublicationById,
+      },
+    })
+    expect(res.status).toBe(200)
+    expect(getPublicationById).toHaveBeenCalledWith('pub-1')
+    const falCall = fetchSpy.mock.calls.find(([input]) => String(input).startsWith('https://fal.run/'))
+    expect(JSON.parse((falCall?.[1] as RequestInit).body as string).image_size).toEqual({ width: 2560, height: 800 })
+    fetchSpy.mockRestore()
   })
 })

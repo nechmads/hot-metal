@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { MemoizedMarkdown } from '@/components/memoized-markdown'
 import { TiptapEditor, type TiptapEditorHandle } from '@/components/draft/TiptapEditor'
+import { templateImageSize } from '@hotmetal/content-core'
 import type { Session } from '@/lib/types'
 import { Icon } from '../../icons'
 import { Popover } from '../../shell/Popover'
@@ -314,7 +315,14 @@ export function DraftDoc({ session, draft, published, writing, onMoved, onCover,
           <MovePicker session={session} onMoved={onMoved} />
         )}
       </div>
-      <CoverImage sessionId={session.id} url={session.featuredImageUrl} hasDraft={hasDrafts} published={published} onChange={onCover} />
+      <CoverImage
+        sessionId={session.id}
+        url={session.featuredImageUrl}
+        shape={templateImageSize(pubs?.find((p) => p.id === session.publicationId)?.templateId)}
+        hasDraft={hasDrafts}
+        published={published}
+        onChange={onCover}
+      />
       {editing && content ? (
         <TitleInput key={content.version} initial={draft.titleSeed || session.title || ''} onChange={draft.rename} />
       ) : (

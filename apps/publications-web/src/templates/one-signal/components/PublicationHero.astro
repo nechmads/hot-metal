@@ -70,7 +70,7 @@ const hasStation = Boolean(tagline || description || socials.length > 0);
         <span class="sig-kick-n">001 / Lead dispatch</span>
         {kicker && <span class="sig-lbl">{kicker}</span>}
         {date && <span class="sig-lbl">Filed {date}</span>}
-        {/* The generated art is a 1024x1024 square and is often absent. When it
+        {/* The generated art is a 16:5 strip and is often absent. When it
             is, the filing log states the fact rather than inventing a graphic. */}
         {!featuredPost.featuredImage && <span class="sig-lbl">No image on file</span>}
       </div>

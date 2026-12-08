@@ -265,6 +265,8 @@ function PublishBody({
     )
   })
 
+  /** Shimmers a field while its text is still being written and the writer hasn't typed one. */
+  const generating = (k: Field) => (seoLoading && !fields[k].trim() ? 'gen' : undefined)
   /** A field's final value: the writer's text, else the generated one. */
   const value = (k: Field) => (edited.current[k] ? fieldsRef.current[k] : seoResult.current?.[k] || fieldsRef.current[k]).trim()
   const hook = useCallback(async () => {
@@ -464,9 +466,17 @@ function PublishBody({
           <details className="pdet" open={details} onToggle={(e) => setDetails(e.currentTarget.open)}>
             <summary>
               Post details
-              <span className="faint">
-                {blogHost(pub)}/{slug || '…'}
-              </span>
+              {seoLoading ? (
+                // Visible while the section is closed, which it usually is.
+                <span className="pgen">
+                  <span className="spin" aria-hidden="true" />
+                  <span className="pgen-t">Writing the hook, summary and tags…</span>
+                </span>
+              ) : (
+                <span className="faint">
+                  {blogHost(pub)}/{slug || '…'}
+                </span>
+              )}
             </summary>
             <div className="pfields">
               <label>
@@ -483,7 +493,7 @@ function PublishBody({
                 </span>
                 {!slugOk && <small className="bad">Use lowercase letters, numbers and single hyphens.</small>}
               </label>
-              <label>
+              <label className={generating('hook')}>
                 <span>Hook</span>
                 <textarea
                   rows={2}
@@ -493,7 +503,7 @@ function PublishBody({
                   onChange={(e) => setField('hook', e.target.value)}
                 />
               </label>
-              <label>
+              <label className={generating('excerpt')}>
                 <span>Summary</span>
                 <textarea
                   rows={3}
@@ -503,7 +513,7 @@ function PublishBody({
                   onChange={(e) => setField('excerpt', e.target.value)}
                 />
               </label>
-              <label>
+              <label className={generating('tags')}>
                 <span>Tags</span>
                 <input
                   value={fields.tags}

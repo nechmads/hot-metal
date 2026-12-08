@@ -178,8 +178,8 @@ const showContents = headings.length > 0;
   )}
 
   <div class="sig-read-col">
-    {/* Generated art is a 1024x1024 square; it is only ever cropped to a wide
-        strip here, and its absence is simply the absence of a strip. */}
+    {/* Generated art is made at 16:5 to fill this strip whole; anything else is
+        cropped to it, and its absence is simply the absence of a strip. */}
     {post.featuredImage && (
       <div class="sig-post-image">
         <img

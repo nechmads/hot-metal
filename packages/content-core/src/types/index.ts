@@ -22,8 +22,10 @@ export {
   PUBLICATION_TEMPLATE_IDS,
   DEFAULT_PUBLICATION_TEMPLATE_ID,
   isValidTemplateId,
+  templateImageSize,
+  DEFAULT_IMAGE_SIZE,
 } from './publication-templates'
-export type { PublicationTemplate, PublicationTemplateId } from './publication-templates'
+export type { PublicationTemplate, PublicationTemplateId, ImageSize } from './publication-templates'
 
 export type {
   ScoutSchedule,

@@ -379,7 +379,8 @@
 .v2 .addcover:hover { border-style: solid; border-color: var(--amber); background: var(--surface); color: var(--ink); box-shadow: 0 4px 12px rgba(217, 119, 6, .14) }
 .v2 .addcover:active { transform: scale(.97) }
 .v2 .coverdlg .opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0 4px }
-.v2 .coverdlg .opt { position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--sunk); box-shadow: 0 0 0 1px var(--line); transition: box-shadow .2s, transform .25s var(--ease); animation: v2-fadein .4s var(--ease) both }
+.v2 .coverdlg .opts.wide { grid-template-columns: minmax(0, 1fr) }
+.v2 .coverdlg .opt { position: relative; aspect-ratio: var(--opt-ratio, 1); border-radius: 14px; overflow: hidden; background: var(--sunk); box-shadow: 0 0 0 1px var(--line); transition: box-shadow .2s, transform .25s var(--ease); animation: v2-fadein .4s var(--ease) both }
 .v2 .coverdlg .opt:nth-child(2) { animation-delay: .06s } .v2 .coverdlg .opt:nth-child(3) { animation-delay: .12s } .v2 .coverdlg .opt:nth-child(4) { animation-delay: .18s }
 .v2 .coverdlg .opt img { width: 100%; height: 100%; object-fit: cover; display: block }
 .v2 .coverdlg button.opt { cursor: pointer }
@@ -652,11 +653,15 @@
 .v2 .pdet[open] summary::after { transform: rotate(225deg) translate(-2px, 0) }
 .v2 .pdet summary .faint { margin-left: auto; font-weight: 400; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0 }
 .v2 .pdet summary:hover { background: var(--sunk) }
+.v2 .pdet summary .pgen { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; min-width: 0; font-weight: 400; font-size: 12.5px; color: var(--amber-2); animation: v2-fadein .3s var(--ease) }
+.v2 .pdet summary .pgen-t { min-width: 0; overflow: hidden; text-overflow: ellipsis }
+.v2 .pdet summary .pgen .spin { width: 12px; height: 12px; border-radius: 50%; border: 1.6px solid var(--amber-line); border-top-color: var(--amber); animation: v2-spin .8s linear infinite; flex: none }
 .v2 .pfields { display: grid; gap: 12px; padding: 4px 14px 14px }
 .v2 .pfields label { display: grid; gap: 5px }
 .v2 .pfields label > span:first-child { font-size: 12.5px; color: var(--ink-2); font-weight: 500 }
 .v2 .pfields textarea, .v2 .pfields > label > input, .v2 .addr-in { width: 100%; border: 1px solid var(--line-2); border-radius: 10px; padding: 8px 10px; font-size: 14px; line-height: 1.45; background: var(--surface); outline: 0; resize: vertical; transition: border-color .2s, box-shadow .2s }
 .v2 .pfields textarea:focus, .v2 .pfields > label > input:focus, .v2 .addr-in:focus-within { border-color: var(--amber-line); box-shadow: 0 0 0 4px rgba(217, 119, 6, .08) }
+.v2 .pfields .gen textarea, .v2 .pfields .gen > input { background: linear-gradient(90deg, var(--surface) 0%, var(--amber-soft) 50%, var(--surface) 100%); background-size: 200% 100%; animation: v2-shimmer 1.6s linear infinite }
 .v2 .addr-in { display: flex; align-items: center; min-width: 0 }
 .v2 .addr-in .faint { flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px }
 .v2 .addr-in input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; padding: 0; font-size: 14px }

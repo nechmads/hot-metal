@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { describeFalFailure, downloadFalImage, FalImageError, generateSeedreamImages, IMAGE_SIZE, isFalMediaUrl, SEEDREAM_MODEL } from '../src/lib/fal-images'
+import { DEFAULT_IMAGE_SIZE, PUBLICATION_TEMPLATES, templateImageSize } from '@hotmetal/content-core'
+import { describeFalFailure, downloadFalImage, FalImageError, generateSeedreamImages, isFalMediaUrl, SEEDREAM_MODEL } from '../src/lib/fal-images'
 
 const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
 
@@ -27,9 +28,16 @@ describe('generateSeedreamImages', () => {
     expect(JSON.parse(init.body as string)).toMatchObject({
       prompt: 'a lighthouse',
       num_images: 1,
-      image_size: IMAGE_SIZE,
+      image_size: DEFAULT_IMAGE_SIZE,
       output_format: 'jpeg',
     })
+  })
+
+  it('makes images at the size it is given', async () => {
+    const fetcher = vi.fn(async () => ok({ images: [{ url: 'https://v3b.fal.media/a.jpeg' }] }))
+    await generateSeedreamImages({ apiKey: 'k', prompt: 'p', count: 1, fetcher, size: { width: 2560, height: 800 } })
+    const [, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit]
+    expect(JSON.parse(init.body as string).image_size).toEqual({ width: 2560, height: 800 })
   })
 
   it('takes the first image URL of each answer, and counts an answer without one as a failure', async () => {
@@ -102,6 +110,25 @@ describe('generateSeedreamImages', () => {
 
   it('describes a non-Error failure without throwing', () => {
     expect(describeFalFailure('boom')).toMatchObject({ errorName: 'string', error: 'boom', timedOut: false, status: 0 })
+  })
+})
+
+describe('template image sizes', () => {
+  it('stay within Seedream’s limits and fal’s cheaper price tier', () => {
+    for (const { id, imageSize } of [...PUBLICATION_TEMPLATES, { id: 'default', imageSize: DEFAULT_IMAGE_SIZE }]) {
+      const pixels = imageSize.width * imageSize.height
+      expect(pixels, id).toBeGreaterThanOrEqual(921_600)
+      expect(pixels, id).toBeLessThanOrEqual(1536 * 1536)
+      expect(Number.isInteger(imageSize.width) && Number.isInteger(imageSize.height), id).toBe(true)
+      expect(Math.max(imageSize.width / imageSize.height, imageSize.height / imageSize.width), id).toBeLessThanOrEqual(16)
+    }
+  })
+
+  it('match the shape each template shows, falling back to a square', () => {
+    expect(templateImageSize('one-signal')).toEqual({ width: 2560, height: 800 })
+    expect(templateImageSize('horizon')).toEqual({ width: 1280, height: 1280 })
+    expect(templateImageSize(null)).toEqual(DEFAULT_IMAGE_SIZE)
+    expect(templateImageSize('no-such-template')).toEqual(DEFAULT_IMAGE_SIZE)
   })
 })
 

@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { AnalyticsEvent, AnalyticsManager } from '@hotmetal/analytics'
+import type { ImageSize } from '@hotmetal/content-core'
 import { generateImagePrompt, generateImages, selectFeaturedImage, uploadInlineImage } from '@/lib/api'
 import type { GeneratedImage } from '@/lib/types'
 import { Icon } from '../../icons'
@@ -22,6 +23,8 @@ export function uploadProblem(file: File): string | null {
 interface CoverImageProps {
   sessionId: string
   url: string | null
+  /** The shape the story's blog shows its image in, which is what the server makes. */
+  shape: ImageSize
   /** The story has a draft to describe. */
   hasDraft: boolean
   /**
@@ -36,7 +39,7 @@ interface CoverImageProps {
  * The story's featured image, above the title: shown when there is one, with
  * Change and Remove; otherwise an "Add an image" button once there's a draft.
  */
-export function CoverImage({ sessionId, url, hasDraft, published, onChange }: CoverImageProps) {
+export function CoverImage({ sessionId, url, shape, hasDraft, published, onChange }: CoverImageProps) {
   const { toast } = useV2()
   const [open, setOpen] = useState(false)
   const [removing, setRemoving] = useState(false)
@@ -57,12 +60,14 @@ export function CoverImage({ sessionId, url, hasDraft, published, onChange }: Co
 
   // Kept outside the branches below so choosing an image (which swaps the
   // button for the figure) doesn't remount the dialog mid-close.
-  const dialog = open && <CoverDialog sessionId={sessionId} onChosen={onChange} onClose={() => setOpen(false)} />
+  const dialog = open && <CoverDialog sessionId={sessionId} shape={shape} onChosen={onChange} onClose={() => setOpen(false)} />
 
   let shown = null
   if (url) {
     shown = (
-      <figure className={`cover${removing ? ' going' : ''}`}>
+      // Never taller than 2:1 above the title, but a wider blog shape (One
+      // Signal's 16:5 strip) is shown whole rather than cropped further.
+      <figure className={`cover${removing ? ' going' : ''}`} style={{ aspectRatio: Math.max(shape.width / shape.height, 2) }}>
         <img src={url} alt="" />
         <figcaption className="coveract">
           <button type="button" className="vbtn sm" onClick={() => setOpen(true)}>
@@ -94,7 +99,17 @@ export function CoverImage({ sessionId, url, hasDraft, published, onChange }: Co
 type Phase = 'describe' | 'making' | 'choose'
 
 /** Describe an image (the partner suggests a description), make options, pick one; or upload your own. */
-function CoverDialog({ sessionId, onChosen, onClose }: { sessionId: string; onChosen: (url: string) => void; onClose: () => void }) {
+function CoverDialog({
+  sessionId,
+  shape,
+  onChosen,
+  onClose,
+}: {
+  sessionId: string
+  shape: ImageSize
+  onChosen: (url: string) => void
+  onClose: () => void
+}) {
   const { toast } = useV2()
   const heading = useId()
   const promptId = useId()
@@ -210,7 +225,15 @@ function CoverDialog({ sessionId, onChosen, onClose }: { sessionId: string; onCh
               />
             </>
           ) : (
-            <div className="opts" role="group" aria-label="Image options" aria-busy={phase === 'making' || undefined}>
+            <div
+              // Strips wider than 2:1 get a row each, or four would be too thin to judge.
+              className={`opts${shape.width / shape.height > 2 ? ' wide' : ''}`}
+              role="group"
+              aria-label="Image options"
+              aria-busy={phase === 'making' || undefined}
+              // Each option in the shape the blog shows it.
+              style={{ '--opt-ratio': `${shape.width} / ${shape.height}` } as CSSProperties}
+            >
               {phase === 'making'
                 ? Array.from({ length: OPTIONS }, (_, i) => <span key={i} className="opt making" aria-hidden="true" />)
                 : options.map((img, i) => (
