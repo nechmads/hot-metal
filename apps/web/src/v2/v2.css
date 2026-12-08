@@ -374,8 +374,10 @@
 .v2 .cover:hover .coveract, .v2 .cover:focus-within .coveract { opacity: 1; transform: none }
 .v2 .coveract .vbtn { background: rgba(255, 255, 255, .92); backdrop-filter: blur(6px); box-shadow: var(--sh) }
 @media (hover: none) { .v2 .coveract { opacity: 1; transform: none } }
-.v2 .addcover { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px; margin: -4px 0 10px -9px; border-radius: 999px; font-size: 12.5px; color: var(--ink-3); transition: background .2s, color .2s }
-.v2 .addcover:hover { background: var(--sunk); color: var(--ink) }
+/* A dashed amber pill, like an empty slot: easy to spot above the title, quieter than the draft. */
+.v2 .addcover { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px 0 11px; margin: 0 0 16px; border: 1px dashed var(--amber-line); border-radius: 999px; background: var(--amber-soft); font-size: 13.5px; font-weight: 500; color: var(--amber-2); transition: border-color .2s, background .2s, color .2s, box-shadow .2s, transform .18s var(--ease) }
+.v2 .addcover:hover { border-style: solid; border-color: var(--amber); background: var(--surface); color: var(--ink); box-shadow: 0 4px 12px rgba(217, 119, 6, .14) }
+.v2 .addcover:active { transform: scale(.97) }
 .v2 .coverdlg .opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0 4px }
 .v2 .coverdlg .opt { position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--sunk); box-shadow: 0 0 0 1px var(--line); transition: box-shadow .2s, transform .25s var(--ease); animation: v2-fadein .4s var(--ease) both }
 .v2 .coverdlg .opt:nth-child(2) { animation-delay: .06s } .v2 .coverdlg .opt:nth-child(3) { animation-delay: .12s } .v2 .coverdlg .opt:nth-child(4) { animation-delay: .18s }

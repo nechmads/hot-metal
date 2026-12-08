@@ -238,7 +238,7 @@ function CoverDialog({ sessionId, onChosen, onClose }: { sessionId: string; onCh
           )}
           {phase === 'making' && (
             <p className="optcap" role="status">
-              Making {OPTIONS} options. This takes about half a minute.
+              Making {OPTIONS} options. This can take up to a minute.
             </p>
           )}
           {phase === 'choose' && (
