@@ -33,9 +33,10 @@ export function useWriterChat({ sessionId, chatToken, onStateUpdate, onMessage }
     name: sessionId,
     onStateUpdate: stableOnStateUpdate,
     onMessage: stableOnMessage,
-    // Chat token is long-lived — no need to refresh on each connection
-    query: async () => ({ token: chatToken }),
-    queryDeps: [chatToken],
+    // A plain object, not an async function: the chat token never expires, and
+    // an async query makes useAgent re-run it every 5 minutes (its default
+    // cacheTtl) and on every reconnect, suspending the chat panel each time.
+    query: { token: chatToken },
   })
 
   const chat = useAgentChat({
