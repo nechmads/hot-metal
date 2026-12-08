@@ -1,29 +1,63 @@
 import { describe, expect, it, vi } from 'vitest'
-import { downloadFalImage, FalImageError, generateSeedreamImages, IMAGE_SIZE, isFalMediaUrl, SEEDREAM_MODEL } from '../src/lib/fal-images'
+import { describeFalFailure, downloadFalImage, FalImageError, generateSeedreamImages, IMAGE_SIZE, isFalMediaUrl, SEEDREAM_MODEL } from '../src/lib/fal-images'
 
 const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
 
 describe('generateSeedreamImages', () => {
-  it('calls Seedream 5.0 Pro on fal with the key, prompt, size and count', async () => {
-    const fetcher = vi.fn(async () => ok({ images: [{ url: 'https://v3b.fal.media/a.jpeg', content_type: 'image/jpeg' }] }))
-    await generateSeedreamImages({ apiKey: 'k1', prompt: 'a lighthouse', count: 4, fetcher })
+  it('calls Seedream 5.0 Pro on fal once per image, side by side, with the key, prompt and size', async () => {
+    let inFlight = 0
+    let most = 0
+    const fetcher = vi.fn(async () => {
+      most = Math.max(most, ++inFlight)
+      await new Promise((r) => setTimeout(r, 5))
+      inFlight--
+      return ok({ images: [{ url: 'https://v3b.fal.media/a.jpeg', content_type: 'image/jpeg' }] })
+    })
+    const { images, failures } = await generateSeedreamImages({ apiKey: 'k1', prompt: 'a lighthouse', count: 4, fetcher })
 
+    expect(fetcher).toHaveBeenCalledTimes(4)
+    expect(most).toBe(4)
+    expect(images).toHaveLength(4)
+    expect(failures).toEqual([])
     const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe(`https://fal.run/${SEEDREAM_MODEL}`)
     expect(init.method).toBe('POST')
     expect((init.headers as Record<string, string>).Authorization).toBe('Key k1')
+    expect(init.signal).toBeInstanceOf(AbortSignal)
     expect(JSON.parse(init.body as string)).toMatchObject({
       prompt: 'a lighthouse',
-      num_images: 4,
+      num_images: 1,
       image_size: IMAGE_SIZE,
       output_format: 'jpeg',
     })
   })
 
-  it('returns each image URL, skipping ones without a URL', async () => {
-    const fetcher = vi.fn(async () => ok({ images: [{ url: 'https://x/1.jpeg' }, { url: '' }, null, { url: 'https://x/2.png' }] }))
-    const images = await generateSeedreamImages({ apiKey: 'k', prompt: 'p', count: 3, fetcher })
-    expect(images).toEqual(['https://x/1.jpeg', 'https://x/2.png'])
+  it('takes the first image URL of each answer, and counts an answer without one as a failure', async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(ok({ images: [{ url: '' }, null, { url: 'https://x/1.jpeg' }] }))
+      .mockResolvedValueOnce(ok({ images: [] }))
+      .mockResolvedValueOnce(ok({ images: [{ url: 'https://x/2.png' }] }))
+    const { images, failures } = await generateSeedreamImages({ apiKey: 'k', prompt: 'p', count: 3, fetcher: fetcher as unknown as typeof fetch })
+    expect(images.sort()).toEqual(['https://x/1.jpeg', 'https://x/2.png'])
+    expect(failures).toHaveLength(1)
+    expect((failures[0].error as Error).message).toContain('no images')
+  })
+
+  it('keeps the images that were made when other calls fail or time out', async () => {
+    const timeout = new DOMException('The operation was aborted due to timeout', 'TimeoutError')
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(ok({ images: [{ url: 'https://x/1.jpeg' }] }))
+      .mockRejectedValueOnce(timeout)
+      .mockResolvedValueOnce(new Response('down', { status: 500 }))
+    const { images, failures } = await generateSeedreamImages({ apiKey: 'k', prompt: 'p', count: 3, fetcher: fetcher as unknown as typeof fetch })
+    expect(images).toEqual(['https://x/1.jpeg'])
+    expect(failures).toHaveLength(2)
+    for (const f of failures) expect(f.durationMs).toBeGreaterThanOrEqual(0)
+    const described = failures.map((f) => describeFalFailure(f.error))
+    expect(described).toContainEqual(expect.objectContaining({ errorName: 'TimeoutError', timedOut: true, status: 0, unbilled: false }))
+    expect(described).toContainEqual(expect.objectContaining({ errorName: 'FalImageError', timedOut: false, status: 500, detail: 'down' }))
   })
 
   it('says the description was refused when fal’s safety check blocks it', async () => {
@@ -31,9 +65,14 @@ describe('generateSeedreamImages', () => {
       detail: [{ loc: ['body', 'prompt'], msg: 'flagged', type: 'content_policy_violation', input: 'my private prompt' }],
     })
     const fetcher = vi.fn(async () => new Response(body, { status: 422 }))
-    const err = await generateSeedreamImages({ apiKey: 'k', prompt: 'p', count: 4, fetcher }).catch((e) => e)
+    const { images, failures } = await generateSeedreamImages({ apiKey: 'k', prompt: 'p', count: 4, fetcher })
+    expect(images).toEqual([])
+    expect(failures).toHaveLength(4)
+    const err = failures[0].error as FalImageError
     expect(err).toBeInstanceOf(FalImageError)
     expect(err.rejected).toBe(true)
+    expect(err.unbilled).toBe(true)
+    expect(err.status).toBe(422)
     expect(err.detail).toBe('content_policy_violation: flagged')
     expect(err.detail).not.toContain('private prompt')
   })
@@ -45,23 +84,24 @@ describe('generateSeedreamImages', () => {
       [400, '{"detail":"bad"}'],
       [500, 'down'],
     ] as const) {
-      const err = await generateSeedreamImages({
+      const { failures } = await generateSeedreamImages({
         apiKey: 'k',
         prompt: 'p',
-        count: 4,
+        count: 1,
         fetcher: vi.fn(async () => new Response(body, { status })),
-      }).catch((e) => e)
+      })
+      const err = failures[0].error as FalImageError
       expect(err).toBeInstanceOf(FalImageError)
       expect(err.rejected).toBe(false)
       expect(err.unbilled).toBe(status < 500)
+      expect(err.status).toBe(status)
       expect(err.message).toContain(String(status))
       expect(err.detail).toBe(status === 422 ? 'value_error: too small' : body)
     }
   })
 
-  it('fails when fal returns no images', async () => {
-    const fetcher = vi.fn(async () => ok({ images: [] }))
-    await expect(generateSeedreamImages({ apiKey: 'k', prompt: 'p', count: 4, fetcher })).rejects.toThrow('no images')
+  it('describes a non-Error failure without throwing', () => {
+    expect(describeFalFailure('boom')).toMatchObject({ errorName: 'string', error: 'boom', timedOut: false, status: 0 })
   })
 })
 

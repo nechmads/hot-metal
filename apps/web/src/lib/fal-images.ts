@@ -2,8 +2,11 @@
  * Image generation through fal.ai with ByteDance Seedream 5.0 Pro
  * (https://fal.ai/models/bytedance/seedream/v5/pro/text-to-image).
  *
- * One synchronous call returns every image. The returned URLs live on fal's
- * CDN, which doesn't promise to keep them, so callers copy the images to R2.
+ * Each image is its own synchronous call, and the calls run side by side.
+ * Asking one call for several images makes them one after another: on
+ * 2026-12-08 a single call for four 1280² images took 141 seconds. The
+ * returned URLs live on fal's CDN, which doesn't promise to keep them, so
+ * callers copy the images to R2.
  */
 
 export const SEEDREAM_MODEL = 'bytedance/seedream/v5/pro/text-to-image'
@@ -29,6 +32,8 @@ export class FalImageError extends Error {
      * cost nothing. Timeouts, 5xx answers and network errors may still be billed.
      */
     readonly unbilled = false,
+    /** fal's HTTP status, or 0 when fal answered but returned no image. */
+    readonly status = 0,
   ) {
     super(message)
     this.name = 'FalImageError'
@@ -65,24 +70,28 @@ interface GenerateOptions {
   prompt: string
   count: number
   fetcher?: typeof fetch
-  /** fal answers in about 10–40 seconds; give up well before the browser does. */
+  /**
+   * How long one call may take. The browser waits as long as it needs to and a
+   * Worker's fetch has no time limit of its own, so this only stops a call
+   * that has hung. Generous, because giving up doesn't stop fal billing.
+   */
   timeoutMs?: number
 }
 
-export async function generateSeedreamImages({
+/** One image from Seedream, or a FalImageError (or a fetch/timeout error). */
+async function requestSeedreamImage({
   apiKey,
   prompt,
-  count,
-  fetcher = fetch,
-  timeoutMs = 90_000,
-}: GenerateOptions): Promise<string[]> {
+  fetcher,
+  timeoutMs,
+}: Required<Omit<GenerateOptions, 'count'>>): Promise<string> {
   const res = await fetcher(ENDPOINT, {
     method: 'POST',
     headers: { Authorization: `Key ${apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       prompt,
       image_size: IMAGE_SIZE,
-      num_images: count,
+      num_images: 1,
       output_format: 'jpeg',
       enhance_prompt_mode: 'standard',
       enable_safety_checker: true,
@@ -94,15 +103,66 @@ export async function generateSeedreamImages({
     const { types, summary } = readError(await res.text().catch(() => ''))
     // Only a safety refusal is the writer's to fix; any other refusal is ours.
     if (res.status === 422 && types.includes('content_policy_violation')) {
-      throw new FalImageError('Couldn’t make images from that description. Try describing it differently.', true, summary, true)
+      throw new FalImageError(
+        'Couldn’t make images from that description. Try describing it differently.',
+        true,
+        summary,
+        true,
+        res.status,
+      )
     }
-    throw new FalImageError(`Image service error ${res.status}`, false, summary, res.status >= 400 && res.status < 500)
+    throw new FalImageError(`Image service error ${res.status}`, false, summary, res.status >= 400 && res.status < 500, res.status)
   }
 
   const data = (await res.json()) as { images?: { url?: unknown }[] }
-  const images = (data.images ?? []).flatMap((img) => (typeof img?.url === 'string' && img.url ? [img.url] : []))
-  if (!images.length) throw new FalImageError('The image service returned no images.', false)
-  return images
+  const url = (data.images ?? []).map((img) => img?.url).find((u): u is string => typeof u === 'string' && !!u)
+  if (!url) throw new FalImageError('The image service returned no images.', false)
+  return url
+}
+
+export interface SeedreamResult {
+  /** fal's URLs of the images made, in no particular order. */
+  images: string[]
+  /** Why each of the other calls failed, and how long it ran. */
+  failures: { error: unknown; durationMs: number }[]
+}
+
+/** Make `count` images, one call each, side by side. Never throws: failures come back in `failures`. */
+export async function generateSeedreamImages({
+  apiKey,
+  prompt,
+  count,
+  fetcher = fetch,
+  timeoutMs = 180_000,
+}: GenerateOptions): Promise<SeedreamResult> {
+  const images: string[] = []
+  const failures: SeedreamResult['failures'] = []
+  await Promise.all(
+    Array.from({ length: count }, async () => {
+      const start = Date.now()
+      try {
+        images.push(await requestSeedreamImage({ apiKey, prompt, fetcher, timeoutMs }))
+      } catch (error) {
+        failures.push({ error, durationMs: Date.now() - start })
+      }
+    }),
+  )
+  return { images, failures }
+}
+
+/** A failed call, as scalar fields for the logs. */
+export function describeFalFailure(err: unknown) {
+  const fal = err instanceof FalImageError ? err : null
+  const errorName = err instanceof Error ? err.name : typeof err
+  return {
+    errorName,
+    error: err instanceof Error ? err.message : String(err),
+    timedOut: errorName === 'TimeoutError',
+    status: fal?.status ?? 0,
+    rejected: fal?.rejected ?? false,
+    unbilled: fal?.unbilled ?? false,
+    detail: fal?.detail ?? '',
+  }
 }
 
 /** Larger than any 1280² image Seedream returns; guards what we copy to R2. */

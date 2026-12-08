@@ -200,7 +200,10 @@ describe('POST /sessions/:id/generate-images', () => {
     const res = await call()
     expect(res.status).toBe(200)
     const { images: out } = (await res.json()) as { images: { id: string; url: string }[] }
-    expect(out).toHaveLength(1)
+    // One fal call per image, each copied to R2.
+    expect(fetchSpy.mock.calls.filter(([input]) => String(input).startsWith('https://fal.run/'))).toHaveLength(4)
+    expect(out).toHaveLength(4)
+    expect(put).toHaveBeenCalledTimes(4)
     const [key] = put.mock.calls[0] as [string]
     expect(key).toMatch(new RegExp(`^sessions/${SID}/[0-9a-f-]+\\.jpg$`))
     expect(out[0].url).toBe(`${BASE}/${key}`)
@@ -213,9 +216,10 @@ describe('POST /sessions/:id/generate-images', () => {
     const body = JSON.stringify({
       detail: [{ loc: ['body', 'prompt'], msg: 'flagged', type: 'content_policy_violation', input: 'secret prompt' }],
     })
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(body, { status: 422 }))
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(body, { status: 422 }))
     const res = await call()
     expect(res.status).toBe(422)
+    expect(((await res.json()) as { error: string }).error).toContain('Try describing it differently')
     expect(giveBack).toHaveBeenCalledOnce()
     fetchSpy.mockRestore()
   })
@@ -242,7 +246,7 @@ describe('POST /sessions/:id/generate-images', () => {
       [503, false],
     ] as const) {
       giveBack.mockClear()
-      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"detail":"x"}', { status }))
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('{"detail":"x"}', { status }))
       expect((await call()).status).toBe(502)
       expect(giveBack.mock.calls.length, String(status)).toBe(refunded ? 1 : 0)
       fetchSpy.mockRestore()
@@ -252,5 +256,62 @@ describe('POST /sessions/:id/generate-images', () => {
     expect((await call()).status).toBe(502)
     expect(giveBack).not.toHaveBeenCalled()
     fetchSpy.mockRestore()
+  })
+
+  it('returns the images that were made when some fal calls fail, and keeps the request counted', async () => {
+    let n = 0
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      if (!String(input).startsWith('https://fal.run/')) return new Response(new Uint8Array(8), { headers: { 'Content-Type': 'image/jpeg' } })
+      n++
+      if (n === 1) throw new DOMException('The operation was aborted due to timeout', 'TimeoutError')
+      if (n === 2) return new Response('down', { status: 500 })
+      return new Response(JSON.stringify({ images: [{ url: FAL }] }), { headers: { 'Content-Type': 'application/json' } })
+    })
+    const res = await call()
+    expect(res.status).toBe(200)
+    expect(((await res.json()) as { images: unknown[] }).images).toHaveLength(2)
+    expect(giveBack).not.toHaveBeenCalled()
+    fetchSpy.mockRestore()
+  })
+
+  it('gives the request back only when every fal call was turned down outright', async () => {
+    let n = 0
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      ++n === 1 ? new Response('down', { status: 500 }) : new Response('{"detail":"x"}', { status: 400 }),
+    )
+    expect((await call()).status).toBe(502)
+    expect(giveBack).not.toHaveBeenCalled()
+    fetchSpy.mockRestore()
+  })
+
+  describe('when fal refuses some calls on safety grounds', () => {
+    const refusal = JSON.stringify({ detail: [{ msg: 'flagged', type: 'content_policy_violation' }] })
+    function mixed(other: () => Promise<Response>) {
+      let n = 0
+      return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+        if (!String(input).startsWith('https://fal.run/')) return new Response(new Uint8Array(8), { headers: { 'Content-Type': 'image/jpeg' } })
+        return ++n === 1 ? new Response(refusal, { status: 422 }) : other()
+      })
+    }
+
+    it('still returns the images that were made, and keeps the request counted', async () => {
+      const fetchSpy = mixed(async () => new Response(JSON.stringify({ images: [{ url: FAL }] }), { headers: { 'Content-Type': 'application/json' } }))
+      const res = await call()
+      expect(res.status).toBe(200)
+      expect(((await res.json()) as { images: unknown[] }).images).toHaveLength(3)
+      expect(giveBack).not.toHaveBeenCalled()
+      fetchSpy.mockRestore()
+    })
+
+    it('tells the writer to rephrase when nothing was made, but keeps counting calls that may be billed', async () => {
+      const fetchSpy = mixed(async () => {
+        throw new DOMException('The operation was aborted due to timeout', 'TimeoutError')
+      })
+      const res = await call()
+      expect(res.status).toBe(422)
+      expect(((await res.json()) as { error: string }).error).toContain('Try describing it differently')
+      expect(giveBack).not.toHaveBeenCalled()
+      fetchSpy.mockRestore()
+    })
   })
 })

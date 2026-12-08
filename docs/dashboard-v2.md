@@ -775,9 +775,15 @@ Built on branch `feat/v2-missing-capabilities` so v2 can replace classic.
 
 - **Model.** ByteDance Seedream 5.0 Pro on fal.ai
   (`bytedance/seedream/v5/pro/text-to-image`, `lib/fal-images.ts`), replacing
-  Workers AI Flux. One synchronous call makes four 1280×1280 JPEGs (about
-  $0.07 each, in fal's cheaper tier up to 1536²). It needs the `FAL_API_KEY`
-  secret; without it `generate-images` answers 503.
+  Workers AI Flux. Four 1280×1280 JPEGs (about $0.07 each, in fal's cheaper
+  tier up to 1536²), each from its own synchronous call, all four side by
+  side. Asking one call for four makes them one after another: on 2026-12-08
+  that took 141 seconds, past the old 90-second limit, so the writer waited
+  90 seconds, got nothing, and fal still made and billed all four. Each call
+  now has 180 seconds. A Worker's fetch has no time limit of its own while
+  the browser stays connected, so this limit only stops a call that hung.
+  When some calls fail, the writer gets the images that were made. It needs
+  the `FAL_API_KEY` secret; without it `generate-images` answers 503.
 - **Storage.** fal's result URLs aren't kept for good, so each image is copied
   to R2 at `sessions/{id}/{uuid}.jpg|png`. Downloads must stay on
   `*.fal.media` over https (redirects are followed by hand and checked each
@@ -787,12 +793,21 @@ Built on branch `feat/v2-missing-capabilities` so v2 can replace classic.
   location. The exact cap is the `ImageQuota` Durable Object, one per writer,
   which counts requests per UTC day against the tier's
   `imageGenerationsPerDay` (Creator 10, Growth 30, Enterprise 100; each request
-  makes four images). A request is given back only when fal turned it down
-  outright (4xx). A timeout, a 5xx answer or a failed download may still have
-  been billed, so it counts.
+  makes four images). A request is given back only when fal turned down
+  every call outright (4xx). A timeout, a 5xx answer or a failed download may
+  still have been billed, so it counts.
 - **Errors.** Only fal's safety refusal (`content_policy_violation`) reaches
   the writer ("Try describing it differently"); anything else is a 502. The
   logs keep fal's error types and messages but not the echoed prompt.
+- **Logs** (Workers Logs and Axiom, `component: images`). Each failed fal
+  call: `generate-images: a fal request failed` with `durationMs`,
+  `errorName`, `timedOut`, `status`, `rejected`, `unbilled` and `detail`.
+  No image at all: `generate-images error` (`failed`, `durationMs`, the first
+  failure's reason). Images made but none stored: `generate-images error: no
+  image could be stored`. Success: `generate-images done` with `durationMs`,
+  `generateMs`, `requested`, `generated` and `stored`. The usage report
+  (`image_generate`) adds `maybe_billed_failures`: failed calls fal may still
+  bill. A request where no image was made sends no usage report.
 - **Choosing.** `select-image` takes an image only at an address this app
   handed out for the session (`IMAGE_BASE_URL/sessions/{id}/…`, or
   `{origin}/api/images/sessions/{id}/…` in dev), which must exist in R2. It
