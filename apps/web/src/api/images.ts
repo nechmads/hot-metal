@@ -7,6 +7,7 @@ import type { WriterAgent } from '../agent/writer-agent'
 import { createImagePrompt } from '../lib/writing'
 import { describeFalFailure, downloadFalImage, FalImageError, generateSeedreamImages, SEEDREAM_MODEL } from '../lib/fal-images'
 import { getTierLimits, logger } from '@hotmetal/shared'
+import { templateImageSize } from '@hotmetal/content-core'
 import { createWilsonMiddleware, reportLlmUsage } from '@hotmetal/shared/server'
 
 const images = new Hono<AppEnv>()
@@ -83,6 +84,10 @@ images.post('/sessions/:sessionId/generate-images', async (c) => {
     return c.json({ error: 'Image generation isn’t available right now.' }, 503)
   }
 
+  // Made in the shape the story's blog shows it, so it isn't cropped there.
+  const publication = session.publicationId ? await c.env.DAL.getPublicationById(session.publicationId) : null
+  const size = templateImageSize(publication?.templateId)
+
   // Each request costs real money on fal. The rate limiter stops bursts (it is
   // approximate); the writer's ImageQuota object holds the exact daily cap.
   const userId = c.get('userId')
@@ -97,7 +102,7 @@ images.post('/sessions/:sessionId/generate-images', async (c) => {
     return c.json({ error: 'You’ve made all the images you can today. You can make more tomorrow, or upload your own.' }, 429)
   }
   const imageGenStart = Date.now()
-  const { images: generated, failures } = await generateSeedreamImages({ apiKey, prompt: body.prompt.trim(), count: IMAGE_COUNT })
+  const { images: generated, failures } = await generateSeedreamImages({ apiKey, prompt: body.prompt.trim(), count: IMAGE_COUNT, size })
   const genMs = Date.now() - imageGenStart
   for (const { error, durationMs } of failures) {
     logger('web').warn('generate-images: a fal request failed', {
@@ -178,6 +183,8 @@ images.post('/sessions/:sessionId/generate-images', async (c) => {
     durationMs: Date.now() - imageGenStart,
     generateMs: genMs,
     requested: IMAGE_COUNT,
+    width: size.width,
+    height: size.height,
     generated: generated.length,
     stored: imageEntries.length,
   }

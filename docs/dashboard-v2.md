@@ -382,7 +382,9 @@ is editing, the room saves first and stays put if the save fails.
 - "Post details" (closed by default, opens itself if the address is invalid)
   holds the address, hook, summary and tags. The hook, summary and tags are
   written by `generateSeo` as the dialog opens; anything the writer types
-  wins. Publish waits up to 12 seconds for them, then goes without.
+  wins. Publish waits up to 12 seconds for them, then goes without. While
+  they're being written, the closed "Post details" row shows a spinner and
+  "Writing the hook, summary and tags…", and the empty fields shimmer.
 - "Also share on" LinkedIn and X. Turning one on writes the post from the hook
   (`generateTweet`, `generateLinkedInPost` in link mode); the writer can edit
   it. The X box counts down from 256 because the server adds the link and
@@ -775,8 +777,8 @@ Built on branch `feat/v2-missing-capabilities` so v2 can replace classic.
 
 - **Model.** ByteDance Seedream 5.0 Pro on fal.ai
   (`bytedance/seedream/v5/pro/text-to-image`, `lib/fal-images.ts`), replacing
-  Workers AI Flux. Four 1280×1280 JPEGs (about $0.07 each, in fal's cheaper
-  tier up to 1536²), each from its own synchronous call, all four side by
+  Workers AI Flux. Four JPEGs (about $0.07 each, in fal's cheaper tier up to
+  1536²), each from its own synchronous call, all four side by
   side. Asking one call for four makes them one after another: on 2026-12-08
   that took 141 seconds, past the old 90-second limit, so the writer waited
   90 seconds, got nothing, and fal still made and billed all four. Each call
@@ -784,6 +786,17 @@ Built on branch `feat/v2-missing-capabilities` so v2 can replace classic.
   the browser stays connected, so this limit only stops a call that hung.
   When some calls fail, the writer gets the images that were made. It needs
   the `FAL_API_KEY` secret; without it `generate-images` answers 503.
+- **Shape.** Images are made in the shape the story's blog shows them:
+  `imageSize` on each entry of `PUBLICATION_TEMPLATES` (content-core),
+  read with `templateImageSize`. One Signal 2560×800 (its 16:5 strip),
+  Starter and Cover Stock 2048×1024, Editorial 1728×1152, Bold 1792×1120,
+  Horizon, Poster and Press Machine 1280×1280. A story with no blog, or an
+  unknown template, gets the 1280×1280 square. Before 2026-12-08 every image
+  was square, and One Signal cropped it to a third of its height. Each size
+  stays within Seedream's limits (921,600 to 4,624,220 pixels, aspect up to
+  16:1) and fal's cheaper tier; a test checks this. The dialog shows the
+  options in that shape, and the image above the title is shown at 2:1, or
+  wider when the blog's shape is wider.
 - **Storage.** fal's result URLs aren't kept for good, so each image is copied
   to R2 at `sessions/{id}/{uuid}.jpg|png`. Downloads must stay on
   `*.fal.media` over https (redirects are followed by hand and checked each

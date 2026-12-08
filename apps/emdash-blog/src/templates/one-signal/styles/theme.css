@@ -161,8 +161,8 @@ html.one-signal body {
 }
 
 /* The one image treatment this design allows: a wide horizontal strip. The
-   generated art is a 1024x1024 square, so it is always cropped to 16:5 and
-   never shown at its own proportions. */
+   art is generated at 16:5 for this template (2560x800, see PUBLICATION_TEMPLATES
+   in content-core); older or uploaded images of another shape are cropped. */
 .sig-strip {
   display: block;
   width: 100%;

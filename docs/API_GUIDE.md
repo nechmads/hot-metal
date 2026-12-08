@@ -798,7 +798,9 @@ from the latest draft. No body. Returns `{ "prompt": "A lone lighthouse…" }`.
 502 when no prompt could be written.
 
 **`POST /api/sessions/:id/generate-images`** makes four options from a
-description and copies them to Hot Metal's image storage.
+description and copies them to Hot Metal's image storage. They're made in the
+shape the story's blog shows its image (for example 2560×800 for One Signal's
+16:5 strip, 1280×1280 for square templates, or a story with no blog).
 
 | Field | Type | Meaning |
 |---|---|---|
