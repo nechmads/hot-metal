@@ -88,6 +88,7 @@ When the agent uses tools (research, web search, saving drafts, etc.), the chat 
 | `get_current_draft` | Reading draft |
 | `list_drafts` | Listing drafts |
 | `publish_to_cms` | Publishing |
+| `generate_image` | Making an image |
 | `ask_question` | Asking a follow-up |
 
 ## API Client
@@ -116,7 +117,7 @@ Tools available to the LLM during conversation:
 
 | Tool | Description |
 |------|-------------|
-| `save_draft` | Save content as new draft version (auto-increments) |
+| `save_draft` | Save content as new draft version (auto-increments). Refuses a version that drops an image of the current one unless its URL is in `removedImages` |
 | `get_current_draft` | Retrieve latest draft for review |
 | `list_drafts` | List all draft versions with metadata |
 | `publish_to_cms` | Push final draft to CMS as published post (first publish only: a live story is updated with "Update post") |
@@ -126,6 +127,7 @@ Tools available to the LLM during conversation:
 | `research_topic` | Deep multi-source research via Alexander AI |
 | `crawl_url` | Fetch and parse a URL via Alexander AI |
 | `generate_title` | Generate title alternatives |
+| `generate_image` | Make one image (Nano Banana 3) for inside the article; only when the story's blog allows it (`writerImagesEnabled`) |
 
 ## Writing Phases
 

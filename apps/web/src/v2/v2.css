@@ -380,6 +380,7 @@
 .v2 .addcover:active { transform: scale(.97) }
 .v2 .coverdlg .opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0 4px }
 .v2 .coverdlg .opts.wide { grid-template-columns: minmax(0, 1fr) }
+.v2 .coverdlg .aspects { margin-top: 12px }
 .v2 .coverdlg .opt { position: relative; aspect-ratio: var(--opt-ratio, 1); border-radius: 14px; overflow: hidden; background: var(--sunk); box-shadow: 0 0 0 1px var(--line); transition: box-shadow .2s, transform .25s var(--ease); animation: v2-fadein .4s var(--ease) both }
 .v2 .coverdlg .opt:nth-child(2) { animation-delay: .06s } .v2 .coverdlg .opt:nth-child(3) { animation-delay: .12s } .v2 .coverdlg .opt:nth-child(4) { animation-delay: .18s }
 .v2 .coverdlg .opt img { width: 100%; height: 100%; object-fit: cover; display: block }

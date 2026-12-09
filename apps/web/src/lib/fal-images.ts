@@ -1,18 +1,31 @@
 import { DEFAULT_IMAGE_SIZE, type ImageSize } from '@hotmetal/content-core'
 
 /**
- * Image generation through fal.ai with ByteDance Seedream 5.0 Pro
- * (https://fal.ai/models/bytedance/seedream/v5/pro/text-to-image).
+ * Image generation through fal.ai with two models:
+ * - ByteDance Seedream 5.0 Pro for cover images
+ *   (https://fal.ai/models/bytedance/seedream/v5/pro/text-to-image), made in
+ *   the blog template's exact pixel size;
+ * - Google Nano Banana 3 for images inside the article
+ *   (https://fal.ai/models/google/nano-banana-3), which draws diagrams, charts
+ *   and labels accurately, made at an aspect ratio.
  *
  * Each image is its own synchronous call, and the calls run side by side.
  * Asking one call for several images makes them one after another: on
- * 2026-12-08 a single call for four 1280² images took 141 seconds. The
- * returned URLs live on fal's CDN, which doesn't promise to keep them, so
+ * 2026-12-08 a single Seedream call for four 1280² images took 141 seconds.
+ * The returned URLs live on fal's CDN, which doesn't promise to keep them, so
  * callers copy the images to R2.
  */
 
 export const SEEDREAM_MODEL = 'bytedance/seedream/v5/pro/text-to-image'
-const ENDPOINT = `https://fal.run/${SEEDREAM_MODEL}`
+export const NANO_BANANA_MODEL = 'google/nano-banana-3'
+
+/** The shapes an image in the article can take (Nano Banana's `aspect_ratio`). */
+export const INLINE_ASPECTS = ['16:9', '4:3', '1:1', '4:5'] as const
+export type InlineAspect = (typeof INLINE_ASPECTS)[number]
+
+export function isInlineAspect(value: unknown): value is InlineAspect {
+  return typeof value === 'string' && (INLINE_ASPECTS as readonly string[]).includes(value)
+}
 
 /** Why fal turned a request down, in words a writer can act on. */
 export class FalImageError extends Error {
@@ -60,16 +73,23 @@ function readError(body: string): { types: string[]; summary: string } {
   return { types: [], summary: body.slice(0, 300) }
 }
 
+/** What one image is made with: Seedream at a pixel size, or Nano Banana at an aspect ratio. */
+export type FalImageSpec =
+  | {
+      model: typeof SEEDREAM_MODEL
+      /**
+       * Width and height in pixels: the blog template's shape
+       * (`templateImageSize` in content-core), since a square cropped to a 16:5
+       * strip loses most of the picture. Defaults to a square.
+       */
+      size?: ImageSize
+    }
+  | { model: typeof NANO_BANANA_MODEL; aspect: InlineAspect }
+
 interface GenerateOptions {
   apiKey: string
   prompt: string
   count: number
-  /**
-   * Width and height in pixels: the blog template's shape
-   * (`templateImageSize` in content-core), since a square cropped to a 16:5
-   * strip loses most of the picture. Defaults to a square.
-   */
-  size?: ImageSize
   fetcher?: typeof fetch
   /**
    * How long one call may take. The browser waits as long as it needs to and a
@@ -77,28 +97,45 @@ interface GenerateOptions {
    * that has hung. Generous, because giving up doesn't stop fal billing.
    */
   timeoutMs?: number
+  /** Stops waiting for fal when the caller gives up (an Autopilot run that ran out of time). */
+  signal?: AbortSignal
 }
 
-/** One image from Seedream, or a FalImageError (or a fetch/timeout error). */
-async function requestSeedreamImage({
-  apiKey,
-  prompt,
-  fetcher,
-  timeoutMs,
-  size,
-}: Required<Omit<GenerateOptions, 'count'>>): Promise<string> {
-  const res = await fetcher(ENDPOINT, {
+/** The request body for one image. */
+function requestBody(spec: FalImageSpec, prompt: string): Record<string, unknown> {
+  if (spec.model === NANO_BANANA_MODEL) {
+    return {
+      prompt,
+      aspect_ratio: spec.aspect,
+      num_images: 1,
+      // 1K is 1344×756 at 16:9: sharp at a blog's column width on a retina
+      // screen. WebP was about 15× smaller than PNG for a diagram, with the
+      // lettering just as crisp (checked 2026-12-09).
+      resolution: '1K',
+      output_format: 'webp',
+    }
+  }
+  const size = spec.size ?? DEFAULT_IMAGE_SIZE
+  return {
+    prompt,
+    image_size: { width: size.width, height: size.height },
+    num_images: 1,
+    output_format: 'jpeg',
+    enhance_prompt_mode: 'standard',
+    enable_safety_checker: true,
+  }
+}
+
+/** One image from fal, or a FalImageError (or a fetch/timeout error). */
+async function requestFalImage(
+  spec: FalImageSpec,
+  { apiKey, prompt, fetcher, timeoutMs, signal }: Required<Omit<GenerateOptions, 'count' | 'signal'>> & { signal?: AbortSignal },
+): Promise<string> {
+  const res = await fetcher(`https://fal.run/${spec.model}`, {
     method: 'POST',
     headers: { Authorization: `Key ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      prompt,
-      image_size: { width: size.width, height: size.height },
-      num_images: 1,
-      output_format: 'jpeg',
-      enhance_prompt_mode: 'standard',
-      enable_safety_checker: true,
-    }),
-    signal: AbortSignal.timeout(timeoutMs),
+    body: JSON.stringify(requestBody(spec, prompt)),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
   })
 
   if (!res.ok) {
@@ -116,13 +153,21 @@ async function requestSeedreamImage({
     throw new FalImageError(`Image service error ${res.status}`, false, summary, res.status >= 400 && res.status < 500, res.status)
   }
 
-  const data = (await res.json()) as { images?: { url?: unknown }[] }
+  const data = (await res.json()) as { images?: { url?: unknown }[]; description?: unknown }
   const url = (data.images ?? []).map((img) => img?.url).find((u): u is string => typeof u === 'string' && !!u)
-  if (!url) throw new FalImageError('The image service returned no images.', false)
-  return url
+  if (url) return url
+  // Nano Banana answers a prompt it won't draw with text and no image.
+  if (spec.model === NANO_BANANA_MODEL) {
+    throw new FalImageError(
+      'Couldn’t make an image from that description. Try describing it differently.',
+      true,
+      typeof data.description === 'string' ? data.description.slice(0, 300) : '',
+    )
+  }
+  throw new FalImageError('The image service returned no images.', false)
 }
 
-export interface SeedreamResult {
+export interface FalImagesResult {
   /** fal's URLs of the images made, in no particular order. */
   images: string[]
   /** Why each of the other calls failed, and how long it ran. */
@@ -130,27 +175,28 @@ export interface SeedreamResult {
 }
 
 /** Make `count` images, one call each, side by side. Never throws: failures come back in `failures`. */
-export async function generateSeedreamImages({
-  apiKey,
-  prompt,
-  count,
-  fetcher = fetch,
-  timeoutMs = 180_000,
-  size = DEFAULT_IMAGE_SIZE,
-}: GenerateOptions): Promise<SeedreamResult> {
+export async function generateFalImages(
+  spec: FalImageSpec,
+  { apiKey, prompt, count, fetcher = fetch, timeoutMs = 180_000, signal }: GenerateOptions,
+): Promise<FalImagesResult> {
   const images: string[] = []
-  const failures: SeedreamResult['failures'] = []
+  const failures: FalImagesResult['failures'] = []
   await Promise.all(
     Array.from({ length: count }, async () => {
       const start = Date.now()
       try {
-        images.push(await requestSeedreamImage({ apiKey, prompt, fetcher, timeoutMs, size }))
+        images.push(await requestFalImage(spec, { apiKey, prompt, fetcher, timeoutMs, signal }))
       } catch (error) {
         failures.push({ error, durationMs: Date.now() - start })
       }
     }),
   )
   return { images, failures }
+}
+
+/** Seedream images in a pixel size (the cover image). */
+export function generateSeedreamImages({ size, ...options }: GenerateOptions & { size?: ImageSize }): Promise<FalImagesResult> {
+  return generateFalImages({ model: SEEDREAM_MODEL, size }, options)
 }
 
 /** A failed call, as scalar fields for the logs. */
@@ -168,7 +214,7 @@ export function describeFalFailure(err: unknown) {
   }
 }
 
-/** Larger than any image of up to 2.4 megapixels Seedream returns; guards what we copy to R2. */
+/** Larger than any image we ask fal for (Seedream up to 2.4 megapixels, Nano Banana 1K PNGs); guards what we copy to R2. */
 const MAX_DOWNLOAD = 15 * 1024 * 1024
 
 /** fal serves results from its own CDN, e.g. `https://v3b.fal.media/files/...`. */
@@ -181,11 +227,16 @@ export function isFalMediaUrl(url: string): boolean {
   }
 }
 
+/** The image types we keep from fal, and the file extension each is stored with. */
+export const FAL_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
+export type FalImageType = (typeof FAL_IMAGE_TYPES)[number]
+export const FAL_IMAGE_EXTENSIONS: Record<FalImageType, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
+
 /** Fetch one generated image from fal's CDN, checking where it comes from, what it is and its size. */
 export async function downloadFalImage(
   url: string,
   { fetcher = fetch, timeoutMs = 30_000 }: { fetcher?: typeof fetch; timeoutMs?: number } = {},
-): Promise<{ bytes: ArrayBuffer; contentType: 'image/jpeg' | 'image/png' }> {
+): Promise<{ bytes: ArrayBuffer; contentType: FalImageType }> {
   if (!isFalMediaUrl(url)) throw new Error('image URL is not on fal’s CDN')
   const signal = AbortSignal.timeout(timeoutMs)
   // Redirects are followed by hand, so each hop is checked before it's requested.
@@ -203,11 +254,11 @@ export async function downloadFalImage(
   }
   const type = res.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
   const declared = Number(res.headers.get('content-length'))
-  if ((type !== 'image/jpeg' && type !== 'image/png') || declared > MAX_DOWNLOAD) {
+  if (!FAL_IMAGE_TYPES.includes(type as FalImageType) || declared > MAX_DOWNLOAD) {
     await res.body?.cancel()
     throw new Error(declared > MAX_DOWNLOAD ? `image too large: ${declared} bytes` : `unexpected content type: ${type ?? 'none'}`)
   }
-  return { bytes: await readCapped(res, MAX_DOWNLOAD), contentType: type as 'image/jpeg' | 'image/png' }
+  return { bytes: await readCapped(res, MAX_DOWNLOAD), contentType: type as FalImageType }
 }
 
 /** The body, stopping as soon as it passes `max` bytes rather than after reading it all. */
