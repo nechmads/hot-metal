@@ -1,7 +1,12 @@
 ---
 /**
- * Template switcher for the all-posts page (/posts).
- * Reuses each template's list components to display all published posts.
+ * Template switcher for post listing pages: the archive (/posts), search results
+ * (/search) and tag pages (/tag/<slug>). Reuses each template's list components.
+ *
+ * Content passed in the default slot (a search form, a tag heading, a "no
+ * results" line) is placed between the header and the list. When there is such
+ * content and no posts, the list is left out: the templates' own empty state
+ * says "No posts yet", which is wrong for a search or a tag.
  */
 import type { Post } from '@hotmetal/content-core';
 import type { PublicationBranding } from '../dl/publication';
@@ -58,16 +63,41 @@ interface Props {
   branding: PublicationBranding;
   posts: Post[];
   baseUrl: string;
+  /** Path of this page, for its canonical URL. Defaults to the archive. */
+  path?: string;
+  /** Document title, without the publication name (the layout appends it). */
+  title?: string;
+  /** Heading over the list. Defaults to each template's archive heading. */
+  heading?: string;
+  /** Header search link; see the templates' Header `searchUrl`. */
+  searchUrl?: string;
+  /** The posts are in relevance order (search), not newest first. */
+  ranked?: boolean;
 }
 
-const { templateId, branding, posts, baseUrl } = Astro.props;
+const {
+  templateId,
+  branding,
+  posts,
+  baseUrl,
+  path = '/posts',
+  title = 'All Posts',
+  heading,
+  searchUrl,
+  ranked = false,
+} = Astro.props;
+
+const intro = Astro.slots.has('default') ? await Astro.slots.render('default') : null;
+// Named slot `after`: below the list, e.g. a link to the next page of results.
+const after = Astro.slots.has('after') ? await Astro.slots.render('after') : null;
+const showList = posts.length > 0 || intro === null;
 
 const layoutProps = {
-  title: `All Posts — ${branding.name}`,
+  title,
   publicationName: branding.name,
   description: branding.metaDescription ?? branding.description ?? branding.tagline ?? undefined,
   ogImage: branding.headerImageUrl ?? undefined,
-  canonicalUrl: `${baseUrl}/posts`,
+  canonicalUrl: `${baseUrl}${path}`,
   accentColor: branding.accentColor,
   rssUrl: `${baseUrl}/rss`,
 };
@@ -75,8 +105,20 @@ const layoutProps = {
 
 {templateId === 'cover-stock' ? (
   <CoverStockBaseLayout {...layoutProps}>
-    <CoverStockHeader publicationName={branding.name} logoUrl={branding.logoUrl} />
-    <CoverStockPostList posts={posts} heading="All posts" showViewAll={false} standalone />
+    <CoverStockHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={searchUrl} />
+    {intro ? (
+      /* The list is a section here: the page's main landmark and h1 belong to
+         the intro, which the list would otherwise claim as `standalone`. */
+      <main>
+        <div class="hm-listing-intro" set:html={intro} />
+        {showList && (
+          <CoverStockPostList posts={posts} heading={heading ?? 'All posts'} showViewAll={false} standalone={false} ranked={ranked} />
+        )}
+        {after && <div class="hm-listing-after" set:html={after} />}
+      </main>
+    ) : (
+      <CoverStockPostList posts={posts} heading={heading ?? 'All posts'} showViewAll={false} standalone />
+    )}
     <CoverStockFooter
       publicationName={branding.name}
       publicationSlug={branding.slug}
@@ -85,8 +127,20 @@ const layoutProps = {
   </CoverStockBaseLayout>
 ) : templateId === 'horizon' ? (
   <HorizonBaseLayout {...layoutProps}>
-    <HorizonHeader publicationName={branding.name} logoUrl={branding.logoUrl} />
-    <HorizonPostList posts={posts} heading="All posts" showViewAll={false} standalone />
+    <HorizonHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={searchUrl} />
+    {intro ? (
+      /* The list is a section here: the page's main landmark and h1 belong to
+         the intro, which the list would otherwise claim as `standalone`. */
+      <main>
+        <div class="hm-listing-intro" set:html={intro} />
+        {showList && (
+          <HorizonPostList posts={posts} heading={heading ?? 'All posts'} showViewAll={false} standalone={false} ranked={ranked} />
+        )}
+        {after && <div class="hm-listing-after" set:html={after} />}
+      </main>
+    ) : (
+      <HorizonPostList posts={posts} heading={heading ?? 'All posts'} showViewAll={false} standalone />
+    )}
     <HorizonFooter
       publicationName={branding.name}
       publicationSlug={branding.slug}
@@ -95,8 +149,20 @@ const layoutProps = {
   </HorizonBaseLayout>
 ) : templateId === 'poster' ? (
   <PosterBaseLayout {...layoutProps}>
-    <PosterHeader publicationName={branding.name} logoUrl={branding.logoUrl} />
-    <PosterPostList posts={posts} heading="All posts" showViewAll={false} standalone />
+    <PosterHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={searchUrl} />
+    {intro ? (
+      /* The list is a section here: the page's main landmark and h1 belong to
+         the intro, which the list would otherwise claim as `standalone`. */
+      <main>
+        <div class="hm-listing-intro" set:html={intro} />
+        {showList && (
+          <PosterPostList posts={posts} heading={heading ?? 'All posts'} showViewAll={false} standalone={false} />
+        )}
+        {after && <div class="hm-listing-after" set:html={after} />}
+      </main>
+    ) : (
+      <PosterPostList posts={posts} heading={heading ?? 'All posts'} showViewAll={false} standalone />
+    )}
     <PosterFooter
       publicationName={branding.name}
       publicationSlug={branding.slug}
@@ -105,10 +171,27 @@ const layoutProps = {
   </PosterBaseLayout>
 ) : templateId === 'press-machine' ? (
   <PressBaseLayout {...layoutProps}>
-    <PressHeader publicationName={branding.name} logoUrl={branding.logoUrl} />
-    <div class="pt-10">
-      <PressPostList posts={posts} heading="All posts" showViewAll={false} />
-    </div>
+    <PressHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={searchUrl} />
+    {intro ? (
+      /* Search and tag pages: one main landmark for the heading, list and pager. */
+      <main>
+        <div class="hm-listing-intro" set:html={intro} />
+        {showList && (
+          <div class="pt-10">
+            <PressPostList posts={posts} heading={heading ?? 'All posts'} showViewAll={false} />
+          </div>
+        )}
+        {after && <div class="hm-listing-after" set:html={after} />}
+      </main>
+    ) : (
+      <>
+        {showList && (
+          <div class="pt-10">
+            <PressPostList posts={posts} heading={heading ?? 'All posts'} showViewAll={false} />
+          </div>
+        )}
+      </>
+    )}
     <PressFooter
       publicationName={branding.name}
       publicationSlug={branding.slug}
@@ -117,10 +200,27 @@ const layoutProps = {
   </PressBaseLayout>
 ) : templateId === 'one-signal' ? (
   <SignalBaseLayout {...layoutProps}>
-    <SignalHeader publicationName={branding.name} logoUrl={branding.logoUrl} />
-    <div class="pt-10">
-      <SignalPostList posts={posts} heading="All dispatches" showViewAll={false} />
-    </div>
+    <SignalHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={searchUrl} />
+    {intro ? (
+      /* Search and tag pages: one main landmark for the heading, list and pager. */
+      <main>
+        <div class="hm-listing-intro" set:html={intro} />
+        {showList && (
+          <div class="pt-10">
+            <SignalPostList posts={posts} heading={heading ?? 'All dispatches'} showViewAll={false} />
+          </div>
+        )}
+        {after && <div class="hm-listing-after" set:html={after} />}
+      </main>
+    ) : (
+      <>
+        {showList && (
+          <div class="pt-10">
+            <SignalPostList posts={posts} heading={heading ?? 'All dispatches'} showViewAll={false} />
+          </div>
+        )}
+      </>
+    )}
     <SignalFooter
       publicationName={branding.name}
       publicationSlug={branding.slug}
@@ -129,10 +229,27 @@ const layoutProps = {
   </SignalBaseLayout>
 ) : templateId === 'editorial' ? (
   <EditorialBaseLayout {...layoutProps}>
-    <EditorialHeader publicationName={branding.name} logoUrl={branding.logoUrl} />
-    <div class="pt-10">
-      <EditorialMoreStories posts={posts} heading="All Posts" showViewAll={false} />
-    </div>
+    <EditorialHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={searchUrl} />
+    {intro ? (
+      /* Search and tag pages: one main landmark for the heading, list and pager. */
+      <main>
+        <div class="hm-listing-intro" set:html={intro} />
+        {showList && (
+          <div class="pt-10">
+            <EditorialMoreStories posts={posts} heading={heading ?? 'All Posts'} showViewAll={false} />
+          </div>
+        )}
+        {after && <div class="hm-listing-after" set:html={after} />}
+      </main>
+    ) : (
+      <>
+        {showList && (
+          <div class="pt-10">
+            <EditorialMoreStories posts={posts} heading={heading ?? 'All Posts'} showViewAll={false} />
+          </div>
+        )}
+      </>
+    )}
     <EditorialFooter
       publicationName={branding.name}
       publicationSlug={branding.slug}
@@ -141,10 +258,27 @@ const layoutProps = {
   </EditorialBaseLayout>
 ) : templateId === 'bold' ? (
   <BoldBaseLayout {...layoutProps}>
-    <BoldHeader publicationName={branding.name} logoUrl={branding.logoUrl} />
-    <div class="pt-10">
-      <BoldPostList posts={posts} heading="All Posts" />
-    </div>
+    <BoldHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={searchUrl} />
+    {intro ? (
+      /* Search and tag pages: one main landmark for the heading, list and pager. */
+      <main>
+        <div class="hm-listing-intro" set:html={intro} />
+        {showList && (
+          <div class="pt-10">
+            <BoldPostList posts={posts} heading={heading ?? 'All Posts'} />
+          </div>
+        )}
+        {after && <div class="hm-listing-after" set:html={after} />}
+      </main>
+    ) : (
+      <>
+        {showList && (
+          <div class="pt-10">
+            <BoldPostList posts={posts} heading={heading ?? 'All Posts'} />
+          </div>
+        )}
+      </>
+    )}
     <BoldFooter
       publicationName={branding.name}
       publicationSlug={branding.slug}
@@ -153,8 +287,23 @@ const layoutProps = {
   </BoldBaseLayout>
 ) : (
   <StarterBaseLayout {...layoutProps}>
-    <StarterHeader publicationName={branding.name} logoUrl={branding.logoUrl} />
-    <StarterPostList posts={posts} heading="All Posts" showViewAll={false} />
+    <StarterHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={searchUrl} />
+    {intro ? (
+      /* Search and tag pages: one main landmark for the heading, list and pager. */
+      <main>
+        <div class="hm-listing-intro" set:html={intro} />
+        {showList && (
+          <StarterPostList posts={posts} heading={heading ?? 'All Posts'} showViewAll={false} />
+        )}
+        {after && <div class="hm-listing-after" set:html={after} />}
+      </main>
+    ) : (
+      <>
+        {showList && (
+          <StarterPostList posts={posts} heading={heading ?? 'All Posts'} showViewAll={false} />
+        )}
+      </>
+    )}
     <StarterFooter
       publicationName={branding.name}
       publicationSlug={branding.slug}
@@ -162,3 +311,12 @@ const layoutProps = {
     />
   </StarterBaseLayout>
 )}
+
+<style>
+  /* Same column as ListingIntro, for whatever a page puts after its list. */
+  .hm-listing-after {
+    max-width: var(--max-width-wide, 72rem);
+    margin: 0 auto;
+    padding: 1rem 1.5rem 3rem;
+  }
+</style>

@@ -76,4 +76,17 @@ describe('releaseVersionFor', () => {
 
 		expect(changed).not.toBe(releaseVersionFor(input))
 	})
+
+	it('keeps the fingerprint of a release without a cache block', () => {
+		// Pinned to the value the code produced before `cache` existed: adding an
+		// optional field must not re-version releases that do not use it.
+		expect(releaseVersionFor(input)).toBe('emdash-1.0.1-hotmetal.b05851ef81cc')
+		expect(releaseVersionFor({ ...input, cache: undefined })).toBe('emdash-1.0.1-hotmetal.b05851ef81cc')
+	})
+
+	it('changes when the Workers Cache setting changes', () => {
+		const cached = releaseVersionFor({ ...input, cache: { enabled: true } })
+		expect(cached).not.toBe(releaseVersionFor(input))
+		expect(cached).not.toBe(releaseVersionFor({ ...input, cache: { enabled: false } }))
+	})
 })

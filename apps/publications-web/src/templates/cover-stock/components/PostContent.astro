@@ -26,6 +26,8 @@ interface Props {
   sanitizedContent: string;
   date: string | null;
   allLabels: string[];
+  /** Link for a tag's page. Left out where the CMS has no tag pages, which keeps tags as plain text. */
+  tagHref?: (label: string) => string;
   postUrl: string;
   twitterShareUrl: string;
   linkedinShareUrl: string;
@@ -37,6 +39,7 @@ const {
   sanitizedContent,
   date,
   allLabels,
+  tagHref,
   postUrl,
   twitterShareUrl,
   linkedinShareUrl,
@@ -149,7 +152,7 @@ const sources = citations.map((citation) => ({
         {allLabels.length > 0 && (
           <p class="cs-subjects">
             <span class="cs-lbl">Subjects</span>
-            {allLabels.map((label) => <span>{label}</span>)}
+            {allLabels.map((label) => (tagHref ? <a href={tagHref(label)}>{label}</a> : <span>{label}</span>))}
           </p>
         )}
 

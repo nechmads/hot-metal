@@ -76,3 +76,43 @@ describe("dispatch asset uploads", () => {
     },
   );
 });
+
+describe("dispatch script cache options", () => {
+  async function uploadMetadata(cacheOptions?: { enabled: boolean }) {
+    let metadata: Record<string, unknown> | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        metadata = JSON.parse(
+          await ((init.body as FormData).get("metadata") as File).text(),
+        );
+        return Response.json({ success: true, result: {} });
+      }),
+    );
+    await new CfApiClient("test-account", "test-api-token").uploadDispatchScript(
+      "test-namespace",
+      {
+        scriptName: "pub-test",
+        mainModule: "index.mjs",
+        modules: [
+          { name: "index.mjs", content: new TextEncoder().encode("export default {}") },
+        ],
+        assets: [],
+        bindings: [],
+        compatibilityDate: "2026-02-24",
+        cacheOptions,
+      },
+    );
+    return metadata;
+  }
+
+  it("sends cache_options when the bundle declares a cache block", async () => {
+    expect((await uploadMetadata({ enabled: true }))?.cache_options).toEqual({
+      enabled: true,
+    });
+  });
+
+  it("leaves cache_options out for a bundle without one", async () => {
+    expect(await uploadMetadata()).not.toHaveProperty("cache_options");
+  });
+});

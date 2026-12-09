@@ -7,6 +7,8 @@ interface Props {
   sanitizedContent: string;
   date: string | null;
   allLabels: string[];
+  /** Link for a tag's page. Left out where the CMS has no tag pages, which keeps tags as plain text. */
+  tagHref?: (label: string) => string;
   postUrl: string;
   twitterShareUrl: string;
   linkedinShareUrl: string;
@@ -17,10 +19,14 @@ const {
   sanitizedContent,
   date,
   allLabels,
+  tagHref,
   postUrl,
   twitterShareUrl,
   linkedinShareUrl,
 } = Astro.props;
+
+/** Tags are links when this site has tag pages, plain labels otherwise. */
+const Chip = tagHref ? 'a' : 'span';
 
 const topics = parseTopics(post);
 const firstTopic = topics[0] ?? null;
@@ -160,9 +166,15 @@ for (const heading of headings) {
           </h3>
           <div class="flex flex-wrap gap-1.5">
             {allLabels.map((label) => (
-              <span class="font-mono text-[11px] px-2.5 py-1 border border-border text-text-muted hover:border-text hover:bg-text hover:text-bg transition-all cursor-default">
+              <Chip
+                href={tagHref?.(label)}
+                class:list={[
+                  'font-mono text-[11px] px-2.5 py-1 border border-border text-text-muted hover:border-text hover:bg-text hover:text-bg transition-all',
+                  !tagHref && 'cursor-default',
+                ]}
+              >
                 {label}
-              </span>
+              </Chip>
             ))}
           </div>
         </div>
@@ -214,9 +226,9 @@ for (const heading of headings) {
   {allLabels.length > 0 && (
     <div class="flex flex-wrap gap-1.5 mb-8">
       {allLabels.map((label) => (
-        <span class="font-mono text-[11px] px-2.5 py-1 border border-border text-text-muted">
+        <Chip href={tagHref?.(label)} class="font-mono text-[11px] px-2.5 py-1 border border-border text-text-muted">
           {label}
-        </span>
+        </Chip>
       ))}
     </div>
   )}

@@ -4,6 +4,7 @@
  * When adding a new template: add imports for its components and a new branch in the conditional below.
  * Also update PostPage.astro and NotFoundPage.astro switchers.
  */
+import { SEARCH_PATH } from '../lib/site-routes';
 import type { Post } from '@hotmetal/content-core';
 import type { PublicationBranding } from '../dl/publication';
 import { HOME_POST_LIMIT } from '../lib/post-utils';
@@ -92,7 +93,7 @@ const layoutProps = {
 
 {templateId === 'cover-stock' ? (
   <CoverStockBaseLayout {...layoutProps}>
-    <CoverStockHeader publicationName={branding.name} logoUrl={branding.logoUrl} showDate />
+    <CoverStockHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} showDate />
     <CoverStockHome branding={branding} posts={homePosts} hasMorePosts={hasMorePosts} />
     <CoverStockFooter
       publicationName={branding.name}
@@ -102,8 +103,8 @@ const layoutProps = {
   </CoverStockBaseLayout>
 ) : templateId === 'horizon' ? (
   <HorizonBaseLayout {...layoutProps}>
-    <HorizonHeader publicationName={branding.name} logoUrl={branding.logoUrl} showDate />
-    <HorizonHome branding={branding} posts={homePosts} hasMorePosts={hasMorePosts} />
+    <HorizonHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} showDate />
+    <HorizonHome branding={branding} posts={homePosts} hasMorePosts={hasMorePosts} searchUrl={SEARCH_PATH} />
     <HorizonFooter
       publicationName={branding.name}
       publicationSlug={branding.slug}
@@ -112,7 +113,7 @@ const layoutProps = {
   </HorizonBaseLayout>
 ) : templateId === 'poster' ? (
   <PosterBaseLayout {...layoutProps}>
-    <PosterHeader publicationName={branding.name} logoUrl={branding.logoUrl} showDate />
+    <PosterHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} showDate />
     <PosterHome branding={branding} posts={homePosts} hasMorePosts={hasMorePosts} />
     <PosterFooter
       publicationName={branding.name}
@@ -122,7 +123,7 @@ const layoutProps = {
   </PosterBaseLayout>
 ) : templateId === 'press-machine' ? (
   <PressBaseLayout {...layoutProps}>
-    <PressHeader publicationName={branding.name} logoUrl={branding.logoUrl} showDate />
+    <PressHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} showDate />
     <PressHero
       name={branding.name}
       description={branding.description}
@@ -156,7 +157,7 @@ const layoutProps = {
   </PressBaseLayout>
 ) : templateId === 'one-signal' ? (
   <SignalBaseLayout {...layoutProps}>
-    <SignalHeader publicationName={branding.name} logoUrl={branding.logoUrl} showDate />
+    <SignalHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} showDate />
     <SignalHero
       name={branding.name}
       description={branding.description}
@@ -174,7 +175,7 @@ const layoutProps = {
   </SignalBaseLayout>
 ) : templateId === 'editorial' ? (
   <EditorialBaseLayout {...layoutProps}>
-    <EditorialHeader publicationName={branding.name} logoUrl={branding.logoUrl} showDate />
+    <EditorialHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} showDate />
     <EditorialHero
       name={branding.name}
       description={branding.description}
@@ -193,7 +194,7 @@ const layoutProps = {
   </EditorialBaseLayout>
 ) : templateId === 'bold' ? (
   <BoldBaseLayout {...layoutProps}>
-    <BoldHeader publicationName={branding.name} logoUrl={branding.logoUrl} />
+    <BoldHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} />
     <BoldHero
       name={branding.name}
       description={branding.description}
@@ -212,7 +213,7 @@ const layoutProps = {
   </BoldBaseLayout>
 ) : (
   <StarterBaseLayout {...layoutProps}>
-    <StarterHeader publicationName={branding.name} logoUrl={branding.logoUrl} />
+    <StarterHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} />
     <StarterHero
       name={branding.name}
       description={branding.description}

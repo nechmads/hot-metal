@@ -122,7 +122,10 @@ const serverCfg = JSON.parse(readFileSync(join(serverDir, 'wrangler.json'), 'utf
 	main: string
 	compatibility_date: string
 	compatibility_flags?: string[]
+	/** Workers Cache block from apps/emdash-blog/wrangler.jsonc, if the build has one. */
+	cache?: { enabled: boolean }
 }
+const cache = serverCfg.cache ? { enabled: serverCfg.cache.enabled === true } : undefined
 const migrationBytes = readFileSync(migrationsPath)
 const migrationManifest = JSON.parse(migrationBytes.toString('utf8')) as {
 	emdashVersion: string
@@ -156,6 +159,7 @@ const expectedVersion = releaseVersionFor({
 	mainModule: serverCfg.main,
 	compatibilityDate: serverCfg.compatibility_date,
 	compatibilityFlags: serverCfg.compatibility_flags ?? ['nodejs_compat'],
+	cache,
 	migrationSha256,
 	migrationSetFingerprint: migrationManifest.migrationSet.fingerprint,
 	files: [
@@ -207,6 +211,7 @@ const manifest = {
 	mainModule: serverCfg.main,
 	compatibilityDate: serverCfg.compatibility_date,
 	compatibilityFlags: serverCfg.compatibility_flags ?? ['nodejs_compat'],
+	...(cache ? { cache } : {}),
 	migrations: {
 		key: migrationKey,
 		sha256: migrationSha256,

@@ -1,0 +1,56 @@
+---
+import { loadBranding } from '../dl/publication';
+import { normalizeSearchQuery, searchPosts, type SearchOutcome } from '../dl/search';
+import PostsPage from '../components/PostsPage.astro';
+import ListingIntro from '../components/ListingIntro.astro';
+import SearchForm from '../components/SearchForm.astro';
+import { SEARCH_PATH } from '../lib/site-routes';
+
+/**
+ * Search results, rendered on the server with each template's own post list.
+ * Not added to the page cache (results depend on the query string, and an
+ * attacker could fill the cache with junk queries) and kept out of search
+ * engines with `X-Robots-Tag`.
+ */
+const query = normalizeSearchQuery(Astro.url.searchParams.get('q'));
+const cursor = Astro.url.searchParams.get('cursor') || undefined;
+
+const [{ branding }, outcome] = await Promise.all([
+  loadBranding(),
+  query ? searchPosts(query, cursor) : Promise.resolve<SearchOutcome | null>(null),
+]);
+
+Astro.response.headers.set('X-Robots-Tag', 'noindex, follow');
+
+const posts = outcome?.ok ? outcome.posts : [];
+const nextHref =
+  outcome?.ok && outcome.nextCursor
+    ? `${SEARCH_PATH}?${new URLSearchParams({ q: query, cursor: outcome.nextCursor })}`
+    : null;
+
+let note: string | null = null;
+if (outcome && !outcome.ok) note = 'Search isn’t available right now. Please try again in a moment.';
+else if (outcome && posts.length === 0) {
+  note = cursor ? 'No more results.' : `Nothing matched “${query}”. Try fewer or different words.`;
+}
+---
+
+<PostsPage
+  templateId={branding.templateId}
+  {branding}
+  {posts}
+  baseUrl={Astro.url.origin}
+  path={SEARCH_PATH}
+  title={query ? `Search: ${query}` : 'Search'}
+  heading="Results"
+  searchUrl={SEARCH_PATH}
+  ranked
+>
+  <ListingIntro kicker="Search" title={query ? `“${query}”` : 'Search'}>
+    <SearchForm query={query} />
+    {note && <p class="hm-intro-note">{note}</p>}
+  </ListingIntro>
+  {nextHref && (
+    <p slot="after"><a href={nextHref} rel="next">More results &rarr;</a></p>
+  )}
+</PostsPage>

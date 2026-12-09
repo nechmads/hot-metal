@@ -1,0 +1,52 @@
+---
+import { loadBranding } from '../../dl/publication';
+import { listPublishedPosts } from '../../dl/posts';
+import { postsForTag } from '../../dl/tags';
+import PostsPage from '../../components/PostsPage.astro';
+import ListingIntro from '../../components/ListingIntro.astro';
+import { cachePublicPage, POSTS_TAG } from '../../lib/page-cache';
+import { SEARCH_PATH, tagPath, tagSlug } from '../../lib/site-routes';
+
+/**
+ * Every published post filed under one tag or topic, newest first. Cached like
+ * the archive and refreshed by the same `posts` purge on every publish.
+ */
+const requested = Astro.params.tag ?? '';
+const slug = tagSlug(requested);
+
+const [{ branding, live }, { posts, cacheHint, ok }] = await Promise.all([
+  loadBranding(),
+  listPublishedPosts(),
+]);
+
+if (!ok) {
+  // A failed read must not look like "no such tag" to search engines.
+  return new Response(null, { status: 503, statusText: 'Service Unavailable' });
+}
+
+const { name, posts: tagged } = postsForTag(posts, slug);
+if (!name) {
+  return new Response(null, { status: 404, statusText: 'Tag Not Found' });
+}
+
+// One URL per tag: `/tag/Quantum%20Computing` -> `/tag/quantum-computing`.
+const canonicalPath = tagPath(name);
+if (Astro.url.pathname !== canonicalPath) {
+  return Astro.redirect(canonicalPath, 301);
+}
+
+cachePublicPage(Astro.cache, { live, hints: [cacheHint], tags: [POSTS_TAG] });
+---
+
+<PostsPage
+  templateId={branding.templateId}
+  {branding}
+  posts={tagged}
+  baseUrl={Astro.url.origin}
+  path={canonicalPath}
+  title={`Posts tagged “${name}”`}
+  heading={tagged.length === 1 ? '1 post' : `${tagged.length} posts`}
+  searchUrl={SEARCH_PATH}
+>
+  <ListingIntro kicker="Tag" title={name} />
+</PostsPage>

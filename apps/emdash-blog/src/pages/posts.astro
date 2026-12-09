@@ -1,14 +1,14 @@
 ---
-import { getBranding } from '../dl/publication';
+import { loadBranding } from '../dl/publication';
 import { listPublishedPosts } from '../dl/posts';
 import PostsPage from '../components/PostsPage.astro';
+import { cachePublicPage, POSTS_TAG } from '../lib/page-cache';
+import { SEARCH_PATH } from '../lib/site-routes';
 
 const baseUrl = Astro.url.origin;
-const branding = await getBranding();
-const { posts, cacheHint } = await listPublishedPosts();
+const [{ branding, live }, { posts, cacheHint, ok }] = await Promise.all([loadBranding(), listPublishedPosts()]);
 
-if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
-Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+cachePublicPage(Astro.cache, { live: live && ok, hints: [cacheHint], tags: [POSTS_TAG] });
 ---
 
 <PostsPage
@@ -16,4 +16,5 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
   {branding}
   {posts}
   {baseUrl}
+  searchUrl={SEARCH_PATH}
 />

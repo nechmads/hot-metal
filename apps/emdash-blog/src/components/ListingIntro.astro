@@ -1,0 +1,55 @@
+---
+/**
+ * Page heading for listing pages that are not the plain archive: search results
+ * and tag pages. Rendered inside `PostsPage`'s slot, between the template's
+ * header and its post list.
+ *
+ * It belongs to no single template, so it takes the type and colour around it
+ * (`inherit` / `currentColor`) and only borrows the publication accent. That
+ * keeps it at home in all eight designs without eight copies.
+ */
+interface Props {
+  /** Small label above the title, e.g. "Search" or "Tag". */
+  kicker: string;
+  title: string;
+}
+
+const { kicker, title } = Astro.props;
+---
+
+<section class="hm-intro">
+  <p class="hm-intro-kicker">{kicker}</p>
+  <h1 class="hm-intro-title">{title}</h1>
+  <slot />
+</section>
+
+<style>
+  .hm-intro {
+    max-width: var(--max-width-wide, 72rem);
+    margin-inline: auto;
+    padding: 2.5rem 1.5rem 0.5rem;
+    font: inherit;
+    color: inherit;
+  }
+
+  .hm-intro-kicker {
+    margin: 0 0 0.5rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+
+  .hm-intro-title {
+    margin: 0;
+    font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
+    line-height: 1.1;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .hm-intro :global(.hm-intro-note) {
+    margin: 1rem 0 0;
+    opacity: 0.75;
+  }
+</style>

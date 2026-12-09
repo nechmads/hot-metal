@@ -76,14 +76,23 @@ function fallbackBranding(): PublicationBranding {
  * config when the DAL is unreachable.
  */
 export async function getBranding(): Promise<PublicationBranding> {
+  return (await loadBranding()).branding;
+}
+
+/**
+ * Like `getBranding`, but also says whether the branding came from the live DAL
+ * record (`live: true`) or the env fallback. Cached pages need the distinction: a
+ * page rendered with fallback branding must not be stored (see `cachePublicPage`).
+ */
+export async function loadBranding(): Promise<{ branding: PublicationBranding; live: boolean }> {
   const slug = blogEnv.PUBLICATION_SLUG;
   if (blogEnv.DAL && slug) {
     try {
       const publication = await blogEnv.DAL.getPublicationBySlug(slug);
-      if (publication) return brandingFromPublication(publication);
+      if (publication) return { branding: brandingFromPublication(publication), live: true };
     } catch {
       // Fall through to env/default branding so the page still renders.
     }
   }
-  return fallbackBranding();
+  return { branding: fallbackBranding(), live: false };
 }

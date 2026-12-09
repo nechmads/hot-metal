@@ -17,6 +17,13 @@ export interface BundleManifest {
 	assets: Array<{ path: string; key: string; contentType: string }>
 	/** Migration manifest emitted by the same EmDash build as these modules. */
 	migrations?: BundleMigrationDescriptor
+	/**
+	 * Workers Cache settings from the build's `wrangler.json` `cache` block. Absent
+	 * on releases built before page caching: those bundles have no Astro cache
+	 * provider, so turning the cache on for them would cache every GET for up to
+	 * two hours. Only a bundle that declares it gets it.
+	 */
+	cache?: { enabled: boolean }
 }
 
 export interface BundleMigrationDescriptor {

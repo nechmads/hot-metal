@@ -10,6 +10,8 @@ interface Props {
   sanitizedContent: string;
   date: string | null;
   allLabels: string[];
+  /** Link for a tag's page. Left out where the CMS has no tag pages, which keeps tags as plain text. */
+  tagHref?: (label: string) => string;
   postUrl: string;
   twitterShareUrl: string;
   linkedinShareUrl: string;
@@ -21,6 +23,7 @@ const {
   sanitizedContent,
   date,
   allLabels,
+  tagHref,
   postUrl,
   twitterShareUrl,
   linkedinShareUrl,
@@ -213,7 +216,7 @@ function hostOf(url: string): string {
       <section aria-labelledby="hz-filed-h">
         <p class="hz-label" id="hz-filed-h">Filed under</p>
         <ul class="hz-tag-list">
-          {allLabels.map((label) => <li>{label}</li>)}
+          {allLabels.map((label) => <li>{tagHref ? <a href={tagHref(label)}>{label}</a> : label}</li>)}
         </ul>
       </section>
     )}

@@ -2,6 +2,8 @@
 interface Props {
   publicationName: string;
   logoUrl: string | null;
+  /** The blog's search page. Left out where the CMS has no search, which hides the link. */
+  searchUrl?: string;
   showDate?: boolean;
 }
 
@@ -19,15 +21,28 @@ interface Props {
  * strip from a fixed overlay (see PostContent), because the switchers never
  * hand this component a post.
  */
-const { publicationName, logoUrl, showDate = false } = Astro.props;
+const { publicationName, logoUrl, showDate = false, searchUrl } = Astro.props;
 
 const currentPath = Astro.url.pathname;
 
+const SEARCH_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>';
+
 const navLinks = [
   { href: '/posts', label: 'Archive' },
+  // An icon, not a word: the strip reserves a fixed width for its links and
+  // draws the scale in the rest, and a third word would crowd it off a phone.
+  ...(searchUrl ? [{ href: searchUrl, label: 'Search', icon: true }] : []),
   { href: '/rss', label: 'RSS' },
-] as const;
+] as Array<{ href: string; label: string; icon?: boolean }>;
 ---
+
+{/* Widen the strip's link column by the icon and its gap. Set where the theme
+    sets it (`html.horizon`, same specificity, later in the page so it wins) rather
+    than on the strip, because the article's fixed overlay registers its scale to
+    the same variable. */}
+{searchUrl && (
+  <style is:inline set:html="html.horizon{--hz-strip-nav:170px}@media (max-width:720px){html.horizon{--hz-strip-nav:138px}}" />
+)}
 
 {showDate ? (
   <a class="hz-skip" href="#hz-archive">Skip to the archive</a>
@@ -45,8 +60,15 @@ const navLinks = [
       </p>
 
       <nav class="hz-nav" aria-label="Primary">
-        {navLinks.map(({ href, label }) => (
-          <a href={href} aria-current={currentPath === href ? 'page' : undefined}>{label}</a>
+        {navLinks.map(({ href, label, icon }) => (
+          <a
+            href={href}
+            class:list={[icon && 'hz-nav-icon']}
+            aria-label={icon ? label : undefined}
+            aria-current={currentPath === href ? 'page' : undefined}
+          >
+            {icon ? <Fragment set:html={SEARCH_ICON} /> : label}
+          </a>
         ))}
       </nav>
 

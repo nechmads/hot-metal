@@ -7,6 +7,8 @@ interface Props {
   sanitizedContent: string;
   date: string | null;
   allLabels: string[];
+  /** Link for a tag's page. Left out where the CMS has no tag pages, which keeps tags as plain text. */
+  tagHref?: (label: string) => string;
   postUrl: string;
   twitterShareUrl: string;
   linkedinShareUrl: string;
@@ -17,10 +19,14 @@ const {
   sanitizedContent,
   date,
   allLabels,
+  tagHref,
   postUrl,
   twitterShareUrl,
   linkedinShareUrl,
 } = Astro.props;
+
+/** Tags are links when this site has tag pages, plain labels otherwise. */
+const Chip = tagHref ? 'a' : 'span';
 
 const firstTopic = getFirstTopic(post);
 ---
@@ -103,9 +109,12 @@ const firstTopic = getFirstTopic(post);
     <div class="max-w-[var(--max-width-prose)] mx-auto px-6 mt-12 pb-8 border-b border-border-light">
       <div class="flex flex-wrap gap-2">
         {allLabels.map((label) => (
-          <span class="font-sans text-xs px-3 py-1 border border-border text-text-muted hover:border-accent hover:text-accent transition-colors">
+          <Chip
+            href={tagHref?.(label)}
+            class="font-sans text-xs px-3 py-1 border border-border text-text-muted hover:border-accent hover:text-accent transition-colors"
+          >
             {label}
-          </span>
+          </Chip>
         ))}
       </div>
     </div>
