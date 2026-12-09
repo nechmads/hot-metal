@@ -393,16 +393,16 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
    * set up and the story's blog allows it (`writerImagesEnabled`). A story with
    * no blog may. If the blog can't be read, it may not, for this turn.
    */
-  private async imagesAllowed(): Promise<boolean> {
-    if (!this.env.FAL_API_KEY?.trim()) return false;
-    if (!this.state.publicationId) return true;
+  private async imagesAllowed(): Promise<"on" | "off-by-blog" | "off"> {
+    if (!this.env.FAL_API_KEY?.trim()) return "off";
+    if (!this.state.publicationId) return "on";
     try {
       const pub = await this.env.DAL.getPublicationById(
         this.state.publicationId,
       );
-      return pub?.writerImagesEnabled ?? true;
+      return (pub?.writerImagesEnabled ?? true) ? "on" : "off-by-blog";
     } catch {
-      return false;
+      return "off";
     }
   }
 
@@ -431,7 +431,8 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
       ? delegated.stylePrompt
       : await this.resolveCustomStyle();
 
-    const images = await this.imagesAllowed();
+    const imageAccess = await this.imagesAllowed();
+    const images = imageAccess === "on";
     const systemPrompt = buildSystemPrompt({
       phase: newPhase,
       sessionTitle: this.state.title,
@@ -441,6 +442,7 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
       // An assistant writing for the user has no room button or publish tool.
       live: !delegated && !!this.state.cmsPostId,
       images,
+      imagesOffByBlog: imageAccess === "off-by-blog",
     });
 
     if (!delegated)
@@ -1290,7 +1292,7 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
     try {
       await this.syncSessionRecord(false);
       customStylePrompt = await this.resolveCustomStyle();
-      const images = await this.imagesAllowed();
+      const images = (await this.imagesAllowed()) === "on";
       systemPrompt = buildAutonomousSystemPrompt({
         seedContext: this.state.seedContext,
         customStylePrompt,

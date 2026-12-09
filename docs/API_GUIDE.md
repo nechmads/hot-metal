@@ -844,7 +844,7 @@ Without `aspect`: four Seedream cover options (JPEG), in the shape the
 story's blog shows its image (for example 2560×800 for One Signal's 16:5
 strip, or 1280×1280 for square templates and stories with no blog), stored at
 `sessions/{id}/…`. With `aspect`: two Nano Banana options (1K PNG, for
-example 1376×768 at 16:9), stored at `sessions/{id}/inline/…`, plus `alt`:
+example 1344×756 at 16:9), stored at `sessions/{id}/inline/…`, plus `alt`:
 alt text written from the description.
 
 ```sh

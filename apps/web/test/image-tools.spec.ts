@@ -116,6 +116,13 @@ describe('image guidelines in the writer prompts', () => {
     expect(buildAutonomousSystemPrompt({})).not.toContain('generate_image')
   })
 
+  it('tell the partner when the blog turned its images off, so it doesn’t call it a glitch', () => {
+    const off = buildSystemPrompt({ phase: 'revising', imagesOffByBlog: true })
+    expect(off).toContain('Partner can add images')
+    expect(off).not.toContain('You can make images')
+    expect(buildSystemPrompt({ phase: 'revising' })).not.toContain('Partner can add images')
+  })
+
   it('tell Autopilot to save the text before making images', () => {
     expect(buildAutonomousSystemPrompt({ images: true })).toContain('Save the full text draft first')
     expect(buildSystemPrompt({ phase: 'drafting', images: true })).not.toContain('Save the full text draft first')

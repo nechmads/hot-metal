@@ -108,7 +108,7 @@ function requestBody(spec: FalImageSpec, prompt: string): Record<string, unknown
       prompt,
       aspect_ratio: spec.aspect,
       num_images: 1,
-      // 1K is about 1376×768 at 16:9: sharp at a blog's column width on a
+      // 1K is 1344×756 at 16:9: sharp at a blog's column width on a
       // retina screen, and a PNG keeps a diagram's lines and lettering crisp.
       resolution: '1K',
       output_format: 'png',

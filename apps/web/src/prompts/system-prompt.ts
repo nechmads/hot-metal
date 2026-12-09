@@ -132,7 +132,17 @@ export interface SystemPromptOptions {
   live?: boolean
   /** The partner may make images for this story (its blog allows it). */
   images?: boolean
+  /** The blog turned the partner's images off, so say so when asked for one. */
+  imagesOffByBlog?: boolean
 }
+
+/**
+ * Without it the partner, having made an image earlier in the chat, took the
+ * missing tool for a glitch and offered to retry.
+ */
+const IMAGES_OFF_NOTE = `## Images
+
+This story's blog doesn't let you make images: "Partner can add images" is off in the blog's settings, under Writing. You can't call generate_image, even if you did earlier in this conversation. If the user asks for an image, say plainly that making images is turned off for this blog, that they can turn "Partner can add images" back on in the blog's settings, and that they can add one themselves with the Image button while editing the draft. Then carry on with the text.`
 
 /** Every turn of a live story gets this, whatever the phase: a saved revision moves it back to "revising". */
 const LIVE_STORY_NOTE = `## Live Story
@@ -246,7 +256,7 @@ export function buildAutonomousSystemPrompt(options: AutonomousPromptOptions): s
 }
 
 export function buildSystemPrompt(options: SystemPromptOptions): string {
-  const { phase, styleProfile = defaultStyleProfile, sessionTitle, currentDraftVersion, seedContext, customStylePrompt, live, images } = options
+  const { phase, styleProfile = defaultStyleProfile, sessionTitle, currentDraftVersion, seedContext, customStylePrompt, live, images, imagesOffByBlog } = options
 
   const parts = [BASE_IDENTITY]
 
@@ -298,6 +308,9 @@ export function buildSystemPrompt(options: SystemPromptOptions): string {
   if (images) {
     parts.push('')
     parts.push(IMAGE_GUIDELINES)
+  } else if (imagesOffByBlog) {
+    parts.push('')
+    parts.push(IMAGES_OFF_NOTE)
   }
 
   // Anti-AI writing rules
