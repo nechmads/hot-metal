@@ -338,12 +338,12 @@ describe('POST /sessions/:id/generate-images', () => {
   })
 
   describe('an image for inside the article', () => {
-    const NB = 'https://v3b.fal.media/files/nb.png'
+    const NB = 'https://v3b.fal.media/files/nb.webp'
     function nanoBanana() {
       return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
         String(input).startsWith('https://fal.run/')
           ? new Response(JSON.stringify({ images: [{ url: NB }], description: '' }), { headers: { 'Content-Type': 'application/json' } })
-          : new Response(new Uint8Array(8), { headers: { 'Content-Type': 'image/png' } }),
+          : new Response(new Uint8Array(8), { headers: { 'Content-Type': 'image/webp' } }),
       )
     }
 
@@ -358,9 +358,9 @@ describe('POST /sessions/:id/generate-images', () => {
       const falCalls = fetchSpy.mock.calls.filter(([input]) => String(input).startsWith('https://fal.run/'))
       expect(falCalls).toHaveLength(2)
       expect(String(falCalls[0][0])).toBe('https://fal.run/google/nano-banana-3')
-      expect(JSON.parse((falCalls[0][1] as RequestInit).body as string)).toMatchObject({ aspect_ratio: '4:3', num_images: 1, output_format: 'png' })
+      expect(JSON.parse((falCalls[0][1] as RequestInit).body as string)).toMatchObject({ aspect_ratio: '4:3', num_images: 1, output_format: 'webp' })
       const [key] = put.mock.calls[0] as [string]
-      expect(key).toMatch(new RegExp(`^sessions/${SID}/inline/[0-9a-f-]+\\.png$`))
+      expect(key).toMatch(new RegExp(`^sessions/${SID}/inline/[0-9a-f-]+\\.webp$`))
       fetchSpy.mockRestore()
     })
 

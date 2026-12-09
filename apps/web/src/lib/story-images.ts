@@ -1,6 +1,6 @@
 import { getTierLimits, logger } from '@hotmetal/shared'
 import { reportLlmUsage } from '@hotmetal/shared/server'
-import { describeFalFailure, downloadFalImage, FalImageError, generateFalImages, NANO_BANANA_MODEL, type FalImageSpec } from './fal-images'
+import { describeFalFailure, downloadFalImage, FAL_IMAGE_EXTENSIONS, FalImageError, generateFalImages, NANO_BANANA_MODEL, type FalImageSpec } from './fal-images'
 
 /**
  * Makes a story's images on fal and keeps them in R2: the cover image options
@@ -127,7 +127,7 @@ export async function makeStoryImages(input: MakeStoryImagesInput): Promise<Make
       try {
         const { bytes, contentType } = await downloadFalImage(falUrl)
         const id = crypto.randomUUID()
-        const key = `${folder}/${id}.${contentType === 'image/png' ? 'png' : 'jpg'}`
+        const key = `${folder}/${id}.${FAL_IMAGE_EXTENSIONS[contentType]}`
         await env.IMAGE_BUCKET.put(key, bytes, { httpMetadata: { contentType } })
         return { id, url: storyImageUrl(env, key, input.origin) }
       } catch (err) {

@@ -1270,7 +1270,7 @@
                 }
               }
             },
-            "description": "Makes image options and copies them to Hot Metal's image storage.\n\n| Field | Type | Required | Description |\n|---|---|---|---|\n| `prompt` | string (1\u20131000) | Yes | What the image should show. |\n| `aspect` | `16:9` \\| `4:3` \\| `1:1` \\| `4:5` | No | Set for an image inside the article: two Nano Banana 3 options (1K PNG) under `sessions/{id}/inline/`, with `alt` text. Leave out for four Seedream cover options in the blog's shape. |\n\nThe daily cap counts images, not requests (Creator 40, Growth 120, Enterprise 400 a UTC day, shared with the writing partner's images). Fewer images come back when the day has fewer left. Images fal refused outright (4xx) are given back.\n\nErrors: 400 bad prompt or aspect; 422 refused description; 429 burst or daily cap; 502 fal or storage failed; 503 `FAL_API_KEY` unset."
+            "description": "Makes image options and copies them to Hot Metal's image storage.\n\n| Field | Type | Required | Description |\n|---|---|---|---|\n| `prompt` | string (1\u20131000) | Yes | What the image should show. |\n| `aspect` | `16:9` \\| `4:3` \\| `1:1` \\| `4:5` | No | Set for an image inside the article: two Nano Banana 3 options (1K WebP) under `sessions/{id}/inline/`, with `alt` text. Leave out for four Seedream cover options in the blog's shape. |\n\nThe daily cap counts images, not requests (Creator 40, Growth 120, Enterprise 400 a UTC day, shared with the writing partner's images). Fewer images come back when the day has fewer left. Images fal refused outright (4xx) are given back.\n\nErrors: 400 bad prompt or aspect; 422 refused description; 429 burst or daily cap; 502 fal or storage failed; 503 `FAL_API_KEY` unset."
           },
           "response": [
             {
@@ -1295,7 +1295,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"images\": [\n    {\n      \"id\": \"0b6c2f4e-1d7a-4c1e-9a0b-3f2d7e5c9a11\",\n      \"url\": \"https://images.hotmetalapp.com/sessions/ses_123/inline/0b6c2f4e-1d7a-4c1e-9a0b-3f2d7e5c9a11.png\"\n    },\n    {\n      \"id\": \"5e1a8c3b-2f6d-4b9e-8c7a-1d4e6f2a3b55\",\n      \"url\": \"https://images.hotmetalapp.com/sessions/ses_123/inline/5e1a8c3b-2f6d-4b9e-8c7a-1d4e6f2a3b55.png\"\n    }\n  ],\n  \"alt\": \"A flow diagram of a story moving from idea to draft to published\"\n}"
+              "body": "{\n  \"images\": [\n    {\n      \"id\": \"0b6c2f4e-1d7a-4c1e-9a0b-3f2d7e5c9a11\",\n      \"url\": \"https://images.hotmetalapp.com/sessions/ses_123/inline/0b6c2f4e-1d7a-4c1e-9a0b-3f2d7e5c9a11.webp\"\n    },\n    {\n      \"id\": \"5e1a8c3b-2f6d-4b9e-8c7a-1d4e6f2a3b55\",\n      \"url\": \"https://images.hotmetalapp.com/sessions/ses_123/inline/5e1a8c3b-2f6d-4b9e-8c7a-1d4e6f2a3b55.webp\"\n    }\n  ],\n  \"alt\": \"A flow diagram of a story moving from idea to draft to published\"\n}"
             },
             {
               "name": "422 \u2014 Description refused",

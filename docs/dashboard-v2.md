@@ -859,13 +859,14 @@ Added 2026-12-09 on branch `claude/blog-images-throughout-df9c3e`.
 - **Model.** Google Nano Banana 3 on fal (`google/nano-banana-3`, released
   2026-12-08), which draws diagrams, charts and labels accurately. One call
   per image, `resolution: '1K'` (1344×756 at 16:9, sharp at a blog's
-  column width on a retina screen), `output_format: 'png'` so lines and
-  lettering stay crisp. fal bills it by tokens (about $0.04 for a 1K image at
+  column width on a retina screen), `output_format: 'webp'`. fal bills it by tokens (about $0.04 for a 1K image at
   the rates on fal's page on 2026-12-09). It answers a prompt it won't draw
   with text and no image; that is shown as "Try describing it differently"
-  and still counts. Stored at `sessions/{id}/inline/{uuid}.png`.
-  Measured locally on 2026-12-09: about 19 s per image, and the PNGs were
-  0.5–1.1 MB (a busy diagram is the larger end).
+  and still counts. Stored at `sessions/{id}/inline/{uuid}.webp`.
+  Measured on 2026-12-09: about 13–19 s per image. PNG was 0.5–1.1 MB per
+  diagram; the same B-tree diagram as WebP was 76 KB (about 15 times smaller)
+  with lettering as sharp at full size and no visible artifacts at 3× zoom,
+  so we ask for WebP. Images the writer uploads keep their own format.
 - **Publishing.** Nothing new: the Markdown image becomes an `<img>` in the
   post's HTML (`marked`), EmDash gets an image block pointing at our URL, and
   every template styles `.prose img`.

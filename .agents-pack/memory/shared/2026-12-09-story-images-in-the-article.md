@@ -25,11 +25,13 @@ superseded_by: null
 
 - **Model.** Article images use Google Nano Banana 3 on fal
   (`google/nano-banana-3`, sync `https://fal.run/google/nano-banana-3`):
-  `aspect_ratio`, `resolution: '1K'`, `output_format: 'png'`, `num_images: 1`.
+  `aspect_ratio`, `resolution: '1K'`, `output_format: 'webp'`, `num_images: 1`.
   It refuses by answering with `description` text and **no image** (we treat
   that as 422 and it still counts). Covers stay on Seedream 5.0 Pro.
   Verified live on 2026-12-09 (local stack, real fal key): 1K at 16:9 is
-  1344×756, about 19 s per image, PNGs 0.5–1.1 MB; labels came out accurate.
+  1344×756, about 13–19 s per image; labels came out accurate. PNG was
+  0.5–1.1 MB, WebP 76 KB for the same kind of diagram with no visible loss,
+  so we ask for WebP.
 - **Quota counts images**, not requests: tier `imagesPerDay` (40/120/400).
   `ImageQuota.take(day, limit, n)` grants up to what is left (`granted`);
   each image fal turned down with a 4xx is given back.

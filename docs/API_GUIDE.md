@@ -843,7 +843,7 @@ description and copies them to Hot Metal's image storage.
 Without `aspect`: four Seedream cover options (JPEG), in the shape the
 story's blog shows its image (for example 2560×800 for One Signal's 16:5
 strip, or 1280×1280 for square templates and stories with no blog), stored at
-`sessions/{id}/…`. With `aspect`: two Nano Banana options (1K PNG, for
+`sessions/{id}/…`. With `aspect`: two Nano Banana options (1K WebP, for
 example 1344×756 at 16:9), stored at `sessions/{id}/inline/…`, plus `alt`:
 alt text written from the description.
 
@@ -860,8 +860,8 @@ call; fal is given up to 180 seconds for each):
 ```json
 {
   "images": [
-    { "id": "0b6c…", "url": "https://images.hotmetalapp.com/sessions/ses_123/inline/0b6c….png" },
-    { "id": "5e1a…", "url": "https://images.hotmetalapp.com/sessions/ses_123/inline/5e1a….png" }
+    { "id": "0b6c…", "url": "https://images.hotmetalapp.com/sessions/ses_123/inline/0b6c….webp" },
+    { "id": "5e1a…", "url": "https://images.hotmetalapp.com/sessions/ses_123/inline/5e1a….webp" }
   ],
   "alt": "A flow diagram of a story moving from idea to draft to published"
 }

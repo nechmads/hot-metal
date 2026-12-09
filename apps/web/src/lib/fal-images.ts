@@ -108,10 +108,11 @@ function requestBody(spec: FalImageSpec, prompt: string): Record<string, unknown
       prompt,
       aspect_ratio: spec.aspect,
       num_images: 1,
-      // 1K is 1344×756 at 16:9: sharp at a blog's column width on a
-      // retina screen, and a PNG keeps a diagram's lines and lettering crisp.
+      // 1K is 1344×756 at 16:9: sharp at a blog's column width on a retina
+      // screen. WebP was about 15× smaller than PNG for a diagram, with the
+      // lettering just as crisp (checked 2026-12-09).
       resolution: '1K',
-      output_format: 'png',
+      output_format: 'webp',
     }
   }
   const size = spec.size ?? DEFAULT_IMAGE_SIZE
@@ -226,11 +227,16 @@ export function isFalMediaUrl(url: string): boolean {
   }
 }
 
+/** The image types we keep from fal, and the file extension each is stored with. */
+export const FAL_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
+export type FalImageType = (typeof FAL_IMAGE_TYPES)[number]
+export const FAL_IMAGE_EXTENSIONS: Record<FalImageType, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
+
 /** Fetch one generated image from fal's CDN, checking where it comes from, what it is and its size. */
 export async function downloadFalImage(
   url: string,
   { fetcher = fetch, timeoutMs = 30_000 }: { fetcher?: typeof fetch; timeoutMs?: number } = {},
-): Promise<{ bytes: ArrayBuffer; contentType: 'image/jpeg' | 'image/png' }> {
+): Promise<{ bytes: ArrayBuffer; contentType: FalImageType }> {
   if (!isFalMediaUrl(url)) throw new Error('image URL is not on fal’s CDN')
   const signal = AbortSignal.timeout(timeoutMs)
   // Redirects are followed by hand, so each hop is checked before it's requested.
@@ -248,11 +254,11 @@ export async function downloadFalImage(
   }
   const type = res.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
   const declared = Number(res.headers.get('content-length'))
-  if ((type !== 'image/jpeg' && type !== 'image/png') || declared > MAX_DOWNLOAD) {
+  if (!FAL_IMAGE_TYPES.includes(type as FalImageType) || declared > MAX_DOWNLOAD) {
     await res.body?.cancel()
     throw new Error(declared > MAX_DOWNLOAD ? `image too large: ${declared} bytes` : `unexpected content type: ${type ?? 'none'}`)
   }
-  return { bytes: await readCapped(res, MAX_DOWNLOAD), contentType: type as 'image/jpeg' | 'image/png' }
+  return { bytes: await readCapped(res, MAX_DOWNLOAD), contentType: type as FalImageType }
 }
 
 /** The body, stopping as soon as it passes `max` bytes rather than after reading it all. */

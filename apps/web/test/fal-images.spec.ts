@@ -151,6 +151,8 @@ describe('downloadFalImage', () => {
   it('returns the bytes and type of a JPEG or PNG', async () => {
     const res = await downloadFalImage('https://v3b.fal.media/a.png', { fetcher: img('image/png; charset=binary', 12) })
     expect(res.contentType).toBe('image/png')
+    const webp = await downloadFalImage('https://v3b.fal.media/a.webp', { fetcher: img('image/webp', 12) })
+    expect(webp.contentType).toBe('image/webp')
     expect(res.bytes.byteLength).toBe(12)
   })
 
