@@ -1,5 +1,6 @@
 import type { APIContext } from 'astro';
-import { getBranding } from '../dl/publication';
+import { loadBranding } from '../dl/publication';
+import { cachePublicPage, POSTS_TAG } from '../lib/page-cache';
 import { listPublishedPosts } from '../dl/posts';
 
 function escapeXml(str: string): string {
@@ -13,8 +14,8 @@ function escapeXml(str: string): string {
 
 export async function GET(context: APIContext): Promise<Response> {
   const baseUrl = new URL(context.request.url).origin;
-  const branding = await getBranding();
-  const { posts } = await listPublishedPosts();
+  const [{ branding, live }, { posts, cacheHint, ok }] = await Promise.all([loadBranding(), listPublishedPosts()]);
+  cachePublicPage(context.cache, { live: live && ok, hints: [cacheHint], tags: [POSTS_TAG] });
 
   const description = branding.description ?? branding.name;
 
@@ -54,7 +55,6 @@ ${entries.join('\n')}
   return new Response(atom, {
     headers: {
       'Content-Type': 'application/atom+xml',
-      'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
       'Access-Control-Allow-Origin': '*',
     },
   });

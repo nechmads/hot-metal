@@ -2,16 +2,19 @@
 interface Props {
   publicationName: string;
   logoUrl?: string | null;
+  /** The blog's search page. Left out where the CMS has no search, which hides the link. */
+  searchUrl?: string;
 }
 
-const { publicationName, logoUrl } = Astro.props;
+const { publicationName, logoUrl, searchUrl } = Astro.props;
 
 const currentPath = Astro.url.pathname;
 
 const navLinks = [
   { href: '/', label: 'Home' },
+  ...(searchUrl ? [{ href: searchUrl, label: 'Search' }] : []),
   { href: '/rss', label: 'RSS' },
-] as const;
+];
 ---
 
 <header class="border-b-[3px] border-border-strong bg-bg sticky top-0 z-50">

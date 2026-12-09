@@ -53,6 +53,14 @@ pnpm deploy:pub-web
 pnpm deploy:web
 ```
 
+**Page caching:** deploy `publications-web` *before* releasing or rolling out a
+tenant bundle whose release manifest has a `cache` block (every bundle built since
+Workers Cache was turned on). Cached tenant pages vary on the
+`x-hotmetal-site-version` header that only the new `publications-web` sends;
+without it every host of a tenant shares one cached copy, so a slug host could be
+served a custom domain's canonical URLs and branding edits stay hidden for up to
+an hour. See [emdash-page-caching.md](emdash-page-caching.md).
+
 Run any pending DAL migration first: `pnpm dal:migrate:remote` (data-layer /
 `hotmetal-writer-db`). Do **not** use `pnpm db:migrate:remote` — that also runs the
 unrelated SonicJS CMS migrations.
@@ -163,7 +171,8 @@ curl -X POST "$PROVISIONER_URL/api/fleet/upgrade" \
     }
   }'
 
-# 4) Verify the canary admin, REST API, and public site. Then repeat in bounded
+# 4) Verify the canary admin, REST API, and public site (for a cache-enabled
+#    release also the checks in docs/emdash-page-caching.md). Then repeat in bounded
 #    publicationIds batches; include every batch member's own recovery references.
 curl -X POST "$PROVISIONER_URL/api/fleet/upgrade" \
   -H "Authorization: Bearer $PROVISIONER_API_KEY" -H 'Content-Type: application/json' \

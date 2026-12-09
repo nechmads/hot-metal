@@ -54,6 +54,9 @@ See `docs/emdash-instance-deploy.md` for the full single-instance runbook
 | `src/dl/publication.ts` | Branding from DAL + fallback |
 | `src/lib/runtime.ts` | Typed `blogEnv` over `cloudflare:workers` bindings |
 | `src/templates/{starter,editorial,bold}` | Design system (parity with pub-web) |
-| `src/pages/` | Home, `/posts`, `/[slug]`, feeds, `/api/comments`, `/api/images` |
+| `src/dl/search.ts` | Blog search: EmDash `search()` then one read of the matching posts, in rank order |
+| `src/dl/tags.ts` | Tag pages: a post's labels (topics + tags) and the posts under a tag |
+| `src/lib/page-cache.ts` | `cachePublicPage()`: which pages Workers Cache keeps, and for how long |
+| `src/pages/` | Home, `/posts`, `/[slug]`, `/search`, `/tag/[tag]`, feeds, `/api/comments`, `/api/images` |
 | `seed/seed.json` | EmDash collection schema (= `emdash/seed.json`) |
 | `emdash-env.d.ts` | Committed collection types (mirror of the seed) |

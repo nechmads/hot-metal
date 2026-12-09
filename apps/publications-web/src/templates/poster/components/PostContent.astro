@@ -21,6 +21,8 @@ interface Props {
   sanitizedContent: string;
   date: string | null;
   allLabels: string[];
+  /** Link for a tag's page. Left out where the CMS has no tag pages, which keeps tags as plain text. */
+  tagHref?: (label: string) => string;
   postUrl: string;
   twitterShareUrl: string;
   linkedinShareUrl: string;
@@ -32,6 +34,7 @@ const {
   sanitizedContent,
   date,
   allLabels,
+  tagHref,
   postUrl,
   twitterShareUrl,
   linkedinShareUrl,
@@ -122,7 +125,7 @@ const articleHtml = markOpeningSentence(sanitizedContent);
 
     {allLabels.length > 0 && (
       <ul class="po-tags po-post-tags" aria-label="Tags">
-        {allLabels.map((label) => <li>{label}</li>)}
+        {allLabels.map((label) => <li>{tagHref ? <a href={tagHref(label)}>{label}</a> : label}</li>)}
       </ul>
     )}
 

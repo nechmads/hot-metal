@@ -72,6 +72,11 @@ export interface UploadDispatchScriptInput {
 	vars?: Record<string, string>
 	/** Secret vars become `secret_text` bindings (redacted, not stored as plain_text). */
 	secrets?: Record<string, string>
+	/**
+	 * Workers Cache settings (`cache_options` in the upload metadata, the same
+	 * field wrangler sends for a `cache` block). Omitted = the account default (off).
+	 */
+	cacheOptions?: { enabled: boolean }
 }
 
 export interface CustomHostname {
@@ -256,6 +261,7 @@ export class CfApiClient {
 			],
 		}
 		if (assetsJwt) metadata.assets = { jwt: assetsJwt }
+		if (input.cacheOptions) metadata.cache_options = input.cacheOptions
 
 		const form = new FormData()
 		form.set('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }))

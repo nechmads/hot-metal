@@ -61,3 +61,5 @@ export type { LeadEntry, LeadsConfig } from './leads'
 
 export { createCloudflareHostnamesClient, CloudflareHostnamesError } from './cloudflare-hostnames'
 export type { CloudflareHostnamesClient, CloudflareHostnamesClientOptions, CustomHostnameResult } from './cloudflare-hostnames'
+
+export { SITE_VERSION_HEADER, siteVersionValue } from './site-version'
