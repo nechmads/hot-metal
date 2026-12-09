@@ -179,3 +179,20 @@ describe('downloadFalImage', () => {
     await expect(downloadFalImage('https://v3b.fal.media/a', { fetcher: img('image/jpeg', 16 * 1024 * 1024) })).rejects.toThrow('too large')
   })
 })
+
+describe('stopping a fal call', () => {
+  it('passes the caller’s stop signal to fal, and an abort lands in failures', async () => {
+    const stop = new AbortController()
+    const fetcher = vi.fn(
+      (_url: string, init: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init.signal!.addEventListener('abort', () => reject(init.signal!.reason))
+        }),
+    )
+    const pending = generateSeedreamImages({ apiKey: 'k', prompt: 'p', count: 1, fetcher: fetcher as unknown as typeof fetch, signal: stop.signal })
+    stop.abort()
+    const { images, failures } = await pending
+    expect(images).toEqual([])
+    expect(failures).toHaveLength(1)
+  })
+})

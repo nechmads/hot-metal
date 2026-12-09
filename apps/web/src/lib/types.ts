@@ -122,6 +122,8 @@ export interface PublicationConfig {
   feedPartialEnabled: boolean
   commentsEnabled: boolean
   commentsModeration: 'auto-approve' | 'pre-approve'
+  /** The writing partner may make images and put them into stories. */
+  writerImagesEnabled: boolean
   customDomain: string | null
   domainStatus: 'pending_dns' | 'pending_ssl' | 'active' | 'failed' | null
   /** Which CMS backs this publication. */

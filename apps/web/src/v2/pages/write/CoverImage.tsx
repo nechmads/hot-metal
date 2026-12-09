@@ -2,14 +2,26 @@ import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { AnalyticsEvent, AnalyticsManager } from '@hotmetal/analytics'
 import type { ImageSize } from '@hotmetal/content-core'
 import { generateImagePrompt, generateImages, selectFeaturedImage, uploadInlineImage } from '@/lib/api'
+import type { InlineAspect } from '@/lib/fal-images'
 import type { GeneratedImage } from '@/lib/types'
 import { Icon } from '../../icons'
 import { errorText } from '../../lib/errors'
 import { Dialog } from '../../shell/Dialog'
+import { Segmented } from '../../shell/Segmented'
 import { useV2 } from '../../shell/V2Context'
 
-/** What the server makes per request (`IMAGE_COUNT` in `api/images.ts`). */
-const OPTIONS = 4
+/** What the server makes per request (`COVER_OPTIONS` and `INLINE_OPTIONS` in `api/images.ts`). */
+const COVER_OPTIONS = 4
+const INLINE_OPTIONS = 2
+
+/** The shapes an image inside the article can take. */
+const ASPECTS: { value: InlineAspect; label: string }[] = [
+  { value: '16:9', label: 'Wide' },
+  { value: '4:3', label: 'Classic' },
+  { value: '1:1', label: 'Square' },
+  { value: '4:5', label: 'Tall' },
+]
+
 const MAX_UPLOAD = 5 * 1024 * 1024
 const UPLOAD_TYPES = 'image/jpeg,image/png,image/webp,image/gif'
 
@@ -60,7 +72,17 @@ export function CoverImage({ sessionId, url, shape, hasDraft, published, onChang
 
   // Kept outside the branches below so choosing an image (which swaps the
   // button for the figure) doesn't remount the dialog mid-close.
-  const dialog = open && <CoverDialog sessionId={sessionId} shape={shape} onChosen={onChange} onClose={() => setOpen(false)} />
+  const dialog = open && (
+    <ImageDialog
+      sessionId={sessionId}
+      target={{ kind: 'cover', shape }}
+      onUse={async ({ url: picked }) => {
+        const { featuredImageUrl } = await selectFeaturedImage(sessionId, picked)
+        onChange(featuredImageUrl ?? picked)
+      }}
+      onClose={() => setOpen(false)}
+    />
+  )
 
   let shown = null
   if (url) {
@@ -98,27 +120,45 @@ export function CoverImage({ sessionId, url, shape, hasDraft, published, onChang
 
 type Phase = 'describe' | 'making' | 'choose'
 
-/** Describe an image (the partner suggests a description), make options, pick one; or upload your own. */
-function CoverDialog({
+/** Where the image goes: above the title, or at a point in the article (with the text around it). */
+export type ImageTarget =
+  | { kind: 'cover'; shape: ImageSize }
+  | { kind: 'inline'; context: { before: string; after: string } }
+
+/**
+ * Describe an image (the partner suggests a description), make options, pick
+ * one; or upload your own. `onUse` saves or places the image, and throws if
+ * that fails.
+ */
+export function ImageDialog({
   sessionId,
-  shape,
-  onChosen,
+  target,
+  onUse,
   onClose,
 }: {
   sessionId: string
-  shape: ImageSize
-  onChosen: (url: string) => void
+  target: ImageTarget
+  onUse: (image: { url: string; alt: string }) => Promise<void> | void
   onClose: () => void
 }) {
   const { toast } = useV2()
   const heading = useId()
   const promptId = useId()
+  const inline = target.kind === 'inline'
+  const count = inline ? INLINE_OPTIONS : COVER_OPTIONS
+  const [aspect, setAspect] = useState<InlineAspect>('16:9')
   const [prompt, setPrompt] = useState('')
   const [suggesting, setSuggesting] = useState(true)
   // The partner's suggestion, to tell whether the writer made their own.
   const [suggestion, setSuggestion] = useState<string | null>(null)
   const [phase, setPhase] = useState<Phase>('describe')
+  // The shape the options on show were made in, which the picker may have moved on from.
+  const [madeAspect, setMadeAspect] = useState<InlineAspect>(aspect)
+  const shown = phase === 'making' ? aspect : madeAspect
+  const ratio = inline ? shown.replace(':', ' / ') : `${target.shape.width} / ${target.shape.height}`
+  const wide = !inline && target.shape.width / target.shape.height > 2
   const [options, setOptions] = useState<GeneratedImage[]>([])
+  const [alt, setAlt] = useState('')
   const [chosen, setChosen] = useState<string | null>(null)
   const [busy, setBusy] = useState<'saving' | 'uploading' | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -132,9 +172,12 @@ function CoverDialog({
     }
   }, [])
 
-  // The partner reads the draft and suggests a description to start from.
+  // The partner reads the draft (around the cursor, for the article) and
+  // suggests a description to start from. Read once, when the dialog opens.
+  const context = target.kind === 'inline' ? target.context : undefined
+  const contextAtOpen = useRef(context)
   useEffect(() => {
-    generateImagePrompt(sessionId).then(
+    generateImagePrompt(sessionId, contextAtOpen.current).then(
       ({ prompt: suggested }) => {
         if (!live.current) return
         setPrompt((p) => (p.trim() ? p : suggested))
@@ -151,11 +194,16 @@ function CoverDialog({
     setPhase('making')
     setError(null)
     setChosen(null)
-    AnalyticsManager.track(AnalyticsEvent.ImageGenerationStarted, { promptSource: text === suggestion?.trim() ? 'ai' : 'manual' })
+    AnalyticsManager.track(AnalyticsEvent.ImageGenerationStarted, {
+      promptSource: text === suggestion?.trim() ? 'ai' : 'manual',
+      placement: target.kind,
+    })
     try {
-      const { images } = await generateImages(sessionId, text)
+      const made = await generateImages(sessionId, text, inline ? aspect : undefined)
       if (!live.current) return
-      setOptions(images)
+      setOptions(made.images)
+      setMadeAspect(aspect)
+      setAlt(made.alt ?? '')
       setPhase('choose')
     } catch (err) {
       if (!live.current) return
@@ -164,11 +212,10 @@ function CoverDialog({
     }
   }
 
-  const use = async (imageUrl: string, close: () => void, saved: string) => {
+  const use = async (image: { url: string; alt: string }, close: () => void) => {
     try {
-      const { featuredImageUrl } = await selectFeaturedImage(sessionId, imageUrl)
-      onChosen(featuredImageUrl ?? imageUrl)
-      toast(saved)
+      await onUse(image)
+      toast('Image added.')
       close()
     } catch (err) {
       if (!live.current) return
@@ -181,8 +228,8 @@ function CoverDialog({
     if (!chosen || busy) return
     setBusy('saving')
     setError(null)
-    AnalyticsManager.track(AnalyticsEvent.ImageSelected)
-    await use(chosen, close, 'Image added.')
+    AnalyticsManager.track(AnalyticsEvent.ImageSelected, { placement: target.kind })
+    await use({ url: chosen, alt }, close)
   }
 
   const upload = async (picked: File, close: () => void) => {
@@ -192,7 +239,7 @@ function CoverDialog({
     setError(null)
     try {
       const { url } = await uploadInlineImage(sessionId, picked)
-      await use(url, close, 'Image added.')
+      await use({ url, alt: picked.name.replace(/\.[^.]+$/, '').replace(/[[\]\\]/g, '').slice(0, 100) }, close)
     } catch (err) {
       if (!live.current) return
       setError(errorText(err, 'Couldn’t upload that image. Try again.'))
@@ -204,8 +251,12 @@ function CoverDialog({
     <Dialog labelledBy={heading} onClose={onClose} dismissable={!busy}>
       {(close) => (
         <div className="coverdlg">
-          <h2 id={heading}>Image for this story</h2>
-          <p className="dtext">Blogs show it with the story and when it’s shared.</p>
+          <h2 id={heading}>{inline ? 'Image for this spot' : 'Image for this story'}</h2>
+          <p className="dtext">
+            {inline
+              ? 'It goes where your cursor is. Diagrams and charts work well.'
+              : 'Blogs show it with the story and when it’s shared.'}
+          </p>
 
           {phase === 'describe' ? (
             <>
@@ -218,24 +269,31 @@ function CoverDialog({
                 rows={4}
                 maxLength={1000}
                 value={prompt}
-                placeholder={suggesting ? 'Reading your draft for an idea…' : 'A quiet harbour at dawn, boats in soft fog'}
+                placeholder={
+                  suggesting
+                    ? 'Reading your draft for an idea…'
+                    : inline
+                      ? 'A simple diagram: idea → draft → published, one box each'
+                      : 'A quiet harbour at dawn, boats in soft fog'
+                }
                 aria-busy={suggesting || undefined}
                 onChange={(e) => setPrompt(e.target.value)}
                 data-autofocus
               />
+              {inline && <Segmented className="aspects" label="Shape" options={ASPECTS} value={aspect} onChange={setAspect} />}
             </>
           ) : (
             <div
               // Strips wider than 2:1 get a row each, or four would be too thin to judge.
-              className={`opts${shape.width / shape.height > 2 ? ' wide' : ''}`}
+              className={`opts${wide ? ' wide' : ''}${inline ? ' two' : ''}`}
               role="group"
               aria-label="Image options"
               aria-busy={phase === 'making' || undefined}
               // Each option in the shape the blog shows it.
-              style={{ '--opt-ratio': `${shape.width} / ${shape.height}` } as CSSProperties}
+              style={{ '--opt-ratio': ratio } as CSSProperties}
             >
               {phase === 'making'
-                ? Array.from({ length: OPTIONS }, (_, i) => <span key={i} className="opt making" aria-hidden="true" />)
+                ? Array.from({ length: count }, (_, i) => <span key={i} className="opt making" aria-hidden="true" />)
                 : options.map((img, i) => (
                     <button
                       key={img.id}
@@ -261,7 +319,7 @@ function CoverDialog({
           )}
           {phase === 'making' && (
             <p className="optcap" role="status">
-              Making {OPTIONS} options. This can take up to a minute.
+              Making {count} options. This can take up to a minute.
             </p>
           )}
           {phase === 'choose' && (
@@ -275,7 +333,7 @@ function CoverDialog({
                 <Icon name="pen" small /> Change description
               </button>
               <button type="button" className="vbtn ghost sm" aria-disabled={!!busy || undefined} onClick={() => !busy && void make()}>
-                <Icon name="refresh" small /> {OPTIONS} more
+                <Icon name="refresh" small /> {count} more
               </button>
             </div>
           )}
@@ -326,7 +384,7 @@ function CoverDialog({
                 aria-disabled={!prompt.trim() || !!busy || undefined}
                 onClick={() => !busy && void make()}
               >
-                <Icon name="spark" small /> Make {OPTIONS} options
+                <Icon name="spark" small /> Make {count} options
               </button>
             )}
           </div>

@@ -400,7 +400,24 @@ function BlogSettingsFor({ id }: { id: string }) {
             </Link>
           </div>
 
-          <div className="dangerzone st" style={stagger(5)}>
+          <div className="sec st" style={stagger(5)}>
+            <h2>Writing</h2>
+          </div>
+          <div className="card setcard st" style={stagger(5)}>
+            <SwitchRow
+              label="Partner can add images"
+              hint="Diagrams, charts and pictures, only where they help. Each one counts toward today’s images."
+              on={pub.writerImagesEnabled}
+              onToggle={() =>
+                saveSetting(
+                  { writerImagesEnabled: !pub.writerImagesEnabled },
+                  pub.writerImagesEnabled ? 'The partner won’t add images.' : 'The partner can add images.',
+                )
+              }
+            />
+          </div>
+
+          <div className="dangerzone st" style={stagger(6)}>
             <button type="button" className="linkbtn" onClick={() => setDeleting(true)}>
               Delete this blog
             </button>

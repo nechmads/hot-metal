@@ -5,6 +5,8 @@ import type { AppEnv } from '../src/server'
 const agentFetch = vi.fn(async () => new Response('{}'))
 vi.mock('agents', () => ({ getAgentByName: vi.fn(async () => ({ fetch: agentFetch })) }))
 vi.mock('@hotmetal/shared/server', () => ({ createWilsonMiddleware: vi.fn(), reportLlmUsage: vi.fn() }))
+vi.mock('@ai-sdk/anthropic', () => ({ anthropic: vi.fn(() => ({})) }))
+vi.mock('ai', () => ({ wrapLanguageModel: vi.fn(() => ({})), generateText: vi.fn(async () => ({ text: 'A diagram of the three stages' })) }))
 
 const { default: images, sessionImageKey } = await import('../src/api/images')
 
@@ -133,7 +135,7 @@ describe('POST /sessions/:id/generate-images', () => {
   let take: ReturnType<typeof vi.fn>
   let giveBack: ReturnType<typeof vi.fn>
 
-  function call(env: Record<string, unknown> = {}) {
+  function call(env: Record<string, unknown> = {}, body: Record<string, unknown> = { prompt: 'a harbour' }) {
     const app = new Hono<AppEnv>()
     app.use('*', async (c, next) => {
       c.set('userId', 'user_1')
@@ -143,7 +145,7 @@ describe('POST /sessions/:id/generate-images', () => {
     app.route('/api', images)
     return app.request(
       `${ORIGIN}/api/sessions/${SID}/generate-images`,
-      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: 'a harbour' }) },
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
       {
         DAL: {
           getSessionById: vi.fn(async () => ({ id: SID, userId: 'user_1', publicationId: null })),
@@ -161,7 +163,7 @@ describe('POST /sessions/:id/generate-images', () => {
 
   beforeEach(() => {
     put = vi.fn(async () => ({}))
-    take = vi.fn(async () => ({ ok: true, used: 1 }))
+    take = vi.fn(async (_day: string, _limit: number, n = 1) => ({ ok: true, used: n, granted: n }))
     giveBack = vi.fn(async () => {})
   })
 
@@ -184,10 +186,11 @@ describe('POST /sessions/:id/generate-images', () => {
 
   it('stops at the writer’s daily cap, before paying fal', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
-    take = vi.fn(async () => ({ ok: false, used: 10 }))
+    take = vi.fn(async () => ({ ok: false, used: 40, granted: 0 }))
     const res = await call()
     expect(res.status).toBe(429)
-    expect(take).toHaveBeenCalledWith(expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), 10)
+    // Counted in images: four options take four of the Creator plan's 40.
+    expect(take).toHaveBeenCalledWith(expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), 40, 4)
     expect(fetchSpy).not.toHaveBeenCalled()
     fetchSpy.mockRestore()
   })
@@ -215,7 +218,23 @@ describe('POST /sessions/:id/generate-images', () => {
     fetchSpy.mockRestore()
   })
 
-  it('passes on a safety refusal as the writer’s to fix, and gives the request back', async () => {
+  it('makes only as many as the day has left', async () => {
+    take = vi.fn(async () => ({ ok: true, used: 40, granted: 1 }))
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (input) =>
+        String(input).startsWith('https://fal.run/')
+          ? new Response(JSON.stringify({ images: [{ url: FAL }] }), { headers: { 'Content-Type': 'application/json' } })
+          : new Response(new Uint8Array(8), { headers: { 'Content-Type': 'image/jpeg' } }),
+      )
+    const res = await call()
+    expect(res.status).toBe(200)
+    expect(((await res.json()) as { images: unknown[] }).images).toHaveLength(1)
+    expect(fetchSpy.mock.calls.filter(([input]) => String(input).startsWith('https://fal.run/'))).toHaveLength(1)
+    fetchSpy.mockRestore()
+  })
+
+  it('passes on a safety refusal as the writer’s to fix, and gives the images back', async () => {
     const body = JSON.stringify({
       detail: [{ loc: ['body', 'prompt'], msg: 'flagged', type: 'content_policy_violation', input: 'secret prompt' }],
     })
@@ -223,7 +242,7 @@ describe('POST /sessions/:id/generate-images', () => {
     const res = await call()
     expect(res.status).toBe(422)
     expect(((await res.json()) as { error: string }).error).toContain('Try describing it differently')
-    expect(giveBack).toHaveBeenCalledOnce()
+    expect(giveBack).toHaveBeenCalledExactlyOnceWith(expect.any(String), 4)
     fetchSpy.mockRestore()
   })
 
@@ -277,13 +296,13 @@ describe('POST /sessions/:id/generate-images', () => {
     fetchSpy.mockRestore()
   })
 
-  it('gives the request back only when every fal call was turned down outright', async () => {
+  it('gives back each image fal turned down outright, and keeps counting the ones it may bill', async () => {
     let n = 0
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
       ++n === 1 ? new Response('down', { status: 500 }) : new Response('{"detail":"x"}', { status: 400 }),
     )
     expect((await call()).status).toBe(502)
-    expect(giveBack).not.toHaveBeenCalled()
+    expect(giveBack).toHaveBeenCalledExactlyOnceWith(expect.any(String), 3)
     fetchSpy.mockRestore()
   })
 
@@ -297,12 +316,12 @@ describe('POST /sessions/:id/generate-images', () => {
       })
     }
 
-    it('still returns the images that were made, and keeps the request counted', async () => {
+    it('still returns the images that were made, and gives back the refused one', async () => {
       const fetchSpy = mixed(async () => new Response(JSON.stringify({ images: [{ url: FAL }] }), { headers: { 'Content-Type': 'application/json' } }))
       const res = await call()
       expect(res.status).toBe(200)
       expect(((await res.json()) as { images: unknown[] }).images).toHaveLength(3)
-      expect(giveBack).not.toHaveBeenCalled()
+      expect(giveBack).toHaveBeenCalledExactlyOnceWith(expect.any(String), 1)
       fetchSpy.mockRestore()
     })
 
@@ -313,8 +332,52 @@ describe('POST /sessions/:id/generate-images', () => {
       const res = await call()
       expect(res.status).toBe(422)
       expect(((await res.json()) as { error: string }).error).toContain('Try describing it differently')
+      expect(giveBack).toHaveBeenCalledExactlyOnceWith(expect.any(String), 1)
+      fetchSpy.mockRestore()
+    })
+  })
+
+  describe('an image for inside the article', () => {
+    const NB = 'https://v3b.fal.media/files/nb.png'
+    function nanoBanana() {
+      return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+        String(input).startsWith('https://fal.run/')
+          ? new Response(JSON.stringify({ images: [{ url: NB }], description: '' }), { headers: { 'Content-Type': 'application/json' } })
+          : new Response(new Uint8Array(8), { headers: { 'Content-Type': 'image/png' } }),
+      )
+    }
+
+    it('makes two Nano Banana options at the chosen aspect, kept under inline/, with alt text', async () => {
+      const fetchSpy = nanoBanana()
+      const res = await call({}, { prompt: 'a three-stage pipeline diagram', aspect: '4:3' })
+      expect(res.status).toBe(200)
+      const out = (await res.json()) as { images: { url: string }[]; alt: string }
+      expect(out.alt).toBe('A diagram of the three stages')
+      expect(out.images).toHaveLength(2)
+      expect(take).toHaveBeenCalledWith(expect.any(String), 40, 2)
+      const falCalls = fetchSpy.mock.calls.filter(([input]) => String(input).startsWith('https://fal.run/'))
+      expect(falCalls).toHaveLength(2)
+      expect(String(falCalls[0][0])).toBe('https://fal.run/google/nano-banana-3')
+      expect(JSON.parse((falCalls[0][1] as RequestInit).body as string)).toMatchObject({ aspect_ratio: '4:3', num_images: 1, output_format: 'png' })
+      const [key] = put.mock.calls[0] as [string]
+      expect(key).toMatch(new RegExp(`^sessions/${SID}/inline/[0-9a-f-]+\\.png$`))
+      fetchSpy.mockRestore()
+    })
+
+    it('treats an answer with no image as the writer’s to rephrase', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(
+        async () => new Response(JSON.stringify({ images: [], description: 'I can’t draw that.' }), { headers: { 'Content-Type': 'application/json' } }),
+      )
+      const res = await call({}, { prompt: 'something', aspect: '1:1' })
+      expect(res.status).toBe(422)
       expect(giveBack).not.toHaveBeenCalled()
       fetchSpy.mockRestore()
+    })
+
+    it('rejects an aspect it doesn’t offer', async () => {
+      const res = await call({}, { prompt: 'x', aspect: '21:9' })
+      expect(res.status).toBe(400)
+      expect(take).not.toHaveBeenCalled()
     })
   })
 
@@ -338,5 +401,49 @@ describe('POST /sessions/:id/generate-images', () => {
     const falCall = fetchSpy.mock.calls.find(([input]) => String(input).startsWith('https://fal.run/'))
     expect(JSON.parse((falCall?.[1] as RequestInit).body as string).image_size).toEqual({ width: 2560, height: 800 })
     fetchSpy.mockRestore()
+  })
+})
+
+describe('POST /sessions/:id/generate-image-prompt', () => {
+  async function call(body?: unknown) {
+    const answer = async (req: Request) =>
+      new URL(req.url).pathname === '/drafts'
+        ? new Response(JSON.stringify({ data: [{ version: 2 }] }))
+        : new Response(JSON.stringify({ title: 'Pipelines', content: 'Intro text.' }))
+    agentFetch.mockImplementation(answer as unknown as () => Promise<Response>)
+    const { generateText } = await import('ai')
+    vi.mocked(generateText).mockClear()
+    const app = new Hono<AppEnv>()
+    app.use('*', async (c, next) => {
+      c.set('userId', 'user_1')
+      c.set('userTier', 'creator')
+      await next()
+    })
+    app.route('/api', images)
+    const res = await app.request(
+      `${ORIGIN}/api/sessions/${SID}/generate-image-prompt`,
+      body === undefined
+        ? { method: 'POST' }
+        : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+      { DAL: { getSessionById: vi.fn(async () => ({ id: SID, userId: 'user_1', publicationId: null })) }, WRITER_AGENT: {} },
+    )
+    const sent = vi.mocked(generateText).mock.calls[0]?.[0] as unknown as { instructions: string; messages: { content: string }[] }
+    return { res, sent }
+  }
+
+  it('suggests a cover image when there is no body', async () => {
+    const { res, sent } = await call()
+    expect(res.status).toBe(200)
+    expect(sent.instructions).toContain('featured image')
+  })
+
+  it('suggests an image for the spot between the text before and after the cursor', async () => {
+    const { res, sent } = await call({ before: `${'x'.repeat(5000)}The pipeline has three stages.`, after: 'Each stage hands off.' })
+    expect(res.status).toBe(200)
+    expect(sent.instructions).toContain('Nano Banana')
+    const text = sent.messages[0].content
+    expect(text).toContain('The pipeline has three stages.\n[IMAGE]\nEach stage hands off.')
+    // Only the text nearest the cursor is sent.
+    expect(text.length).toBeLessThan(4000)
   })
 })

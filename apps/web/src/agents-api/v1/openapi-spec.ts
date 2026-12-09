@@ -231,6 +231,10 @@ export const openapiSpec = {
 							feedFullEnabled: { type: 'boolean' },
 							feedPartialEnabled: { type: 'boolean' },
 							commentsEnabled: { type: 'boolean' },
+							writerImagesEnabled: {
+								type: 'boolean',
+								description: 'Whether the writing partner may make images (diagrams, charts, pictures) and put them into stories.',
+							},
 							commentsModeration: {
 								type: 'string',
 								enum: ['auto-approve', 'pre-approve'],
@@ -1122,6 +1126,7 @@ export const openapiSpec = {
 					feedFullEnabled: { type: 'boolean' },
 					feedPartialEnabled: { type: 'boolean' },
 					commentsEnabled: { type: 'boolean' },
+					writerImagesEnabled: { type: 'boolean' },
 					commentsModeration: {
 						type: 'string',
 						enum: ['auto-approve', 'pre-approve'],

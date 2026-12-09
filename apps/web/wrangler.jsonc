@@ -183,6 +183,6 @@
   // PADDLE_WEBHOOK_SECRET — Paddle webhook signing secret
   // WILSON_API_KEY       — Wilson LLM usage tracking API token
   // AXIOM_TOKEN          — Axiom structured logging ingest token
-  // FAL_API_KEY          — fal.ai API key for story images (Seedream 5.0 Pro)
+  // FAL_API_KEY          — fal.ai API key for story images (Seedream 5.0 Pro covers, Nano Banana 3 in the article)
   // OPENAI_API_KEY       — OpenAI key with GPT-Live access, for Talk (live voice before the first draft; see TALK_ALLOWLIST in vars)
 }

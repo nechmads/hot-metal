@@ -248,7 +248,7 @@ AIChatAgent with per-session SQLite state. WebSocket streaming via partyserver. 
 | **LinkedIn API** | publisher | OAuth2 + UGC post publishing |
 | **Twitter API** | publisher | OAuth2 + tweet publishing |
 | **Google Sheets** | analyzer | Lead tracking (service account JWT) |
-| **fal.ai** | web | Image generation (ByteDance Seedream 5.0 Pro, `FAL_API_KEY`; limits: `IMAGE_RATE_LIMITER` stops bursts (about 5 requests a minute, approximate) and the `ImageQuota` Durable Object, one per writer, holds an exact daily cap per tier (`imageGenerationsPerDay`: 10 / 30 / 100 requests of 4 images) |
+| **fal.ai** | web | Image generation (`FAL_API_KEY`): ByteDance Seedream 5.0 Pro for cover images, Google Nano Banana 3 for images inside the article (the writer's and the writing partner's `generate_image`). Limits: `IMAGE_RATE_LIMITER` stops bursts (about 5 requests a minute, approximate) and the `ImageQuota` Durable Object, one per writer, holds an exact daily cap per tier counted in images (`imagesPerDay`: 40 / 120 / 400) |
 | **OpenAI (GPT-Live)** | web | Talk, the live voice call with the writing partner (planning the first draft, then the changes to each one) (`gpt-live-1.1` over WebRTC; `OPENAI_API_KEY`, gated by `TALK_ALLOWLIST`, `*` for everyone). About $0.05 a minute; limits per plan in `tiers.ts`: `talkCallsPerDay` (3 / 10 / 30, counted by the `TalkQuota` Durable Object, one per writer) and `talkMinutesPerCall` (10 / 30 / 60). See `docs/dashboard-v2.md` |
 | **Axiom** | all services | Structured log ingestion |
 | **Wilson** | web, scout | LLM usage tracking (tokens, cost) |

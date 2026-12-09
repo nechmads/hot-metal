@@ -775,9 +775,11 @@ Built on branch `feat/v2-missing-capabilities` so v2 can replace classic.
 
 ### Story images
 
-- **Model.** ByteDance Seedream 5.0 Pro on fal.ai
+- **Model.** Cover images: ByteDance Seedream 5.0 Pro on fal.ai
   (`bytedance/seedream/v5/pro/text-to-image`, `lib/fal-images.ts`), replacing
-  Workers AI Flux. Four JPEGs (about $0.07 each, in fal's cheaper tier up to
+  Workers AI Flux. Images inside the article use Nano Banana 3 (below). Both
+  go through `makeStoryImages` (`lib/story-images.ts`): quota, fal, logs,
+  usage report, copy to R2. Four JPEGs (about $0.07 each, in fal's cheaper tier up to
   1536²), each from its own synchronous call, all four side by
   side. Asking one call for four makes them one after another: on 2026-12-08
   that took 141 seconds, past the old 90-second limit, so the writer waited
@@ -804,11 +806,16 @@ Built on branch `feat/v2-missing-capabilities` so v2 can replace classic.
 - **Spend limits.** `IMAGE_RATE_LIMITER` (a `ratelimits` binding, about 5
   requests a minute per writer) stops bursts, but it is approximate and per
   location. The exact cap is the `ImageQuota` Durable Object, one per writer,
-  which counts requests per UTC day against the tier's
-  `imageGenerationsPerDay` (Creator 10, Growth 30, Enterprise 100; each request
-  makes four images). A request is given back only when fal turned down
-  every call outright (4xx). A timeout, a 5xx answer or a failed download may
-  still have been billed, so it counts.
+  which counts **images** per UTC day against the tier's `imagesPerDay`
+  (Creator 40, Growth 120, Enterprise 400; before 2026-12-09 it counted
+  requests of four, 10/30/100). Cover options, article-image options and the
+  writing partner's images all count. A request takes as many as the day has
+  left, up to what it asks for (`take(day, limit, n)` returns `granted`), and
+  makes that many. Each image fal turned down outright (4xx) is given back; a
+  timeout, a 5xx answer, a Nano Banana answer with no image or a failed
+  download may still have been billed, so it counts. On the day of the switch
+  a writer's count from earlier that day is read as images, so they get a few
+  more that day.
 - **Errors.** Only fal's safety refusal (`content_policy_violation`) reaches
   the writer ("Try describing it differently"); anything else is a 502. The
   logs keep fal's error types and messages but not the echoed prompt.
@@ -826,12 +833,90 @@ Built on branch `feat/v2-missing-capabilities` so v2 can replace classic.
   `{origin}/api/images/sessions/{id}/…` in dev), which must exist in R2. It
   stores the URL rebuilt from the key. `imageUrl: null` clears it.
 - **UI.** `CoverImage.tsx` shows the image above the title with Change and
-  Remove, or "Add an image" once there is a draft. The dialog suggests a
-  description from the draft, makes four options, and offers "Upload your own"
-  (5 MB, JPEG/PNG/WebP/GIF). While editing, an Image button puts an image into
-  the draft at the cursor. A live story's image can be changed but not removed:
+  Remove, or "Add an image" once there is a draft. The dialog (`ImageDialog`,
+  shared with article images) suggests a description from the draft, makes
+  four options, and offers "Upload your own" (5 MB, JPEG/PNG/WebP/GIF). While
+  editing, an Image button puts an image into the draft at the cursor (see
+  "Images in the article" below). A live story's image can be changed but not removed:
   the CMS update ignores an empty image, so removing it here wouldn't reach the
   post.
+
+### Images in the article
+
+Added 2026-12-09 on branch `claude/blog-images-throughout-df9c3e`.
+
+- **Placing one (edit mode only).** While editing, the draft's Image button
+  opens a menu: **Upload** (the file picker; paste and drop still work) or
+  **Generate**. Generate opens `ImageDialog` for that spot: the description is
+  suggested from the text around the cursor (`generate-image-prompt` with
+  `{ before, after }`, `createInlineImagePrompt`), the writer picks a shape
+  (Wide 16:9, Classic 4:3, Square 1:1, Tall 4:5), it makes **two** options,
+  and the chosen one goes in at the cursor as `![alt](url)`. The alt text is
+  written by Haiku from the description while the images are made
+  (`createImageAlt`, cleaned by `cleanAlt` so it can't break the Markdown).
+  After inserting, the cursor stays in the draft. Choosing a place outside
+  edit mode was left for later.
+- **Model.** Google Nano Banana 3 on fal (`google/nano-banana-3`, released
+  2026-12-08), which draws diagrams, charts and labels accurately. One call
+  per image, `resolution: '1K'` (about 1376×768 at 16:9, sharp at a blog's
+  column width on a retina screen), `output_format: 'png'` so lines and
+  lettering stay crisp. fal bills it by tokens (about $0.04 for a 1K image at
+  the rates on fal's page on 2026-12-09). It answers a prompt it won't draw
+  with text and no image; that is shown as "Try describing it differently"
+  and still counts. Stored at `sessions/{id}/inline/{uuid}.png`.
+- **Publishing.** Nothing new: the Markdown image becomes an `<img>` in the
+  post's HTML (`marked`), EmDash gets an image block pointing at our URL, and
+  every template styles `.prose img`.
+- **Known gap.** If the partner saves a new version while the dialog is open,
+  edit mode ends and the dialog closes, dropping its options (they still
+  count). Rare: it needs a partner turn to finish during the minute it takes.
+
+### Keeping images when the partner rewrites
+
+The partner rewrites the whole draft on every `save_draft`, so it could drop
+an image by accident. `save_draft` compares the new content with the current
+version (`droppedImages`, `lib/draft-images.ts`, which reads Markdown images
+the way the editor writes them: escaped brackets and parentheses, `<url>`,
+titles) and refuses a version that leaves an image out, unless that image's
+URL is in the new `removedImages` argument. The refusal lists the missing
+images' Markdown and URLs so the partner can put them back or, when the writer
+asked, list them. Both the chat and Autopilot prompts say to keep images and
+how to remove one. In the chat the refused save shows as "Writing the draft
+didn't work", followed by the retry.
+
+### The partner's images
+
+- **Setting.** Blog → Settings → Writing → "Partner can add images"
+  (`publications.writer_images_enabled`, migration 0027, default on for every
+  blog). Stories with no blog always allow it.
+- **Gate.** `WriterAgent.imagesAllowed()` checks it each turn (and needs
+  `FAL_API_KEY`; if the blog can't be read, no images that turn). Only then do
+  the tools include `generate_image` (`tools/image-tools.ts`) and the prompt
+  include `IMAGE_GUIDELINES`. This applies to the chat, Autopilot
+  (`handleAutoWrite`) and assistants writing through MCP; Talk never gets it.
+- **Tool.** `generate_image({ prompt, alt, aspect })` makes one Nano Banana
+  image through `makeStoryImages` (trigger `agent`, or `scout` in Autopilot),
+  counted against the writer's daily images, and returns `![alt](url)`. The
+  image isn't in the draft until the partner saves a version with it. In
+  local dev (no `IMAGE_BASE_URL`) its URL is a path on the app
+  (`/api/images/…`), since the agent has no request origin. Chat line:
+  "Making an image…" / "Made an image".
+- **Limits.** Besides the daily images, one chat turn can make at most 4 and
+  one Autopilot run 3 (`MAX_IMAGES_PER_TURN`, counted before each call so
+  side-by-side calls count too); after that the tool answers "That's enough
+  images for this post". The run's abort signal reaches the fal call, so an
+  Autopilot run that hits its 9-minute limit stops waiting for images.
+  Autopilot is told to save the full text draft first and add images in a
+  later save, so a slow image can't cost the post. API and MCP
+  `generateDraft` jobs run through Autopilot's path, so they follow the
+  blog's setting too and report as `scout`.
+- **Instructions.** Add an image only when it truly adds: to explain
+  something complex (a process, a system, a comparison, numbers that read
+  better as a chart) or to make an important message land. Never decoration;
+  most posts need none or one, rarely more than three. Labels and numbers must
+  come from the post. Never the post's first line (the publish tool takes the
+  first line as the hook). If it fails or the day's images are used up, carry
+  on without.
 
 ### Updating a live post
 
@@ -889,7 +974,8 @@ blogs fall back to the default voice and whether they lose their default.
   ideas it found stay.
 
 Tests: `test/fal-images.spec.ts`, `test/images-http.spec.ts`,
-`test/image-quota.spec.ts`.
+`test/image-quota.spec.ts`, `test/draft-images.spec.ts`,
+`test/image-tools.spec.ts`, `test/inline-image-prompt.spec.ts`.
 
 ## Talk: live voice with the writing partner (prototype)
 

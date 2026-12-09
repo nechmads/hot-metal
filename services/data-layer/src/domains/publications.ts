@@ -29,6 +29,7 @@ interface PublicationRow {
 	accent_color: string | null
 	social_links: string | null
 	comments_enabled: number
+	writer_images_enabled: number
 	comments_moderation: string
 	custom_domain: string | null
 	domain_status: string | null
@@ -79,6 +80,7 @@ function mapRow(row: PublicationRow): Publication {
 		accentColor: row.accent_color,
 		socialLinks: parseSocialLinks(row.social_links),
 		commentsEnabled: row.comments_enabled === 1,
+		writerImagesEnabled: row.writer_images_enabled === 1,
 		commentsModeration: row.comments_moderation as CommentModeration,
 		customDomain: row.custom_domain,
 		domainStatus: row.domain_status as DomainStatus | null,
@@ -187,6 +189,8 @@ export async function createPublication(
 		socialLinks: data.socialLinks ?? null,
 		commentsEnabled: data.commentsEnabled ?? true,
 		commentsModeration: data.commentsModeration ?? 'auto-approve',
+		// The column's default.
+		writerImagesEnabled: true,
 		customDomain: null,
 		domainStatus: null,
 		cfHostnameId: null,
@@ -394,6 +398,10 @@ export async function updatePublication(
 	if (data.commentsModeration !== undefined) {
 		sets.push('comments_moderation = ?')
 		bindings.push(data.commentsModeration)
+	}
+	if (data.writerImagesEnabled !== undefined) {
+		sets.push('writer_images_enabled = ?')
+		bindings.push(data.writerImagesEnabled ? 1 : 0)
 	}
 	if (data.customDomain !== undefined) {
 		sets.push('custom_domain = ?')

@@ -245,7 +245,7 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
   }
 
   /** Look up the user's tier from the DAL, caching it for the DO lifetime. */
-  private async getUserTier(): Promise<string> {
+  async getUserTier(): Promise<string> {
     if (this._cachedUserTier) return this._cachedUserTier;
     try {
       const user = await this.env.DAL.getUserById(this.state.userId);
@@ -388,6 +388,24 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
     return undefined;
   }
 
+  /**
+   * Whether the partner may make images for this story: the image service is
+   * set up and the story's blog allows it (`writerImagesEnabled`). A story with
+   * no blog may. If the blog can't be read, it may not, for this turn.
+   */
+  private async imagesAllowed(): Promise<boolean> {
+    if (!this.env.FAL_API_KEY?.trim()) return false;
+    if (!this.state.publicationId) return true;
+    try {
+      const pub = await this.env.DAL.getPublicationById(
+        this.state.publicationId,
+      );
+      return pub?.writerImagesEnabled ?? true;
+    } catch {
+      return false;
+    }
+  }
+
   private async prepareLlmCall(delegated?: {
     stylePrompt?: string;
     guard: () => Promise<unknown>;
@@ -413,6 +431,7 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
       ? delegated.stylePrompt
       : await this.resolveCustomStyle();
 
+    const images = await this.imagesAllowed();
     const systemPrompt = buildSystemPrompt({
       phase: newPhase,
       sessionTitle: this.state.title,
@@ -421,14 +440,15 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
       customStylePrompt,
       // An assistant writing for the user has no room button or publish tool.
       live: !delegated && !!this.state.cmsPostId,
+      images,
     });
 
     if (!delegated)
-      return { systemPrompt, tools: createToolSet(this) as ToolSet };
+      return { systemPrompt, tools: createToolSet(this, { images }) as ToolSet };
 
     const tools: ToolSet = {};
     for (const [name, definition] of Object.entries(
-      createAutoWriteToolSet(this),
+      createAutoWriteToolSet(this, { images }, "agent"),
     )) {
       const execute = definition.execute;
       if (!execute) continue;
@@ -1270,11 +1290,13 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
     try {
       await this.syncSessionRecord(false);
       customStylePrompt = await this.resolveCustomStyle();
+      const images = await this.imagesAllowed();
       systemPrompt = buildAutonomousSystemPrompt({
         seedContext: this.state.seedContext,
         customStylePrompt,
+        images,
       });
-      tools = createAutoWriteToolSet(this);
+      tools = createAutoWriteToolSet(this, { images });
     } catch (error) {
       this.autoWriteInProgress = false;
       logger("web").error("handleAutoWrite setup failed", {

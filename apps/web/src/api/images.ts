@@ -4,17 +4,27 @@ import { wrapLanguageModel } from 'ai'
 import { Hono } from 'hono'
 import type { AppEnv } from '../server'
 import type { WriterAgent } from '../agent/writer-agent'
-import { createImagePrompt } from '../lib/writing'
-import { describeFalFailure, downloadFalImage, FalImageError, generateSeedreamImages, SEEDREAM_MODEL } from '../lib/fal-images'
-import { getTierLimits, logger } from '@hotmetal/shared'
+import { createImageAlt, createImagePrompt, createInlineImagePrompt } from '../lib/writing'
+import { isInlineAspect, NANO_BANANA_MODEL, SEEDREAM_MODEL } from '../lib/fal-images'
+import { makeStoryImages, storyImageUrl } from '../lib/story-images'
+import { logger } from '@hotmetal/shared'
 import { templateImageSize } from '@hotmetal/content-core'
-import { createWilsonMiddleware, reportLlmUsage } from '@hotmetal/shared/server'
+import { createWilsonMiddleware } from '@hotmetal/shared/server'
 
 const images = new Hono<AppEnv>()
 
-/** Generate an image prompt based on the current draft content. */
+/**
+ * Suggest a description for an image, from the latest draft: the cover image,
+ * or, with `{ before, after }` (the text around the cursor), an image at that
+ * point in the article.
+ */
 images.post('/sessions/:sessionId/generate-image-prompt', async (c) => {
   const sessionId = c.req.param('sessionId')
+  const raw = await c.req.json<{ before?: unknown; after?: unknown }>().catch(() => null)
+  const context =
+    raw && (typeof raw.before === 'string' || typeof raw.after === 'string')
+      ? { before: typeof raw.before === 'string' ? raw.before.slice(-4000) : '', after: typeof raw.after === 'string' ? raw.after.slice(0, 4000) : '' }
+      : null
   const session = await c.env.DAL.getSessionById(sessionId)
   if (!session) return c.json({ error: 'Session not found' }, 404)
   if (session.userId !== c.get('userId')) {
@@ -49,7 +59,9 @@ images.post('/sessions/:sessionId/generate-image-prompt', async (c) => {
       publicationId: session.publicationId ?? undefined,
     }),
   })
-  const prompt = await createImagePrompt(imgPromptModel, draft)
+  const prompt = context
+    ? await createInlineImagePrompt(imgPromptModel, draft, context)
+    : await createImagePrompt(imgPromptModel, draft)
   if (!prompt) {
     return c.json({ error: 'Failed to generate prompt' }, 502)
   }
@@ -57,10 +69,15 @@ images.post('/sessions/:sessionId/generate-image-prompt', async (c) => {
   return c.json({ prompt })
 })
 
-/** How many options one request makes. Each costs about $0.07 on fal. */
-const IMAGE_COUNT = 4
+/** Options one request makes: four cover images (about $0.07 each), or two for the article. */
+const COVER_OPTIONS = 4
+const INLINE_OPTIONS = 2
 
-/** Generate image options from a prompt with Seedream 5.0 Pro on fal, kept in R2. */
+/**
+ * Make image options and keep them in R2: cover images with Seedream in the
+ * shape the story's blog shows them, or, with `aspect`, images for inside the
+ * article with Nano Banana (which come with alt text).
+ */
 images.post('/sessions/:sessionId/generate-images', async (c) => {
   const sessionId = c.req.param('sessionId')
 
@@ -70,131 +87,62 @@ images.post('/sessions/:sessionId/generate-images', async (c) => {
     return c.json({ error: 'Session not found' }, 404)
   }
 
-  const body = await c.req.json<{ prompt: string }>()
-  if (!body.prompt?.trim()) {
+  const body = await c.req.json<{ prompt?: unknown; aspect?: unknown }>().catch(() => null)
+  const prompt = typeof body?.prompt === 'string' ? body.prompt.trim() : ''
+  if (!prompt) {
     return c.json({ error: 'prompt is required' }, 400)
   }
-  if (body.prompt.length > 1000) {
+  if (prompt.length > 1000) {
     return c.json({ error: 'prompt must be 1000 characters or less' }, 400)
   }
-
-  const apiKey = c.env.FAL_API_KEY?.trim()
-  if (!apiKey) {
-    logger('web').error('generate-images: FAL_API_KEY is not set', { component: 'images' })
-    return c.json({ error: 'Image generation isn’t available right now.' }, 503)
+  if (body?.aspect !== undefined && !isInlineAspect(body.aspect)) {
+    return c.json({ error: 'aspect must be one of 16:9, 4:3, 1:1 or 4:5' }, 400)
   }
+  const aspect = body?.aspect
 
-  // Made in the shape the story's blog shows it, so it isn't cropped there.
-  const publication = session.publicationId ? await c.env.DAL.getPublicationById(session.publicationId) : null
-  const size = templateImageSize(publication?.templateId)
-
-  // Each request costs real money on fal. The rate limiter stops bursts (it is
-  // approximate); the writer's ImageQuota object holds the exact daily cap.
+  // Each image costs real money on fal. The rate limiter stops bursts (it is
+  // approximate); makeStoryImages holds the exact daily cap.
   const userId = c.get('userId')
   const { success } = await c.env.IMAGE_RATE_LIMITER.limit({ key: `images:${userId}` })
   if (!success) {
     return c.json({ error: 'That’s a lot of images in a short while. Wait a minute and try again.' }, 429, { 'Retry-After': '60' })
   }
-  const quota = c.env.IMAGE_QUOTA.get(c.env.IMAGE_QUOTA.idFromName(userId))
-  const day = new Date().toISOString().slice(0, 10)
-  const { ok } = await quota.take(day, getTierLimits(c.get('userTier')).imageGenerationsPerDay)
-  if (!ok) {
-    return c.json({ error: 'You’ve made all the images you can today. You can make more tomorrow, or upload your own.' }, 429)
-  }
-  const imageGenStart = Date.now()
-  const { images: generated, failures } = await generateSeedreamImages({ apiKey, prompt: body.prompt.trim(), count: IMAGE_COUNT, size })
-  const genMs = Date.now() - imageGenStart
-  for (const { error, durationMs } of failures) {
-    logger('web').warn('generate-images: a fal request failed', {
-      component: 'images',
-      sessionId,
-      durationMs,
-      ...describeFalFailure(error),
-    })
-  }
-  const errors = failures.map((f) => f.error)
 
-  if (!generated.length) {
-    const rejection = errors.find((e): e is FalImageError => e instanceof FalImageError && e.rejected)
-    // Only a request fal turned down outright is given back: once fal may have
-    // made an image (even if we timed out or couldn't store it), it counts.
-    if (errors.every((e) => e instanceof FalImageError && e.unbilled)) await quota.giveBack(day).catch(() => {})
-    // The reason the writer is shown; each call's own reason is logged above.
-    const first = describeFalFailure(rejection ?? errors[0])
-    logger('web').error('generate-images error', {
-      component: 'images',
-      sessionId,
-      durationMs: genMs,
-      failed: errors.length,
-      rejected: !!rejection,
-      timedOut: first.timedOut,
-      status: first.status,
-      error: first.error,
-      detail: first.detail,
-    })
-    return rejection
-      ? c.json({ error: rejection.message }, 422)
-      : c.json({ error: 'Couldn’t make images right now. Try again.' }, 502)
-  }
-
-  // Count-based usage: there are no tokens to report.
-  reportLlmUsage({
-    provider: 'fal',
-    model: SEEDREAM_MODEL,
-    userId: c.get('userId'),
-    userTier: c.get('userTier'),
-    featureName: 'image_generate',
-    durationMs: genMs,
-    metadata: {
-      trigger: 'user',
-      image_count: generated.length,
-      // Failed calls that fal may still bill (anything but a 4xx refusal).
-      maybe_billed_failures: errors.filter((e) => !(e instanceof FalImageError && e.unbilled)).length,
-      ...(session.publicationId ? { publication_id: session.publicationId } : {}),
-    },
-  })
-
-  // fal's URLs aren't kept for good: copy each image to R2 and hand out ours.
-  const imageBaseUrl = c.env.IMAGE_BASE_URL?.trim().replace(/\/$/, '') || ''
-  const origin = new URL(c.req.url).origin
-  const stored = await Promise.all(
-    generated.map(async (falUrl) => {
-      try {
-        const { bytes, contentType } = await downloadFalImage(falUrl)
-        const id = crypto.randomUUID()
-        const key = `sessions/${sessionId}/${id}.${contentType === 'image/png' ? 'png' : 'jpg'}`
-        await c.env.IMAGE_BUCKET.put(key, bytes, { httpMetadata: { contentType } })
-        // Production: absolute URL via the R2 custom domain. Dev: served by this app.
-        return { id, url: imageBaseUrl ? `${imageBaseUrl}/${key}` : `${origin}/api/images/${key}` }
-      } catch (err) {
-        logger('web').error('generate-images: storing an image failed', {
-          component: 'images',
-          sessionId,
-          error: err instanceof Error ? err.message : String(err),
-        })
-        return null
-      }
-    }),
-  )
-  const imageEntries = stored.filter((e) => e !== null)
-  const summary = {
-    component: 'images',
+  const common = {
+    env: c.env,
     sessionId,
-    durationMs: Date.now() - imageGenStart,
-    generateMs: genMs,
-    requested: IMAGE_COUNT,
-    width: size.width,
-    height: size.height,
-    generated: generated.length,
-    stored: imageEntries.length,
+    userId,
+    userTier: c.get('userTier'),
+    publicationId: session.publicationId ?? null,
+    prompt,
+    trigger: 'user' as const,
+    origin: new URL(c.req.url).origin,
   }
-  if (!imageEntries.length) {
-    logger('web').error('generate-images error: no image could be stored', summary)
-    return c.json({ error: 'Couldn’t make images right now. Try again.' }, 502)
-  }
-  logger('web').info('generate-images done', summary)
 
-  return c.json({ images: imageEntries })
+  if (isInlineAspect(aspect)) {
+    // The alt text is written while the images are made.
+    const altModel = wrapLanguageModel({
+      model: anthropic('claude-haiku-4-5-20251001'),
+      middleware: createWilsonMiddleware({
+        userId, userTier: c.get('userTier'),
+        featureName: 'image_alt', trigger: 'user',
+        publicationId: session.publicationId ?? undefined,
+      }),
+    })
+    const [result, alt] = await Promise.all([
+      makeStoryImages({ ...common, count: INLINE_OPTIONS, spec: { model: NANO_BANANA_MODEL, aspect }, inline: true }),
+      createImageAlt(altModel, prompt),
+    ])
+    if (!result.ok) return c.json({ error: result.error }, result.status)
+    return c.json({ images: result.images, alt })
+  }
+
+  // Made in the shape the story's blog shows it, so it isn't cropped there.
+  const publication = session.publicationId ? await c.env.DAL.getPublicationById(session.publicationId) : null
+  const size = templateImageSize(publication?.templateId)
+  const result = await makeStoryImages({ ...common, count: COVER_OPTIONS, spec: { model: SEEDREAM_MODEL, size }, inline: false })
+  if (!result.ok) return c.json({ error: result.error }, result.status)
+  return c.json({ images: result.images })
 })
 
 /**
@@ -326,13 +274,7 @@ images.post('/sessions/:sessionId/upload-inline-image', async (c) => {
     return c.json({ error: 'Upload failed, please try again' }, 502)
   }
 
-  const imageBaseUrl = c.env.IMAGE_BASE_URL?.trim().replace(/\/$/, '') || ''
-  const origin = new URL(c.req.url).origin
-  const url = imageBaseUrl
-    ? `${imageBaseUrl}/${key}`
-    : `${origin}/api/images/${key}`
-
-  return c.json({ url })
+  return c.json({ url: storyImageUrl(c.env, key, new URL(c.req.url).origin) })
 })
 
 // Note: Public image serving (GET /api/images/*) is handled in server.ts

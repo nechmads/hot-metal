@@ -7,7 +7,7 @@ import { Icon } from '../../icons'
 import { Popover } from '../../shell/Popover'
 import { BlogTag } from '../../shell/BlogTag'
 import { useV2 } from '../../shell/V2Context'
-import { CoverImage } from './CoverImage'
+import { CoverImage, ImageDialog, type ImageTarget } from './CoverImage'
 import { DraftFeedback } from './DraftFeedback'
 import { MovePicker } from './MovePicker'
 import type { SaveStatus, useDraft } from './useDraft'
@@ -158,10 +158,15 @@ interface DraftDocProps {
   feedback: FeedbackState
 }
 
-/** While editing: puts an image into the draft where the cursor is. */
-function InlineImageButton({ editor }: { editor: RefObject<TiptapEditorHandle | null> }) {
+/** While editing: puts an image into the draft where the cursor is, uploaded or made. */
+function InlineImageButton({ sessionId, editor }: { sessionId: string; editor: RefObject<TiptapEditorHandle | null> }) {
+  const anchor = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
+  const [menu, setMenu] = useState(false)
+  const [making, setMaking] = useState<ImageTarget | null>(null)
   const [uploading, setUploading] = useState(false)
+  const inserted = useRef(false)
+  const closeMenu = useCallback(() => setMenu(false), [])
   return (
     <>
       <input
@@ -182,15 +187,59 @@ function InlineImageButton({ editor }: { editor: RefObject<TiptapEditorHandle | 
         }}
       />
       <button
+        ref={anchor}
         type="button"
         className="vbtn ghost sm"
+        aria-haspopup="menu"
+        aria-expanded={menu}
         aria-busy={uploading || undefined}
         aria-disabled={uploading || undefined}
-        title="Add an image here. You can also paste or drop one."
-        onClick={() => !uploading && input.current?.click()}
+        title="Add an image where your cursor is. You can also paste or drop one."
+        onClick={() => !uploading && setMenu((m) => !m)}
       >
         <Icon name="image" small /> {uploading ? 'Adding…' : 'Image'}
       </button>
+      {menu && (
+        <Popover anchorRef={anchor} onClose={closeMenu} label="Add an image">
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenu(false)
+              input.current?.click()
+            }}
+          >
+            <Icon name="upload" small /> Upload
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenu(false)
+              setMaking({ kind: 'inline', context: editor.current?.textAroundCursor() ?? { before: '', after: '' } })
+            }}
+          >
+            <Icon name="spark" small /> Generate
+          </button>
+        </Popover>
+      )}
+      {making && (
+        <ImageDialog
+          sessionId={sessionId}
+          target={making}
+          onUse={({ url, alt }) => {
+            if (!editor.current) throw new Error('The editor closed. Open Edit and try again.')
+            editor.current.insertImage(url, alt)
+            inserted.current = true
+          }}
+          onClose={() => {
+            setMaking(null)
+            // After an insert the cursor stays in the draft, after the image.
+            if (!inserted.current) anchor.current?.focus()
+            inserted.current = false
+          }}
+        />
+      )}
     </>
   )
 }
@@ -273,7 +322,7 @@ export function DraftDoc({ session, draft, published, writing, onMoved, onCover,
               {editing || draft.saveStatus !== 'stuck' ? SAVE_TEXT[draft.saveStatus] : 'Couldn’t save your last edits'}
             </span>
           )}
-          {editing && content && !draft.loadingContent && <InlineImageButton editor={editor} />}
+          {editing && content && !draft.loadingContent && <InlineImageButton sessionId={session.id} editor={editor} />}
           {!editing && (
             <button
               type="button"

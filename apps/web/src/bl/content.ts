@@ -85,6 +85,7 @@ export interface PublicationCommand {
   feedPartialEnabled?: boolean
   commentsEnabled?: boolean
   commentsModeration?: 'auto-approve' | 'pre-approve'
+  writerImagesEnabled?: boolean
   nextScoutAt?: number | null
   cmsProvider?: 'sonicjs' | 'emdash'
   cmsProvisioningStatus?: 'none' | 'provisioning' | 'ready' | 'failed' | null
@@ -940,6 +941,7 @@ function publicationInput(
     'feedFullEnabled',
     'feedPartialEnabled',
     'commentsEnabled',
+    'writerImagesEnabled',
   ] as const)
     if (body[key] !== undefined && typeof body[key] !== 'boolean')
       throw new BusinessValidationError(`${key} must be a boolean`)
@@ -1183,6 +1185,7 @@ export async function updatePublication(
     'feedPartialEnabled',
     'commentsEnabled',
     'commentsModeration',
+    'writerImagesEnabled',
   ] as const)
     if (body[field] !== undefined)
       Object.assign(fields, { [field]: body[field] })
