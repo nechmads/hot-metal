@@ -4,6 +4,7 @@ import { buildAxis } from '../lib/axis';
 import AxisList from './AxisList.astro';
 import AxisSpy from './AxisSpy.astro';
 import Scale from './Scale.astro';
+import { formatDate } from '../../../lib/format';
 
 interface Props {
   posts: Post[];
@@ -15,6 +16,12 @@ interface Props {
    * always true here — the prop keeps the three templates on one contract.
    */
   standalone?: boolean;
+  /**
+   * The posts are in relevance order (search results). The axis puts every
+   * piece at its date, which would undo that order, so a ranked list is drawn
+   * as a plain numbered list with no scale.
+   */
+  ranked?: boolean;
 }
 
 /**
@@ -26,7 +33,7 @@ interface Props {
  * No entry is promoted to a lead here: on the archive every piece is one slice
  * of the same axis.
  */
-const { posts, heading = 'All posts', showViewAll = false, standalone = true } = Astro.props;
+const { posts, heading = 'All posts', showViewAll = false, standalone = true, ranked = false } = Astro.props;
 
 const Region = standalone ? 'main' : 'section';
 const Heading = standalone ? 'h1' : 'h2';
@@ -36,7 +43,7 @@ const dated = axis.entries.filter((entry) => entry.x !== null).length;
 const undated = axis.entries.length - dated;
 ---
 
-{axis.hasAxis && (
+{!ranked && axis.hasAxis && (
   <div class="hz-strip-marks" data-hz-axis="strip">
     <div class="hz-strip-in">
       <Scale axis={axis} class="hz-strip-scale" showNow={false} showCursor label="Posts by date" />
@@ -53,7 +60,23 @@ const undated = axis.entries.length - dated;
     </p>
   </div>
 
-  {posts.length > 0 ? (
+  {ranked && posts.length > 0 ? (
+    <ol class="hz-ranked" id="hz-archive">
+      {posts.map((post) => (
+        <li>
+          {post.publishedAt && (
+            <p class="hz-ranked-when">
+              <time datetime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+            </p>
+          )}
+          <h3><a href={`/${post.slug}`}>{post.title}</a></h3>
+          {(post.hook ?? post.excerpt ?? post.subtitle) && (
+            <p class="hz-dek">{post.hook ?? post.excerpt ?? post.subtitle}</p>
+          )}
+        </li>
+      ))}
+    </ol>
+  ) : posts.length > 0 ? (
     <AxisList axis={axis} id="hz-archive" />
   ) : (
     <div class="hz-empty" id="hz-archive">
@@ -66,4 +89,4 @@ const undated = axis.entries.length - dated;
   )}
 </Region>
 
-<AxisSpy />
+{!ranked && <AxisSpy />}

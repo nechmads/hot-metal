@@ -125,14 +125,21 @@ export function entryToPost(entry: NonNullable<PostEntry>): Post {
   };
 }
 
-/** List published posts (newest first). Returns the cacheHint for route caching. */
+/**
+ * List published posts (newest first). Returns the cacheHint for route caching.
+ *
+ * `ok` is false when the read failed: EmDash reports a database error by
+ * returning no entries plus an `error` rather than throwing. Pages still render
+ * (empty), but must not cache that render — see `cachePublicPage`.
+ */
 export async function listPublishedPosts(options?: { limit?: number }) {
-  const { entries, cacheHint } = await getEmDashCollection('posts', {
+  const { entries, cacheHint, error } = await getEmDashCollection('posts', {
     status: 'published',
     orderBy: { published_at: 'desc' },
     ...(options?.limit ? { limit: options.limit } : {}),
   });
-  return { posts: entries.map(entryToPost), cacheHint };
+  if (error) console.error('[posts] listing failed', { error: error.message });
+  return { posts: entries.map(entryToPost), cacheHint, ok: !error };
 }
 
 /**

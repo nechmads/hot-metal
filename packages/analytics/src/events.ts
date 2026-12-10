@@ -133,8 +133,9 @@ export interface AnalyticsEventProperties {
   [AnalyticsEvent.FeedbackSent]: { draftVersion: number; notes: number; general: boolean }
 
   // Image Generation
-  [AnalyticsEvent.ImageGenerationStarted]: { promptSource: string }
-  [AnalyticsEvent.ImageSelected]: Record<string, never>
+  /** `placement`: the cover image, or an image inside the article. */
+  [AnalyticsEvent.ImageGenerationStarted]: { promptSource: string; placement: 'cover' | 'inline' }
+  [AnalyticsEvent.ImageSelected]: { placement: 'cover' | 'inline' }
   /** revising: the story already had a draft, so the call was about changes. */
   [AnalyticsEvent.TalkStarted]: { revising: boolean }
   /** reason: typing, draft, time_limit, safety, dropped, left or closed (the partner handed over, another tab, or our server). */

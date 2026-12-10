@@ -18,6 +18,8 @@ export interface ReleaseFingerprintInput {
 	mainModule: string
 	compatibilityDate: string
 	compatibilityFlags: string[]
+	/** Workers Cache settings; left out of the fingerprint when absent. */
+	cache?: { enabled: boolean }
 	migrationSha256: string
 	migrationSetFingerprint: string
 	files: Array<{
@@ -38,6 +40,8 @@ export function releaseVersionFor(input: ReleaseFingerprintInput): string {
 		mainModule: input.mainModule,
 		compatibilityDate: input.compatibilityDate,
 		compatibilityFlags: [...input.compatibilityFlags].sort(),
+		// Only when set, so fingerprints of releases built without it are unchanged.
+		...(input.cache ? { cache: { enabled: input.cache.enabled } } : {}),
 		migrationSha256: input.migrationSha256,
 		migrationSetFingerprint: input.migrationSetFingerprint,
 		files: [...input.files].sort((left, right) => left.identity.localeCompare(right.identity)),

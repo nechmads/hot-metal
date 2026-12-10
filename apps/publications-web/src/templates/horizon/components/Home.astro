@@ -13,6 +13,8 @@ interface Props {
   posts: Post[];
   /** True when /posts has more than the home page shows. */
   hasMorePosts: boolean;
+  /** The blog's search page. Left out where the CMS has no search, which hides the link. */
+  searchUrl?: string;
 }
 
 /**
@@ -23,7 +25,7 @@ interface Props {
  *
  * "Now" is render time, so the right end of the axis is always today.
  */
-const { branding, posts, hasMorePosts } = Astro.props;
+const { branding, posts, hasMorePosts, searchUrl } = Astro.props;
 
 const now = new Date();
 const axis = buildAxis(posts, now);
@@ -42,11 +44,14 @@ const pinLead = leadEntry !== null && leadEntry.x !== null && leadEntry.x >= PIN
 
 const standing = branding.description ?? branding.tagline;
 const currentPath = Astro.url.pathname;
+const SEARCH_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>';
 
 const navLinks = [
   { href: '/posts', label: 'Archive' },
+  // An icon, as in the strip (see Header.astro).
+  ...(searchUrl ? [{ href: searchUrl, label: 'Search', icon: true }] : []),
   { href: '/rss', label: 'RSS' },
-] as const;
+] as Array<{ href: string; label: string; icon?: boolean }>;
 
 const identLinks = [
   branding.socialLinks?.twitter ? { href: branding.socialLinks.twitter, label: 'X', external: true } : null,
@@ -96,8 +101,15 @@ for (const post of posts) {
     </div>
 
     <nav class="hz-nav" aria-label="Primary">
-      {navLinks.map(({ href, label }) => (
-        <a href={href} aria-current={currentPath === href ? 'page' : undefined}>{label}</a>
+      {navLinks.map(({ href, label, icon }) => (
+        <a
+          href={href}
+          class:list={[icon && 'hz-nav-icon']}
+          aria-label={icon ? label : undefined}
+          aria-current={currentPath === href ? 'page' : undefined}
+        >
+          {icon ? <Fragment set:html={SEARCH_ICON} /> : label}
+        </a>
       ))}
     </nav>
 

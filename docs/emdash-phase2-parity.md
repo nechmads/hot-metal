@@ -53,7 +53,9 @@ shared component in `publications-web`, mirror it here (and vice-versa).
 | Turnstile-gated comment submit | ✅ | ✅ | Same verify flow; `TURNSTILE_SECRET_KEY` secret + `checkContent` filter + threading validation |
 | Image pipeline (generated/featured images resolve) | ✅ | ✅ | Absolute image URLs (prod `IMAGE_BASE_URL` CDN) resolve cross-host; `/api/images` proxy + shared `IMAGE_BUCKET` binding added for host-relative refs + local dev (rejects traversal / non-`sessions/`) |
 | Public analytics (PostHog) | ➖ none | ➖ none | **Neither frontend ships public analytics** — PostHog lives only in `apps/web`. Parity = none (confirmed with user) |
-| Cache-Control headers | ✅ | ✅ | `s-maxage=3600, swr=86400` on pages + feeds |
+| Cache-Control headers | ✅ | ✅ | pub-web: `s-maxage=3600, swr=86400`. emdash-blog: Workers Cache with the same TTLs, purged by EmDash on publish (`docs/emdash-page-caching.md`) |
+| Search (`/search`) | ➖ | ✅ | EmDash full-text search. EmDash-only; see "Template props only EmDash passes" |
+| Tag pages (`/tag/<tag>`) + linked article tags | ➖ | ✅ | EmDash-only; same |
 
 ## Known intentional differences
 
@@ -72,6 +74,19 @@ shared component in `publications-web`, mirror it here (and vice-versa).
   in prod), so they resolve on EmDash pages unchanged. EmDash's own `MEDIA`
   bucket is not used by our write path (`featured_image_url` is a URL string, not
   an EmDash media ref). The `/api/images` proxy is a parity fallback only.
+
+### Template props only EmDash passes
+
+Search and tag pages exist only on EmDash blogs. The templates stay byte-identical
+in both apps; the features hang off optional props that only `emdash-blog` passes:
+
+- Header `searchUrl`: adds the Search link (an icon on Horizon). Left out, the nav is unchanged.
+- PostContent `tagHref`: turns each article tag into a link to its tag page. Left out, tags stay plain text.
+- PostList `ranked` (Cover Stock, Horizon): the list is in relevance order. Cover Stock
+  captions it "best match first"; Horizon draws a plain list instead of the date axis.
+
+The search and tag pages reuse the `PostsPage` switcher: its default slot is the
+page's heading block (`ListingIntro`), and its `after` slot holds the pager.
 
 ## Carried-over lint
 

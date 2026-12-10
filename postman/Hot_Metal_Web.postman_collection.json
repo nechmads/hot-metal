@@ -1170,7 +1170,12 @@
           "description": "Suggests a description for the story's featured image from its latest draft (Claude Haiku).\n\n### Path Parameters\n\n| Parameter | Type | Required | Description |\n|---|---|---|---|\n| `sessionId` | string | **Yes** | The writing session (must be yours). |\n\nNo body.\n\n### Possible Errors\n\n- `400` \u2014 the story has no draft yet\n- `404` \u2014 session not found or not yours\n- `502` \u2014 no prompt could be written",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{WEB_BASE_URL}}/api/sessions/{{sessionId}}/generate-image-prompt",
               "host": [
@@ -1182,6 +1187,16 @@
                 "{{sessionId}}",
                 "generate-image-prompt"
               ]
+            },
+            "description": "Suggests a description for an image from the latest draft.\n\n- **No body**: a description for the story's cover image (Seedream).\n- **JSON body `{ before, after }`**: a description for an image at a point in the article (Nano Banana), written from the text around that point.\n\n| Field | Type | Required | Description |\n|---|---|---|---|\n| `before` | string | No | Draft text before the insertion point; only the last 4000 characters are read. |\n| `after` | string | No | Draft text after it; only the first 4000 characters are read. |\n\nErrors: 400 no draft yet; 404 not your session; 500 draft unreadable; 502 no prompt written.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"before\": \"Every post goes through three stages before it reaches readers.\",\n  \"after\": \"Each stage hands off to the next.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": [
@@ -1208,6 +1223,18 @@
                 }
               ],
               "body": "{\n  \"error\": \"No draft found\"\n}"
+            },
+            {
+              "name": "200 \u2014 Suggestion for a spot in the article",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"prompt\": \"A clean left-to-right flow diagram with three rounded boxes labelled \\\"Idea\\\", \\\"Draft\\\" and \\\"Published\\\", joined by arrows, flat style, warm restrained palette, white background\"\n}"
             }
           ]
         },
@@ -1236,13 +1263,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"prompt\": \"A quiet harbour at dawn, boats in soft fog, editorial photography\"\n}",
+              "raw": "{\n  \"prompt\": \"A clean flow diagram: Idea \u2192 Draft \u2192 Published, one labelled box each\",\n  \"aspect\": \"16:9\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "Makes image options and copies them to Hot Metal's image storage.\n\n| Field | Type | Required | Description |\n|---|---|---|---|\n| `prompt` | string (1\u20131000) | Yes | What the image should show. |\n| `aspect` | `16:9` \\| `4:3` \\| `1:1` \\| `4:5` | No | Set for an image inside the article: two Nano Banana 3 options (1K WebP) under `sessions/{id}/inline/`, with `alt` text. Leave out for four Seedream cover options in the blog's shape. |\n\nThe daily cap counts images, not requests (Creator 40, Growth 120, Enterprise 400 a UTC day, shared with the writing partner's images). Fewer images come back when the day has fewer left. Images fal refused outright (4xx) are given back.\n\nErrors: 400 bad prompt or aspect; 422 refused description; 429 burst or daily cap; 502 fal or storage failed; 503 `FAL_API_KEY` unset."
           },
           "response": [
             {
@@ -1256,6 +1284,18 @@
                 }
               ],
               "body": "{\n  \"images\": [\n    {\n      \"id\": \"0b6c4f1e-2a7d-4c1b-9e55-3f0a1b2c3d4e\",\n      \"url\": \"https://images.hotmetalapp.com/sessions/{{sessionId}}/0b6c4f1e-2a7d-4c1b-9e55-3f0a1b2c3d4e.jpg\"\n    },\n    {\n      \"id\": \"5e1a9c2b-7f3d-4e6a-8b1c-2d3e4f5a6b7c\",\n      \"url\": \"https://images.hotmetalapp.com/sessions/{{sessionId}}/5e1a9c2b-7f3d-4e6a-8b1c-2d3e4f5a6b7c.jpg\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "200 \u2014 Article image options",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"images\": [\n    {\n      \"id\": \"0b6c2f4e-1d7a-4c1e-9a0b-3f2d7e5c9a11\",\n      \"url\": \"https://images.hotmetalapp.com/sessions/ses_123/inline/0b6c2f4e-1d7a-4c1e-9a0b-3f2d7e5c9a11.webp\"\n    },\n    {\n      \"id\": \"5e1a8c3b-2f6d-4b9e-8c7a-1d4e6f2a3b55\",\n      \"url\": \"https://images.hotmetalapp.com/sessions/ses_123/inline/5e1a8c3b-2f6d-4b9e-8c7a-1d4e6f2a3b55.webp\"\n    }\n  ],\n  \"alt\": \"A flow diagram of a story moving from idea to draft to published\"\n}"
             },
             {
               "name": "422 \u2014 Description refused",
@@ -1292,6 +1332,18 @@
                 }
               ],
               "body": "{\n  \"error\": \"Image generation isn\u2019t available right now.\"\n}"
+            },
+            {
+              "name": "400 \u2014 Unknown aspect",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"aspect must be one of 16:9, 4:3, 1:1 or 4:5\"\n}"
             }
           ]
         },
@@ -1828,7 +1880,7 @@
     },
     {
       "name": "Publications",
-      "description": "Manage publication configurations. A publication represents a blog or content outlet with its own writing tone, cadence, and topic set.\n\nPublications are the top-level organizational unit for the blog automation pipeline. Each publication can have multiple topics, and the content scout generates ideas for each publication's topics.\n\n### PublicationConfig Object\n\n| Field | Type | Description |\n|-------|------|-------------|\n| `id` | string | UUID of the publication |\n| `userId` | string | ID of the user who owns the publication |\n| `cmsPublicationId` | string \\| null | Linked CMS publication ID |\n| `name` | string | Display name of the publication |\n| `slug` | string | URL-friendly slug |\n| `description` | string \\| null | Description of the publication's focus |\n| `writingTone` | string \\| null | Tone guidance for AI-generated content |\n| `defaultAuthor` | string \\| null | Default author name for posts |\n| `autoPublishMode` | string | Publishing mode: `draft`, `review`, or `auto` |\n| `cadencePostsPerWeek` | number | Target number of posts per week |\n| `scoutEnabled` | boolean | Whether automated scouting is enabled. When `false`, automation is paused and the scout never runs on its schedule. |\n| `nextScoutAt` | number \\| null | Unix timestamp of the next scheduled scout run; `null` when automation is paused |\n| `createdAt` | number | Unix timestamp (seconds) |\n| `updatedAt` | number | Unix timestamp (seconds) |\n\nAll endpoints require `Authorization` authentication.",
+      "description": "Manage publication configurations. A publication represents a blog or content outlet with its own writing tone, cadence, and topic set.\n\nPublications are the top-level organizational unit for the blog automation pipeline. Each publication can have multiple topics, and the content scout generates ideas for each publication's topics.\n\n### PublicationConfig Object\n\n| Field | Type | Description |\n|-------|------|-------------|\n| `id` | string | UUID of the publication |\n| `userId` | string | ID of the user who owns the publication |\n| `cmsPublicationId` | string \\| null | Linked CMS publication ID |\n| `name` | string | Display name of the publication |\n| `slug` | string | URL-friendly slug |\n| `description` | string \\| null | Description of the publication's focus |\n| `writingTone` | string \\| null | Tone guidance for AI-generated content |\n| `defaultAuthor` | string \\| null | Default author name for posts |\n| `autoPublishMode` | string | Publishing mode: `draft`, `review`, or `auto` |\n| `cadencePostsPerWeek` | number | Target number of posts per week |\n| `scoutEnabled` | boolean | Whether automated scouting is enabled. When `false`, automation is paused and the scout never runs on its schedule. |\n| `writerImagesEnabled` | boolean | Whether the writing partner may make images and put them into this blog's stories (default `true`) |\n| `nextScoutAt` | number \\| null | Unix timestamp of the next scheduled scout run; `null` when automation is paused |\n| `createdAt` | number | Unix timestamp (seconds) |\n| `updatedAt` | number | Unix timestamp (seconds) |\n\nAll endpoints require `Authorization` authentication.",
       "item": [
         {
           "name": "Create Publication",
@@ -2116,7 +2168,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"description\": \"Updated description for the publication.\",\n  \"cadencePostsPerWeek\": 5,\n  \"scoutEnabled\": false,\n  \"tagline\": \"Notes on where software is going\"\n}"
+              "raw": "{\n  \"description\": \"Updated description for the publication.\",\n  \"cadencePostsPerWeek\": 5,\n  \"scoutEnabled\": false,\n  \"tagline\": \"Notes on where software is going\",\n  \"writerImagesEnabled\": false\n}"
             },
             "url": {
               "raw": "{{WEB_BASE_URL}}/api/publications/{{publicationId}}",
@@ -2129,7 +2181,7 @@
                 "{{publicationId}}"
               ]
             },
-            "description": "Update a publication's configuration. All fields are optional \u2014 only include the fields you want to change.\n\n### Path Parameters\n\n| Parameter | Type | Required | Description |\n|-----------|--------|----------|-------------------------------|\n| `id` | string | **Yes** | UUID of the publication to update |\n\n### Request Body\n\nAll fields are optional. Only include the fields you want to change.\n\n| Field | Type | Required | Description |\n|-------|------|----------|-------------|\n| `name` | string | No | Display name |\n| `slug` | string | No | URL-friendly slug |\n| `description` | string | No | Publication description |\n| `writingTone` | string | No | Tone guidance for AI |\n| `defaultAuthor` | string | No | Default author name |\n| `autoPublishMode` | string | No | Publishing mode: `draft`, `review`, or `auto` |\n| `cadencePostsPerWeek` | number | No | Target posts per week |\n| `cmsPublicationId` | string | No | Linked CMS publication ID |\n| `scoutEnabled` | boolean | No | Toggle automatic scouting. `false` pauses all automation \u2014 the scout will not run on its schedule (no idea gathering, drafting, or publishing) and `nextScoutAt` is cleared to `null`. `true` resumes it and recomputes `nextScoutAt` from the saved schedule. The schedule config is preserved across pause/resume. |\n\n### Response \u2014 Updated PublicationConfig\n\nReturns the full publication object with updated fields and a new `updatedAt` timestamp.\n\n### Possible Errors\n\n- `400` \u2014 Invalid field values\n- `401` \u2014 Missing or invalid API key\n- `404` \u2014 Publication not found\n\n`tagline` (string or null, at most 160 characters; empty or null clears it) is also accepted. Changing `slug` to one that is taken or reserved returns 409."
+            "description": "Update a publication's configuration. All fields are optional \u2014 only include the fields you want to change.\n\n### Path Parameters\n\n| Parameter | Type | Required | Description |\n|-----------|--------|----------|-------------------------------|\n| `id` | string | **Yes** | UUID of the publication to update |\n\n### Request Body\n\nAll fields are optional. Only include the fields you want to change.\n\n| Field | Type | Required | Description |\n|-------|------|----------|-------------|\n| `name` | string | No | Display name |\n| `slug` | string | No | URL-friendly slug |\n| `description` | string | No | Publication description |\n| `writingTone` | string | No | Tone guidance for AI |\n| `defaultAuthor` | string | No | Default author name |\n| `autoPublishMode` | string | No | Publishing mode: `draft`, `review`, or `auto` |\n| `cadencePostsPerWeek` | number | No | Target posts per week |\n| `cmsPublicationId` | string | No | Linked CMS publication ID |\n| `scoutEnabled` | boolean | No | Toggle automatic scouting. `false` pauses all automation \u2014 the scout will not run on its schedule (no idea gathering, drafting, or publishing) and `nextScoutAt` is cleared to `null`. `true` resumes it and recomputes `nextScoutAt` from the saved schedule. The schedule config is preserved across pause/resume. |\n\n### Response \u2014 Updated PublicationConfig\n\nReturns the full publication object with updated fields and a new `updatedAt` timestamp.\n\n### Possible Errors\n\n- `400` \u2014 Invalid field values\n- `401` \u2014 Missing or invalid API key\n- `404` \u2014 Publication not found\n\n`tagline` (string or null, at most 160 characters; empty or null clears it) is also accepted. Changing `slug` to one that is taken or reserved returns 409.\n\n`writerImagesEnabled` (boolean): whether the writing partner may make images (diagrams, charts, pictures) and put them into this blog's stories, in the chat and in Autopilot. Default `true`. 400 when not a boolean."
           },
           "response": [
             {
@@ -2142,7 +2194,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"f47ac10b-58cc-4372-a567-0e02b2c3d479\",\n  \"userId\": \"default\",\n  \"cmsPublicationId\": null,\n  \"name\": \"Looking Ahead\",\n  \"slug\": \"looking-ahead\",\n  \"description\": \"Updated description for the publication.\",\n  \"writingTone\": \"Skeptical tech analyst. Conversational but data-driven.\",\n  \"defaultAuthor\": \"Shahar\",\n  \"autoPublishMode\": \"draft\",\n  \"cadencePostsPerWeek\": 5,\n  \"scoutEnabled\": false,\n  \"nextScoutAt\": null,\n  \"createdAt\": 1707350400,\n  \"updatedAt\": 1707436800\n}"
+              "body": "{\n  \"id\": \"f47ac10b-58cc-4372-a567-0e02b2c3d479\",\n  \"userId\": \"default\",\n  \"cmsPublicationId\": null,\n  \"name\": \"Looking Ahead\",\n  \"slug\": \"looking-ahead\",\n  \"description\": \"Updated description for the publication.\",\n  \"writingTone\": \"Skeptical tech analyst. Conversational but data-driven.\",\n  \"defaultAuthor\": \"Shahar\",\n  \"autoPublishMode\": \"draft\",\n  \"cadencePostsPerWeek\": 5,\n  \"scoutEnabled\": false,\n  \"nextScoutAt\": null,\n  \"createdAt\": 1707350400,\n  \"updatedAt\": 1707436800,\n  \"writerImagesEnabled\": false\n}"
             },
             {
               "name": "404 \u2014 Publication not found",

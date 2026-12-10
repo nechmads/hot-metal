@@ -775,6 +775,25 @@ default `starter`) and `tagline`. `PATCH /api/publications/:id` accepts
 `tagline`. `tagline` is a string of at most 160 characters; it is trimmed, and
 empty or `null` clears it.
 
+### The writing partner's images (`writerImagesEnabled`)
+
+`PATCH /api/publications/:id` accepts `writerImagesEnabled` (boolean, default
+`true` for every blog). When it is on, the writing partner may make images
+(diagrams, charts, pictures) and put them into the blog's stories, in the chat
+and in Autopilot. Each one counts toward the writer's daily images. Publication
+responses include it (except to MCP callers, whose view lists fewer fields).
+Stories with no blog always allow it.
+
+```sh
+curl -X PATCH 'https://hotmetalapp.com/api/publications/pub_123' \
+  -H 'Authorization: Bearer <clerk-jwt>' \
+  -H 'Content-Type: application/json' \
+  -d '{"writerImagesEnabled":false}'
+```
+
+Returns the updated publication, with `"writerImagesEnabled": false`. 400 when
+it isn't a boolean.
+
 ### Published stories (G7)
 
 No new endpoint: `GET /api/sessions?status=completed` lists stories published
@@ -788,55 +807,82 @@ deploy before migrating. content-scout is unchanged.
 
 ### Story images
 
-A story's featured image, made with ByteDance Seedream 5.0 Pro on fal.ai or
-uploaded. All four routes are Clerk-authenticated, scoped to a session you own
-(404 otherwise), and used by both dashboards.
+A story's images: its featured (cover) image, made with ByteDance Seedream 5.0
+Pro on fal.ai or uploaded, and images inside the article, made with Google Nano
+Banana 3 on fal.ai or uploaded. All four routes are Clerk-authenticated, scoped
+to a session you own (404 otherwise), and used by the dashboard.
 
 **`POST /api/sessions/:id/generate-image-prompt`** suggests a description
-from the latest draft. No body. Returns `{ "prompt": "A lone lighthouse…" }`.
+from the latest draft. With no body it describes a cover image. With a JSON
+body it describes an image for a point in the article:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `before` | string, optional | The draft's text before the insertion point. Only the last 4000 characters are read. |
+| `after` | string, optional | The draft's text after it. Only the first 4000 characters are read. |
+
+```sh
+curl -X POST 'https://hotmetalapp.com/api/sessions/ses_123/generate-image-prompt' \
+  -H 'Authorization: Bearer <clerk-jwt>' \
+  -H 'Content-Type: application/json' \
+  -d '{"before":"Every post goes through three stages.","after":"Each stage hands off to the next."}'
+```
+
+Returns `{ "prompt": "A clean left-to-right flow diagram with three boxes…" }`.
 400 when the story has no draft yet; 500 when the draft couldn’t be read;
 502 when no prompt could be written.
 
-**`POST /api/sessions/:id/generate-images`** makes four options from a
-description and copies them to Hot Metal's image storage. They're made in the
-shape the story's blog shows its image (for example 2560×800 for One Signal's
-16:5 strip, 1280×1280 for square templates, or a story with no blog).
+**`POST /api/sessions/:id/generate-images`** makes image options from a
+description and copies them to Hot Metal's image storage.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `prompt` | string, 1–1000 characters | What the image should show. |
+| `aspect` | `"16:9"`, `"4:3"`, `"1:1"` or `"4:5"`, optional | Set it for an image inside the article. Leave it out for cover image options. |
+
+Without `aspect`: four Seedream cover options (JPEG), in the shape the
+story's blog shows its image (for example 2560×800 for One Signal's 16:5
+strip, or 1280×1280 for square templates and stories with no blog), stored at
+`sessions/{id}/…`. With `aspect`: two Nano Banana options (1K WebP, for
+example 1344×756 at 16:9), stored at `sessions/{id}/inline/…`, plus `alt`:
+alt text written from the description.
 
 ```sh
 curl -X POST 'https://hotmetalapp.com/api/sessions/ses_123/generate-images' \
   -H 'Authorization: Bearer <clerk-jwt>' \
   -H 'Content-Type: application/json' \
-  -d '{"prompt":"A quiet harbour at dawn, boats in soft fog, editorial photography"}'
+  -d '{"prompt":"A clean flow diagram: Idea → Draft → Published, one box each, labelled","aspect":"16:9"}'
 ```
 
-Success (200), as soon as the slowest of the four images is ready (each is
-its own fal call; fal is given up to 180 seconds for each):
+Success (200), as soon as the slowest image is ready (each is its own fal
+call; fal is given up to 180 seconds for each):
 
 ```json
 {
   "images": [
-    { "id": "0b6c…", "url": "https://images.hotmetalapp.com/sessions/ses_123/0b6c….jpg" },
-    { "id": "5e1a…", "url": "https://images.hotmetalapp.com/sessions/ses_123/5e1a….jpg" }
-  ]
+    { "id": "0b6c…", "url": "https://images.hotmetalapp.com/sessions/ses_123/inline/0b6c….webp" },
+    { "id": "5e1a…", "url": "https://images.hotmetalapp.com/sessions/ses_123/inline/5e1a….webp" }
+  ],
+  "alt": "A flow diagram of a story moving from idea to draft to published"
 }
 ```
 
-Usually four images; fewer if some couldn't be made or stored. In local dev (no
-`IMAGE_BASE_URL`) the URLs are `{origin}/api/images/sessions/…`.
+Cover options have no `alt`. You may get fewer images than asked: when some
+couldn't be made or stored, or when the day has fewer images left than the
+request asks for. In local dev (no `IMAGE_BASE_URL`) the URLs are
+`{origin}/api/images/sessions/…`.
 
 Errors:
 
-- 400: missing or too-long `prompt`.
-- 422: fal's safety check refused the description ("Try describing it
-  differently").
-- 429: too many requests in a short while (`Retry-After: 60`), or the day's cap
-  for your plan is used up (Creator 10, Growth 30, Enterprise 100 requests a
-  UTC day). A request fal turned down outright (every image) doesn't count;
-  one that timed out or failed after fal made the images does.
+- 400: missing or too-long `prompt`, or an `aspect` that isn't one of the four.
+- 422: fal refused the description on safety grounds, or Nano Banana answered
+  without an image ("Try describing it differently").
+- 429: too many requests in a short while (`Retry-After: 60`), or the day's
+  images for your plan are used up. The cap counts images, not requests:
+  Creator 40, Growth 120, Enterprise 400 a UTC day, shared with the images
+  the writing partner makes. An image fal turned down outright (a 4xx answer)
+  is given back; one that timed out or failed after fal may have made it
+  still counts.
 - 502: fal or storage failed. 503: image generation isn't configured
   (`FAL_API_KEY` unset).
 
@@ -863,7 +909,13 @@ clearing the image doesn't remove it from a live post.
 **`POST /api/sessions/:id/upload-inline-image`** uploads your own image
 (multipart form, field `file`; JPEG, PNG, WebP or GIF up to 5 MB). Returns
 `{ "url": "https://images.hotmetalapp.com/sessions/ses_123/inline/….png" }`,
-usable in the draft or with `select-image`.
+usable in the draft (as `![alt](url)`) or with `select-image`.
+
+**Images in a draft** are Markdown images, `![alt](url)`. They publish with the
+post: the blog shows them in the body. When the writing partner saves a new
+version, `save_draft` refuses one that leaves out an image of the current
+version unless the image's URL is listed in its `removedImages`, so the
+partner can't drop an image by accident while rewriting.
 
 ### Talk: live voice with the writing partner (prototype)
 

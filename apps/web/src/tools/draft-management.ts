@@ -2,6 +2,7 @@ import { tool } from 'ai'
 import { z } from 'zod'
 import { logger } from '@hotmetal/shared'
 import type { WriterAgent } from '../agent/writer-agent'
+import { droppedImages, normalizeImageUrl } from '../lib/draft-images'
 
 export function createDraftTools(agent: WriterAgent) {
   const save_draft = tool({
@@ -25,9 +26,27 @@ export function createDraftTools(agent: WriterAgent) {
         .string()
         .optional()
         .describe('The user feedback that prompted this revision (if any)'),
+      removedImages: z
+        .array(z.string())
+        .optional()
+        .describe('URLs of images in the current draft that you are deliberately taking out, because the user asked. Every other image must stay in the content with its URL unchanged.'),
     }),
-    execute: async ({ title, content, citations, feedback }) => {
+    execute: async ({ title, content, citations, feedback, removedImages }) => {
       try {
+        // A rewrite can silently lose an image the writer placed. Refuse the
+        // save unless each missing image was taken out on purpose.
+        const current = agent.getCurrentDraft()
+        const removed = new Set((removedImages ?? []).map(normalizeImageUrl))
+        const missing = current ? droppedImages(current.content, content).filter((i) => !removed.has(i.url)) : []
+        if (missing.length) {
+          return {
+            success: false,
+            error: `Not saved: this version leaves out ${missing.length} image${missing.length === 1 ? '' : 's'} from the current draft. Put each one back where it belongs, exactly as written in missingImages, and save again. Only if the user asked you to remove an image, list its URL from missingImageUrls in removedImages instead.`,
+            missingImages: missing.map((i) => i.markdown),
+            missingImageUrls: missing.map((i) => i.url),
+          }
+        }
+
         const citationsJson = citations ? JSON.stringify(citations) : null
         const draft = agent.saveDraft(title, content, citationsJson, feedback ?? null)
 

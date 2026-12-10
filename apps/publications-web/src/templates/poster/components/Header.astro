@@ -12,18 +12,21 @@
 interface Props {
   publicationName: string;
   logoUrl: string | null;
+  /** The blog's search page. Left out where the CMS has no search, which hides the link. */
+  searchUrl?: string;
   showDate?: boolean;
 }
 
-const { publicationName, logoUrl } = Astro.props;
+const { publicationName, logoUrl, searchUrl } = Astro.props;
 
 const currentPath = Astro.url.pathname;
 
 const navLinks = [
   { href: '/', label: 'home' },
   { href: '/posts', label: 'archive' },
+  ...(searchUrl ? [{ href: searchUrl, label: 'search' }] : []),
   { href: '/rss', label: 'rss' },
-] as const;
+];
 
 /** The rail is narrow, so a long name is set a step smaller rather than clipped. */
 const mastheadStyle =

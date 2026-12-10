@@ -148,6 +148,8 @@ export interface Publication {
 	socialLinks: SocialLinks | null
 	commentsEnabled: boolean
 	commentsModeration: CommentModeration
+	/** The writing partner may make images and put them into stories. */
+	writerImagesEnabled: boolean
 	customDomain: string | null
 	domainStatus: DomainStatus | null
 	cfHostnameId: string | null
@@ -231,6 +233,7 @@ export interface UpdatePublicationInput {
 	socialLinks?: SocialLinks | null
 	commentsEnabled?: boolean
 	commentsModeration?: CommentModeration
+	writerImagesEnabled?: boolean
 	customDomain?: string | null
 	domainStatus?: DomainStatus | null
 	cfHostnameId?: string | null

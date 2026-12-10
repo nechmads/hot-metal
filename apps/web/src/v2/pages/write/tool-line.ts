@@ -11,6 +11,7 @@ const TOOL_TEXT: Record<string, [string, string]> = {
   list_drafts: ['Looking at the versions', 'Looked at the versions'],
   proofread_draft: ['Proofreading', 'Proofread the draft'],
   generate_title: ['Thinking of a title', 'Picked a title'],
+  generate_image: ['Making an image', 'Made an image'],
   publish_to_cms: ['Publishing', 'Published'],
 }
 

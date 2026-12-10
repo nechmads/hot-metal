@@ -4,6 +4,12 @@
 	"main": "./src/worker.ts",
 	"compatibility_date": "2026-02-24",
 	"compatibility_flags": ["nodejs_compat"],
+	// Workers Cache in front of this Worker. Must ship together with the Astro
+	// `cacheCloudflare()` provider (astro.config.mjs): without the provider every
+	// GET would be cached for up to two hours. `release-bundle` copies this block
+	// into the release manifest so the provisioner enables it per tenant only for
+	// bundles built with the provider. See docs/emdash-page-caching.md.
+	"cache": { "enabled": true },
 	// Local `astro preview`/dev use miniflare's local D1 (no id needed). A real
 	// deploy needs `database_id` here — created + filled in when the manual
 	// instance's custom hostname is wired (Phase 2 subtask) / per-tenant in Phase 3.

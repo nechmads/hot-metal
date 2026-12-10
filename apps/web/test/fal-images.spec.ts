@@ -151,6 +151,8 @@ describe('downloadFalImage', () => {
   it('returns the bytes and type of a JPEG or PNG', async () => {
     const res = await downloadFalImage('https://v3b.fal.media/a.png', { fetcher: img('image/png; charset=binary', 12) })
     expect(res.contentType).toBe('image/png')
+    const webp = await downloadFalImage('https://v3b.fal.media/a.webp', { fetcher: img('image/webp', 12) })
+    expect(webp.contentType).toBe('image/webp')
     expect(res.bytes.byteLength).toBe(12)
   })
 
@@ -177,5 +179,22 @@ describe('downloadFalImage', () => {
       downloadFalImage('https://v3b.fal.media/a', { fetcher: img('image/jpeg', 10, { 'Content-Length': String(20 * 1024 * 1024) }) }),
     ).rejects.toThrow('too large')
     await expect(downloadFalImage('https://v3b.fal.media/a', { fetcher: img('image/jpeg', 16 * 1024 * 1024) })).rejects.toThrow('too large')
+  })
+})
+
+describe('stopping a fal call', () => {
+  it('passes the caller’s stop signal to fal, and an abort lands in failures', async () => {
+    const stop = new AbortController()
+    const fetcher = vi.fn(
+      (_url: string, init: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init.signal!.addEventListener('abort', () => reject(init.signal!.reason))
+        }),
+    )
+    const pending = generateSeedreamImages({ apiKey: 'k', prompt: 'p', count: 1, fetcher: fetcher as unknown as typeof fetch, signal: stop.signal })
+    stop.abort()
+    const { images, failures } = await pending
+    expect(images).toEqual([])
+    expect(failures).toHaveLength(1)
   })
 })

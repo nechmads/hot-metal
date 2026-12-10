@@ -2,6 +2,8 @@
 interface Props {
   publicationName: string;
   logoUrl: string | null;
+  /** The blog's search page. Left out where the CMS has no search, which hides the link. */
+  searchUrl?: string;
   showDate?: boolean;
 }
 
@@ -10,15 +12,16 @@ interface Props {
  * scale. The dateline rule under it carries the date on every page, the way a
  * paper prints its issue date on every sheet.
  */
-const { publicationName, logoUrl, showDate = false } = Astro.props;
+const { publicationName, logoUrl, showDate = false, searchUrl } = Astro.props;
 
 const currentPath = Astro.url.pathname;
 
 const navLinks = [
   { href: '/', label: 'Front page' },
   { href: '/posts', label: 'Archive' },
+  ...(searchUrl ? [{ href: searchUrl, label: 'Search' }] : []),
   { href: '/rss', label: 'RSS' },
-] as const;
+];
 
 const today = new Date().toLocaleDateString('en-US', {
   weekday: 'long',

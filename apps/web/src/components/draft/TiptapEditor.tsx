@@ -16,6 +16,10 @@ const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB
 export interface TiptapEditorHandle {
   uploadImage: (file: File) => Promise<void>
   uploading: boolean
+  /** Puts an image where the cursor is (where it was, if the editor has lost focus). */
+  insertImage: (src: string, alt: string) => void
+  /** The text before and after the cursor, for describing an image to put there. */
+  textAroundCursor: () => { before: string; after: string }
 }
 
 interface TiptapEditorProps {
@@ -76,10 +80,22 @@ export const TiptapEditor = React.forwardRef<TiptapEditorHandle, TiptapEditorPro
       [sessionId, setUploadingWithNotify],
     )
 
-    // Expose upload function to parent via ref
+    // Expose image functions to parent via ref
     useImperativeHandle(ref, () => ({
       uploadImage: uploadAndInsertImage,
       uploading,
+      insertImage: (src, alt) => {
+        editorRef.current?.chain().focus().setImage({ src, alt }).run()
+      },
+      textAroundCursor: () => {
+        const ed = editorRef.current
+        if (!ed) return { before: '', after: '' }
+        const { doc, selection } = ed.state
+        return {
+          before: doc.textBetween(0, selection.from, '\n\n'),
+          after: doc.textBetween(selection.to, doc.content.size, '\n\n'),
+        }
+      },
     }), [uploadAndInsertImage, uploading])
 
     // Stable ref for use in editorProps closures

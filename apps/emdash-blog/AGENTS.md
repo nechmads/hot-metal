@@ -33,7 +33,7 @@ built worker (`astro preview`) for API/render testing.
 | `src/dl/publication.ts` | Branding from DAL (`getPublicationBySlug`) + env fallback |
 | `src/lib/runtime.ts` | Typed `blogEnv` over `cloudflare:workers` bindings |
 | `src/templates/{starter,editorial,bold}` | Design system, copied verbatim from `publications-web` |
-| `src/pages/` | Home, `/posts`, `/[slug]`, feeds, `/api/comments`, `/api/images` — all server-rendered |
+| `src/pages/` | Home, `/posts`, `/[slug]`, `/search`, `/tag/[tag]`, feeds, `/api/comments`, `/api/images` — all server-rendered |
 
 ## Skills + docs
 
@@ -47,7 +47,8 @@ EmDash docs are an MCP server at `https://docs.emdashcms.com/mcp` — call
 
 - Content pages are server-rendered (`output: "server"`). No `getStaticPaths()` for CMS content.
 - `entry.id` is the slug (URLs); `entry.data.id` is the database ULID.
-- Call `Astro.cache.set(cacheHint)` on pages that query content.
+- Public pages opt into Workers Cache through `cachePublicPage()` (`src/lib/page-cache.ts`), passing the query's `cacheHint`. Never cache a page built from fallback branding or a failed read (`live && ok`). See `docs/emdash-page-caching.md`.
+- Search and tag pages exist only here. Their template hooks (`searchUrl`, `tagHref`, `ranked`) are optional props that `publications-web` never passes; see `docs/emdash-phase2-parity.md`.
 - EmDash image *fields* are objects (`{ src, alt }`) — but our `featured_image_url`
   is deliberately a **string** URL (points at the shared Hot Metal image host, not
   an EmDash media ref), so render it with a plain `<img src>`.

@@ -4,6 +4,7 @@
  * When adding a new template: add imports for its components and a new branch in the conditional below.
  * Also update HomePage.astro and PostPage.astro switchers.
  */
+import { SEARCH_PATH } from '../lib/site-routes';
 import type { PublicationBranding } from '../dl/publication';
 
 // Starter template
@@ -68,7 +69,7 @@ const layoutProps = {
 
 {templateId === 'cover-stock' ? (
   <CoverStockBaseLayout {...layoutProps}>
-    {branding && <CoverStockHeader publicationName={branding.name} logoUrl={branding.logoUrl} />}
+    {branding && <CoverStockHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} />}
     <CoverStockNotFound />
     {branding && (
       <CoverStockFooter
@@ -80,7 +81,7 @@ const layoutProps = {
   </CoverStockBaseLayout>
 ) : templateId === 'horizon' ? (
   <HorizonBaseLayout {...layoutProps}>
-    {branding && <HorizonHeader publicationName={branding.name} logoUrl={branding.logoUrl} />}
+    {branding && <HorizonHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} />}
     <HorizonNotFound />
     {branding && (
       <HorizonFooter
@@ -92,7 +93,7 @@ const layoutProps = {
   </HorizonBaseLayout>
 ) : templateId === 'poster' ? (
   <PosterBaseLayout {...layoutProps}>
-    {branding && <PosterHeader publicationName={branding.name} logoUrl={branding.logoUrl} />}
+    {branding && <PosterHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} />}
     <PosterNotFound />
     {branding && (
       <PosterFooter
@@ -104,7 +105,7 @@ const layoutProps = {
   </PosterBaseLayout>
 ) : templateId === 'press-machine' ? (
   <PressBaseLayout {...layoutProps}>
-    {branding && <PressHeader publicationName={branding.name} logoUrl={branding.logoUrl} />}
+    {branding && <PressHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} />}
 
     <main class="flex-1 flex items-center px-6 py-24">
       <div class="mx-auto w-full max-w-[var(--max-width-text)]">
@@ -136,7 +137,7 @@ const layoutProps = {
   </PressBaseLayout>
 ) : templateId === 'one-signal' ? (
   <SignalBaseLayout {...layoutProps}>
-    {branding && <SignalHeader publicationName={branding.name} logoUrl={branding.logoUrl} />}
+    {branding && <SignalHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} />}
 
     <main class="flex-1 flex items-center px-6 py-24">
       <div class="mx-auto w-full max-w-[var(--max-width-measure)]">
@@ -168,7 +169,7 @@ const layoutProps = {
   </SignalBaseLayout>
 ) : templateId === 'editorial' ? (
   <EditorialBaseLayout {...layoutProps}>
-    {branding && <EditorialHeader publicationName={branding.name} logoUrl={branding.logoUrl} />}
+    {branding && <EditorialHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} />}
 
     <main class="flex-1 flex items-center justify-center px-6 py-24">
       <div class="text-center">
@@ -199,7 +200,7 @@ const layoutProps = {
   </EditorialBaseLayout>
 ) : templateId === 'bold' ? (
   <BoldBaseLayout {...layoutProps}>
-    {branding && <BoldHeader publicationName={branding.name} logoUrl={branding.logoUrl} />}
+    {branding && <BoldHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} />}
 
     <main class="flex-1 flex items-center justify-center px-6 py-24">
       <div class="text-center">
@@ -230,7 +231,7 @@ const layoutProps = {
   </BoldBaseLayout>
 ) : (
   <StarterBaseLayout {...layoutProps}>
-    {branding && <StarterHeader publicationName={branding.name} logoUrl={branding.logoUrl} />}
+    {branding && <StarterHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} />}
 
     <main class="flex-1 flex items-center justify-center px-6 py-24">
       <div class="text-center">

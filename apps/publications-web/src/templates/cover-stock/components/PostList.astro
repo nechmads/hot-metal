@@ -23,6 +23,8 @@ interface Props {
    * home page both already belong to `Home.astro`.
    */
   standalone?: boolean;
+  /** The posts are in relevance order (search results), not newest first. */
+  ranked?: boolean;
 }
 
 const {
@@ -30,6 +32,7 @@ const {
   heading = 'Catalogue',
   showViewAll = false,
   standalone = false,
+  ranked = false,
 } = Astro.props;
 
 const Region = standalone ? 'main' : 'section';
@@ -52,7 +55,7 @@ const hasBacks = rows.some((row) => row.deck);
     <Heading id="cs-cat-h">
       {heading}
       {posts.length > 0 && (
-        <small>{posts.length} {posts.length === 1 ? 'issue' : 'issues'}, newest first</small>
+        <small>{posts.length} {posts.length === 1 ? 'issue' : 'issues'}, {ranked ? 'best match first' : 'newest first'}</small>
       )}
     </Heading>
 

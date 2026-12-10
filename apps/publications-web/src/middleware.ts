@@ -1,5 +1,6 @@
 import { defineMiddleware } from 'astro:middleware'
 import { env } from 'cloudflare:workers'
+import { SITE_VERSION_HEADER, siteVersionValue } from '@hotmetal/shared'
 import { resolveOrRedirect } from './lib/resolve-or-redirect'
 import { emdashScriptName, isEmdashReady } from './lib/emdash-dispatch'
 
@@ -40,7 +41,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 			return new Response('EmDash instance misconfigured', { status: 502 })
 		}
 		try {
-			return await env.DISPATCHER.get(scriptName).fetch(context.request)
+			return await env.DISPATCHER.get(scriptName).fetch(withSiteVersion(context.request, pub.updatedAt))
 		} catch (err) {
 			console.error('[emdash-dispatch] tenant dispatch failed', {
 				publicationId: pub.id,
@@ -57,3 +58,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
 	if (resolved) context.locals.resolvedPublication = resolved
 	return next()
 })
+
+/**
+ * Stamp the request with the site version before dispatch (see
+ * `siteVersionValue` for what it carries and why). Always overwritten, so a
+ * visitor cannot pick a cache variant by sending the header themselves.
+ */
+function withSiteVersion(request: Request, updatedAt: number): Request {
+	const headers = new Headers(request.headers)
+	headers.set(SITE_VERSION_HEADER, siteVersionValue(updatedAt, new URL(request.url).hostname))
+	return new Request(request, { headers })
+}

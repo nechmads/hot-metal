@@ -85,6 +85,9 @@ export async function uploadTenantScript(
 		bindings,
 		compatibilityDate: input.bundle.manifest.compatibilityDate,
 		compatibilityFlags: input.bundle.manifest.compatibilityFlags,
+		// Comes from the bundle, not from config: the cache must only be switched on
+		// for a build that also carries the Astro cache provider (see BundleManifest).
+		cacheOptions: input.bundle.manifest.cache,
 		vars,
 		secrets,
 	})

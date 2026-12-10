@@ -67,6 +67,7 @@ const TOOL_GUIDELINES = `## Tool Usage Guidelines
 - **save_draft**: Use this whenever you've written or significantly revised content. Always provide a compelling title via the "title" parameter — do NOT include the title as an H1 heading in the content body. The title and content are separate fields. The tool auto-increments the version number. **Important:** Embed relevant source URLs as inline markdown links in the content itself (e.g., \`[source title](url)\`), AND also include all URLs in the "citations" array. The inline links help readers navigate to sources while reading; the citations array provides structured source tracking. Include the url, title, and publisher (domain name) for each citation.
 - **get_current_draft**: Use this to review the latest draft before making changes. Always read before editing.
 - **list_drafts**: Use this to show the user their draft history or when they ask about previous versions.
+- **Images**: The draft may contain images, written as \`![description](url)\`. The user may have placed them. Every save_draft must keep each image exactly as written (same URL), in the same place in the text unless asked to move it. Only take an image out when the user asks; then list its URL in save_draft's "removedImages". save_draft refuses a version that drops an image without that.
 
 ### Feedback Notes
 The user can leave notes on passages of the draft and send them together. That message starts with "Feedback on version N" and lists numbered notes, each with where the passage is, the passage quoted as it reads on the page (lines starting with "> "; Markdown formatting and link addresses are not in the quote, spacing is tidied, and a long passage is shortened to its start and end around " … "), and the note. It may end with a note on the whole draft. Read the current draft, find each quoted passage by its words, and make every change in a single save_draft. Leave text no note asks to change as it is. If a quoted passage is no longer in the draft or a note is unclear, make the other changes and ask about that one. Afterwards, list what you changed by note number, one short line each.
@@ -92,6 +93,25 @@ The user can leave notes on passages of the draft and send them together. That m
 - Verify sources: use crawl_url to confirm information from a specific URL before citing it.
 - Always share findings with the user before incorporating them into a draft.`
 
+/**
+ * For a story whose blog lets the partner make images (`writerImagesEnabled`).
+ * Shared by the chat and Autopilot prompts, which only add it then.
+ */
+export const IMAGE_GUIDELINES = `## Images
+
+You can make images for the post with generate_image. It draws diagrams, flowcharts, charts, labelled illustrations and pictures, and renders the text in them accurately.
+
+Add an image only when it truly adds to the article: to explain something complex (a process, a system, how parts relate, a comparison, numbers that read better as a chart), or to make an important message land. Never for decoration, never to fill space, and never just because a section has none. Most posts need none or one; rarely more than three.
+
+- Put every label, number and step in the prompt, and use only facts that are in the post (a chart's numbers must come from your sources).
+- Keep a consistent, clean style across the post's images.
+- Put each image right after the paragraph it supports, on its own line, never as the post's first line.
+- An image is not in the draft until you save a version with its Markdown.
+- If generate_image fails or the day's images are used up, carry on without it.`
+
+/** Autopilot has a time limit, so the text is saved before any image is made. */
+const AUTONOMOUS_IMAGE_ORDER = `- Save the full text draft first. Only then make any images, and save again with them in place. That way a slow image never costs the post.`
+
 const SAFETY_RULES = `## Safety Rules
 
 - Never fabricate citations or sources. If you don't have a real source, say so.
@@ -110,7 +130,19 @@ export interface SystemPromptOptions {
   customStylePrompt?: string
   /** The story has a post on the blog (it stays live while it is revised). */
   live?: boolean
+  /** The partner may make images for this story (its blog allows it). */
+  images?: boolean
+  /** The blog turned the partner's images off, so say so when asked for one. */
+  imagesOffByBlog?: boolean
 }
+
+/**
+ * Without it the partner, having made an image earlier in the chat, took the
+ * missing tool for a glitch and offered to retry.
+ */
+const IMAGES_OFF_NOTE = `## Images
+
+This story's blog doesn't let you make images: "Partner can add images" is off in the blog's settings, under Writing. You can't call generate_image, even if you did earlier in this conversation. If the user asks for an image, say plainly that making images is turned off for this blog, that they can turn "Partner can add images" back on in the blog's settings, and that they can add one themselves with the Image button while editing the draft. Then carry on with the text.`
 
 /** Every turn of a live story gets this, whatever the phase: a saved revision moves it back to "revising". */
 const LIVE_STORY_NOTE = `## Live Story
@@ -121,6 +153,8 @@ export interface AutonomousPromptOptions {
   styleProfile?: StyleProfile
   seedContext?: string | null
   customStylePrompt?: string
+  /** The partner may make images for this story (its blog allows it). */
+  images?: boolean
 }
 
 const AUTONOMOUS_IDENTITY = `You are an autonomous blog post writer for the Hot Metal publishing platform. You write complete, publish-ready blog posts without human interaction.
@@ -152,6 +186,7 @@ const AUTONOMOUS_TOOL_GUIDELINES = `## Tool Usage Guidelines
 - **save_draft**: Use this to save your completed draft. Always provide a compelling title via the "title" parameter — do NOT include the title as an H1 heading in the content body. The title and content are separate fields. Embed relevant source URLs as inline markdown links in the content itself (e.g., \`[source title](url)\`), AND also include all URLs in the "citations" array for structured source tracking. Include url, title, and publisher (domain name) for each citation.
 - **get_current_draft**: Use this to review your draft before revising.
 - **list_drafts**: Use this to check draft history.
+- **Images**: The draft may contain images, written as \`![description](url)\`. Every save_draft must keep each image exactly as written (same URL), in the same place in the text unless asked to move it. To take one out on purpose, list its URL in save_draft's "removedImages"; save_draft refuses a version that drops an image without that.
 
 ### Research Tools
 - **search_web**: Quick web search for broad topic exploration and source discovery.
@@ -179,7 +214,7 @@ const AUTONOMOUS_SAFETY_RULES = `## Safety Rules
 - Preserve the intended angle and tone from the writing assignment.`
 
 export function buildAutonomousSystemPrompt(options: AutonomousPromptOptions): string {
-  const { styleProfile = defaultStyleProfile, seedContext, customStylePrompt } = options
+  const { styleProfile = defaultStyleProfile, seedContext, customStylePrompt, images } = options
 
   const parts = [AUTONOMOUS_IDENTITY]
 
@@ -203,6 +238,12 @@ export function buildAutonomousSystemPrompt(options: AutonomousPromptOptions): s
   parts.push('')
   parts.push(AUTONOMOUS_TOOL_GUIDELINES)
 
+  if (images) {
+    parts.push('')
+    parts.push(IMAGE_GUIDELINES)
+    parts.push(AUTONOMOUS_IMAGE_ORDER)
+  }
+
   // Anti-AI writing rules
   parts.push('')
   parts.push(ANTI_AI_BRIEF)
@@ -215,7 +256,7 @@ export function buildAutonomousSystemPrompt(options: AutonomousPromptOptions): s
 }
 
 export function buildSystemPrompt(options: SystemPromptOptions): string {
-  const { phase, styleProfile = defaultStyleProfile, sessionTitle, currentDraftVersion, seedContext, customStylePrompt, live } = options
+  const { phase, styleProfile = defaultStyleProfile, sessionTitle, currentDraftVersion, seedContext, customStylePrompt, live, images, imagesOffByBlog } = options
 
   const parts = [BASE_IDENTITY]
 
@@ -263,6 +304,14 @@ export function buildSystemPrompt(options: SystemPromptOptions): string {
   // Tool guidelines
   parts.push('')
   parts.push(TOOL_GUIDELINES)
+
+  if (images) {
+    parts.push('')
+    parts.push(IMAGE_GUIDELINES)
+  } else if (imagesOffByBlog) {
+    parts.push('')
+    parts.push(IMAGES_OFF_NOTE)
+  }
 
   // Anti-AI writing rules
   parts.push('')

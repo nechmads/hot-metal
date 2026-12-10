@@ -4,6 +4,7 @@ import type {
   ScoutSchedule, GeneratedImage, WritingStyle, AnalyzeUrlResponse,
   SocialConnection, AdminComment, CommentStatus,
 } from './types'
+import type { InlineAspect } from './fal-images'
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' }
 
@@ -252,17 +253,33 @@ export async function publishDraft(
 
 // --- Image Generation ---
 
-export async function generateImagePrompt(sessionId: string): Promise<{ prompt: string }> {
+/**
+ * A suggested description for the cover image or, with `context` (the text
+ * around the cursor), for an image at that point in the article.
+ */
+export async function generateImagePrompt(
+  sessionId: string,
+  context?: { before: string; after: string },
+): Promise<{ prompt: string }> {
   return request<{ prompt: string }>(`/api/sessions/${sessionId}/generate-image-prompt`, {
     method: 'POST',
+    ...(context ? { headers: JSON_HEADERS, body: JSON.stringify(context) } : {}),
   })
 }
 
-export async function generateImages(sessionId: string, prompt: string): Promise<{ images: GeneratedImage[] }> {
-  return request<{ images: GeneratedImage[] }>(`/api/sessions/${sessionId}/generate-images`, {
+/**
+ * Image options: four cover images in the blog's shape, or, with `aspect`, two
+ * images for inside the article, which come with alt text.
+ */
+export async function generateImages(
+  sessionId: string,
+  prompt: string,
+  aspect?: InlineAspect,
+): Promise<{ images: GeneratedImage[]; alt?: string }> {
+  return request<{ images: GeneratedImage[]; alt?: string }>(`/api/sessions/${sessionId}/generate-images`, {
     method: 'POST',
     headers: JSON_HEADERS,
-    body: JSON.stringify({ prompt }),
+    body: JSON.stringify(aspect ? { prompt, aspect } : { prompt }),
   })
 }
 
@@ -350,6 +367,7 @@ export async function updatePublication(
     feedPartialEnabled: boolean
     commentsEnabled: boolean
     commentsModeration: 'auto-approve' | 'pre-approve'
+    writerImagesEnabled: boolean
   }>,
 ): Promise<PublicationConfig> {
   return request<PublicationConfig>(`/api/publications/${id}`, {

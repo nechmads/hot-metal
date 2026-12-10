@@ -1,5 +1,6 @@
 ---
-import { getBranding } from '../dl/publication';
+import { loadBranding } from '../dl/publication';
+import { cachePublicPage } from '../lib/page-cache';
 import { getPostBySlug } from '../dl/posts';
 import { blogEnv } from '../lib/runtime';
 import { sanitizeCmsContent } from '../lib/sanitize';
@@ -13,13 +14,13 @@ if (!slug) {
   return new Response(null, { status: 404, statusText: 'Not Found' });
 }
 
-const [branding, { post, cacheHint }] = await Promise.all([getBranding(), getPostBySlug(slug)]);
+const [{ branding, live }, { post, cacheHint }] = await Promise.all([loadBranding(), getPostBySlug(slug)]);
 
 if (!post) {
   return new Response(null, { status: 404, statusText: 'Post Not Found' });
 }
 
-if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+cachePublicPage(Astro.cache, { live, hints: [cacheHint] });
 
 const canonicalBase = Astro.url.origin;
 const sanitizedContent = sanitizeCmsContent(post.content);
@@ -55,7 +56,6 @@ const wordCount = post.content ? post.content.replace(/<[^>]*>/g, '').split(/\s+
 // Primary topic as article section
 const articleSection = topics.length > 0 ? topics[0] : undefined;
 
-Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
 
 const jsonLd: Record<string, unknown> = {
   '@context': 'https://schema.org',

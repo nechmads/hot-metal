@@ -1,0 +1,83 @@
+---
+import { SEARCH_MAX_QUERY_LENGTH } from '../dl/search';
+
+/**
+ * Plain GET form to `/search?q=`. Works without JavaScript and keeps the query
+ * in the URL, so results can be shared and the back button behaves.
+ */
+interface Props {
+  query?: string;
+}
+
+const { query = '' } = Astro.props;
+---
+
+<form class="hm-search" role="search" action="/search" method="get">
+  <label class="hm-search-label" for="hm-search-q">Search this blog</label>
+  <div class="hm-search-row">
+    <input
+      id="hm-search-q"
+      class="hm-search-input"
+      type="search"
+      name="q"
+      value={query}
+      maxlength={SEARCH_MAX_QUERY_LENGTH}
+      autocomplete="off"
+      enterkeyhint="search"
+      autofocus={!query}
+    />
+    <button class="hm-search-button" type="submit">Search</button>
+  </div>
+</form>
+
+<style>
+  .hm-search {
+    margin-top: 1.5rem;
+    max-width: 36rem;
+  }
+
+  /* Visible to screen readers only: the page title already says "Search". */
+  .hm-search-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .hm-search-row {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .hm-search-input,
+  .hm-search-button {
+    font: inherit;
+    color: inherit;
+    border: 1px solid currentColor;
+    border-radius: 0;
+    padding: 0.625rem 0.875rem;
+    background: transparent;
+  }
+
+  .hm-search-input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Outlined, never filled: the text stays the template's own colour, so it is
+     readable whether or not the publication has an accent and on dark designs. */
+  .hm-search-button {
+    cursor: pointer;
+    font-weight: 600;
+    border-width: 2px;
+    border-color: var(--publication-accent, currentColor);
+  }
+
+  .hm-search-input:focus-visible,
+  .hm-search-button:focus-visible {
+    outline: 2px solid var(--publication-accent, currentColor);
+    outline-offset: 2px;
+  }
+</style>

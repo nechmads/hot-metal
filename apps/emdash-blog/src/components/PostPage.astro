@@ -4,6 +4,7 @@
  * When adding a new template: add imports for its components and a new branch in the conditional below.
  * Also update HomePage.astro and NotFoundPage.astro switchers.
  */
+import { SEARCH_PATH, tagPath } from '../lib/site-routes';
 import type { Post } from '@hotmetal/content-core';
 import type { PublicationBranding } from '../dl/publication';
 import CommentSection from './comments/CommentSection';
@@ -134,6 +135,7 @@ const contentProps = {
   sanitizedContent,
   date,
   allLabels,
+  tagHref: tagPath,
   postUrl,
   twitterShareUrl,
   linkedinShareUrl,
@@ -142,7 +144,7 @@ const contentProps = {
 
 {templateId === 'cover-stock' ? (
   <CoverStockBaseLayout {...layoutProps}>
-    <CoverStockHeader publicationName={branding.name} logoUrl={branding.logoUrl} />
+    <CoverStockHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} />
     <CoverStockPostContent {...contentProps} publicationName={branding.name}>
       {commentsEnabled && (
         <CommentSection
@@ -163,7 +165,7 @@ const contentProps = {
   </CoverStockBaseLayout>
 ) : templateId === 'horizon' ? (
   <HorizonBaseLayout {...layoutProps}>
-    <HorizonHeader publicationName={branding.name} logoUrl={branding.logoUrl} />
+    <HorizonHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} />
     <HorizonPostContent {...contentProps} publicationName={branding.name}>
       {commentsEnabled && (
         <CommentSection
@@ -184,7 +186,7 @@ const contentProps = {
   </HorizonBaseLayout>
 ) : templateId === 'poster' ? (
   <PosterBaseLayout {...layoutProps}>
-    <PosterHeader publicationName={branding.name} logoUrl={branding.logoUrl} />
+    <PosterHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} />
     <PosterPostContent {...contentProps} publicationName={branding.name}>
       {commentsEnabled && (
         <CommentSection
@@ -205,7 +207,7 @@ const contentProps = {
   </PosterBaseLayout>
 ) : templateId === 'press-machine' ? (
   <PressBaseLayout {...layoutProps}>
-    <PressHeader publicationName={branding.name} logoUrl={branding.logoUrl} />
+    <PressHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} />
     <PressPostContent {...contentProps}>
       {commentsEnabled && (
         <CommentSection
@@ -226,7 +228,7 @@ const contentProps = {
   </PressBaseLayout>
 ) : templateId === 'one-signal' ? (
   <SignalBaseLayout {...layoutProps}>
-    <SignalHeader publicationName={branding.name} logoUrl={branding.logoUrl} />
+    <SignalHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} />
     <SignalPostContent {...contentProps}>
       {commentsEnabled && (
         <CommentSection
@@ -247,7 +249,7 @@ const contentProps = {
   </SignalBaseLayout>
 ) : templateId === 'editorial' ? (
   <EditorialBaseLayout {...layoutProps}>
-    <EditorialHeader publicationName={branding.name} logoUrl={branding.logoUrl} />
+    <EditorialHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} />
     <EditorialPostContent {...contentProps}>
       {commentsEnabled && (
         <CommentSection
@@ -268,7 +270,7 @@ const contentProps = {
   </EditorialBaseLayout>
 ) : templateId === 'bold' ? (
   <BoldBaseLayout {...layoutProps}>
-    <BoldHeader publicationName={branding.name} logoUrl={branding.logoUrl} />
+    <BoldHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} />
     <BoldPostContent {...contentProps}>
       {commentsEnabled && (
         <CommentSection
@@ -289,7 +291,7 @@ const contentProps = {
   </BoldBaseLayout>
 ) : (
   <StarterBaseLayout {...layoutProps}>
-    <StarterHeader publicationName={branding.name} logoUrl={branding.logoUrl} />
+    <StarterHeader publicationName={branding.name} logoUrl={branding.logoUrl} searchUrl={SEARCH_PATH} />
     <StarterPostContent {...contentProps}>
       {commentsEnabled && (
         <CommentSection
