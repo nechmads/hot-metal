@@ -151,6 +151,7 @@ export function HomePage() {
               </details>
             ))}
           </div>
+          <p className="center compare"><Link className="link" to="/faq">See all questions <ArrowRight /></Link></p>
         </div>
       </section>
 

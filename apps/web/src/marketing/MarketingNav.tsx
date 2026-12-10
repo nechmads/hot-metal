@@ -9,6 +9,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'For companies', to: '/companies' },
   { label: 'For agents', to: '/ai-agents' },
   { label: 'Pricing', to: '/pricing' },
+  { label: 'FAQ', to: '/faq' },
   { label: 'Blog', to: '/blog' },
 ]
 
