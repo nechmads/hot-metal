@@ -47,8 +47,8 @@ export function TalkSection() {
     <section className="sec" id="talk" aria-labelledby="talk-h">
       <div className="wrap split">
         <Rv className="txt">
-          <h2 id="talk-h">Yes. Say it out loud.</h2>
-          <p className="ans">A live call with Hot Metal, before the first draft and after it.</p>
+          <h2 id="talk-h">Talk it over, like with an editor.</h2>
+          <p className="ans">Just talk. Share the idea, answer Hot Metal’s questions and ask for changes in a natural voice conversation, before the first draft and after it.</p>
         </Rv>
         <div ref={ref} className={cx('scene sc-talk', className)}>
           <div className={cx('surf call', afterDraft && 'pb')} id="call">
@@ -82,8 +82,8 @@ export function VoiceSection() {
     <section className="sec" id="voice" aria-labelledby="voice-h">
       <div className="wrap">
         <Rv className="head">
-          <h2 id="voice-h">It sounds like you.</h2>
-          <p className="ans">Point it at your blog and it learns how you write. Every draft follows your voice. Included in Growth.</p>
+          <h2 id="voice-h">Your ideas, your voice.</h2>
+          <p className="ans">Hot Metal learns your voice from what you’ve already published, and keeps learning from every edit and conversation. Included in Growth.</p>
         </Rv>
         <div ref={ref} className={cx('scene sc-voice vs', className)}>
           <p className="vs-gen"><del className="cl">In today’s fast-paced digital landscape, choosing the right price is crucial to your product’s long-term success.</del></p>
@@ -151,8 +151,8 @@ export function BlogLooks() {
     <section className="sec" id="blog" aria-labelledby="blog-h">
       <div className="wrap">
         <Rv className="head">
-          <h2 id="blog-h">To a blog worth owning.</h2>
-          <p className="ans">Eight looks, your own domain, RSS and comments. Or copy the story anywhere.</p>
+          <h2 id="blog-h">Choose a beautiful blog.</h2>
+          <p className="ans">Eight templates, all running on EmDash, the modern blogging platform. Your own domain, RSS and comments included.</p>
         </Rv>
         <div
           ref={ref}

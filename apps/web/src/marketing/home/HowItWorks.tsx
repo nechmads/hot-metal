@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { Rv } from '../Rv'
-import { Check, Globe, Plus } from '../icons'
+import { Check, Globe, Pause, Play, Plus } from '../icons'
 import { IS_CLIENT, cx, useInView, useReducedMotion } from '../hooks'
 
 const DRAFT = [
@@ -8,8 +8,11 @@ const DRAFT = [
   'She ran a bookkeeping practice and told me the price made the product feel like a toy. Nobody had complained about $9.',
 ]
 const DRAFT_STEP = 3
-const STEP_MS = 4300
-const WORD_MS = 55
+/** How long each step stays up while playing: long enough for its own entrance animation to settle. */
+const STEP_MS = [3000, 3800, 3000, 0, 3400, 3000]
+/** The draft step moves on this long after its text has finished streaming in. */
+const DRAFT_HOLD_MS = 1300
+const WORD_MS = 40
 const CARET_LINGER_MS = 900
 
 type Stream = {
@@ -162,28 +165,33 @@ const ARROWS: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -
 
 /**
  * "How Hot Metal helps you write": a step index beside one fixed frame that
- * plays by itself while in view. It pauses on hover or focus, and stops for
- * good once the visitor picks a step. Without JS, or with reduced motion, all
- * six steps sit in a grid, each frame under its caption.
+ * plays by itself while in view. Picking a step pauses it, and the play/pause
+ * button over the frame (shown on hover, always on touch screens) stops or
+ * resumes it. Keyboard focus on a step or its frame holds it too. Without JS, or with
+ * reduced motion, all six steps sit in a grid, each frame under its caption.
  */
 export function HowItWorks() {
   const reducedMotion = useReducedMotion()
   const live = IS_CLIENT && !reducedMotion
   const [cur, setCur] = useState(0)
-  const [userPicked, setUserPicked] = useState(false)
-  const [paused, setPaused] = useState(false)
+  const [playing, setPlaying] = useState(true)
+  const [keyFocus, setKeyFocus] = useState(false)
   const [stream, setStream] = useState<Stream | null>(null)
   const innerRef = useRef<HTMLDivElement>(null)
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const paraRefs = useRef<Array<HTMLParagraphElement | null>>([]).current
   const seen = useInView(innerRef, 0.45)
 
-  const canPlay = live && seen && !paused && !userPicked
+  const canPlay = live && seen && playing && !keyFocus
+  // The draft step waits for its text to finish streaming (or, with nothing to
+  // stream, just holds); every other step has a set time.
+  const draftDone = cur === DRAFT_STEP && (!stream || stream.done)
   useEffect(() => {
     if (!canPlay) return
-    const t = setTimeout(() => setCur((c) => (c + 1) % STEPS.length), STEP_MS)
+    if (cur === DRAFT_STEP && !draftDone) return
+    const t = setTimeout(() => setCur((c) => (c + 1) % STEPS.length), cur === DRAFT_STEP ? DRAFT_HOLD_MS : STEP_MS[cur])
     return () => clearTimeout(t)
-  }, [canPlay, cur])
+  }, [canPlay, cur, draftDone])
 
   // The draft step streams in word by word, from the first word each time it shows.
   useEffect(() => {
@@ -214,7 +222,7 @@ export function HowItWorks() {
   }, [stream])
 
   const pick = (i: number, focus = false) => {
-    setUserPicked(true)
+    setPlaying(false)
     setCur(i)
     if (focus) tabRefs.current[i]?.focus()
   }
@@ -229,8 +237,15 @@ export function HowItWorks() {
     pick(to, true)
   }
 
-  const onBlur = (e: FocusEvent<HTMLDivElement>) => {
-    if (!innerRef.current?.contains(e.relatedTarget as Node | null)) setPaused(false)
+  // Keyboard focus on a step or its frame holds playback, so what is being read
+  // never changes underneath. The play/pause button is the exception: it is how
+  // playback is controlled.
+  const holds = (el: Element | null) => Boolean(el && innerRef.current?.contains(el) && !el.closest('.how-play'))
+  const onInFocus = (e: FocusEvent<HTMLDivElement>) => {
+    setKeyFocus(holds(e.target) && e.target.matches(':focus-visible'))
+  }
+  const onInBlur = (e: FocusEvent<HTMLDivElement>) => {
+    if (!holds(e.relatedTarget as Element | null)) setKeyFocus(false)
   }
 
   return (
@@ -239,14 +254,7 @@ export function HowItWorks() {
         <Rv className="head">
           <h2 id="how-h">How Hot Metal helps you write.</h2>
         </Rv>
-        <div
-          className="how-in"
-          ref={innerRef}
-          onMouseEnter={() => setPaused(true)}
-          onMouseLeave={() => setPaused(false)}
-          onFocus={() => setPaused(true)}
-          onBlur={onBlur}
-        >
+        <div className="how-in" ref={innerRef} onFocus={onInFocus} onBlur={onInBlur}>
           <div
             className="tabs"
             id="howTabs"
@@ -287,6 +295,17 @@ export function HowItWorks() {
                 {step.frame(i === DRAFT_STEP ? stream : null, paraRefs)}
               </article>
             ))}
+            {live ? (
+              <button
+                type="button"
+                className="how-play"
+                aria-controls="howPanels"
+                aria-label={playing ? 'Pause the walkthrough' : 'Play the walkthrough'}
+                onClick={() => setPlaying((p) => !p)}
+              >
+                {playing ? <Pause /> : <Play />}
+              </button>
+            ) : null}
           </div>
         </div>
       </div>

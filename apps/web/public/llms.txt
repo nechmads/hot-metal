@@ -5,11 +5,11 @@
 ## How it works
 
 - Ideas find you: Hot Metal scouts the topics you choose and brings ideas with an angle and sources. You can also bring your own idea.
-- Talk it through: in chat, or out loud in a live voice call (Talk). Before drafting, Hot Metal asks who the post is for and what the angle is.
+- Talk it through: in chat, or out loud in a live voice call (Talk). Hot Metal shapes each post for the readers and the goal you have in mind.
 - Research: sources are gathered before a word is drafted.
 - Draft in your voice: on the Growth plan, point Hot Metal at your blog and it learns how you write; every draft follows that voice. Creator uses the built-in voices.
 - Edit together: ask for a change, or edit the draft by hand.
-- Publish: to your Hot Metal blog (eight looks, your own domain, RSS and comments), and to LinkedIn and X. Or copy the story anywhere; a blog is optional.
+- Publish: to your Hot Metal blog (eight templates running on EmDash, your own domain, RSS and comments), and to LinkedIn and X. Or copy the story anywhere; a blog is optional.
 - Autopilot keeps it going: per blog, Hot Metal can suggest ideas, draft for your review, or write and publish, on a schedule you set. Nothing is published unless you publish it or turn on write-and-publish.
 
 ## Plans

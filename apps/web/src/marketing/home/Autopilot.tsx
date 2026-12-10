@@ -61,7 +61,7 @@ function Segmented<T extends string>({ legend, name, options, value, alt, onChan
   )
 }
 
-/** "Hot Metal keeps going": the Autopilot card, where the mode and schedule rewrite the week. */
+/** "Blog with consistency": the Autopilot card, where the mode and schedule rewrite the week. */
 export function Autopilot() {
   const [mode, setMode] = useState<Mode>('review')
   const [schedule, setSchedule] = useState<Schedule>('few')
@@ -79,8 +79,8 @@ export function Autopilot() {
     <section className="sec" id="consistency" aria-labelledby="cons-h">
       <div className="wrap split flip">
         <Rv className="txt">
-          <h2 id="cons-h">Hot Metal keeps going.</h2>
-          <p className="ans">Consistency is the hard part. Between sessions it scouts ideas on your topics, researches them and drafts on your schedule.</p>
+          <h2 id="cons-h">Blog with consistency.</h2>
+          <p className="ans">Pick your topics and how often you want to post. Hot Metal finds the ideas, researches them and drafts on schedule, so your blog never goes quiet.</p>
         </Rv>
         <Rv className="surf cons" id="cons">
           <div className="cons-top"><span className="sw" aria-hidden="true" /><b>Autopilot</b></div>

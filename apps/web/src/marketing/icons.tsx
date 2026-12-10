@@ -58,3 +58,20 @@ export function FaqMark() {
     </span>
   )
 }
+
+export function Play() {
+  return (
+    <svg className="i pp" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+export function Pause() {
+  return (
+    <svg className="i pp" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="6.5" y="5" width="3.8" height="14" rx="1.2" fill="currentColor" stroke="none" />
+      <rect x="13.7" y="5" width="3.8" height="14" rx="1.2" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}

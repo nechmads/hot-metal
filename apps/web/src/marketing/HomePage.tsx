@@ -72,7 +72,7 @@ export function HomePage() {
         <div className="wrap">
           <Rv className="head">
             <h2 id="aud-h">Written for your audience.</h2>
-            <p className="ans">Before it drafts, Hot Metal asks who the post is for and shapes the angle for them. One idea, two readers:</p>
+            <p className="ans">Hot Metal shapes every post for the readers you want to reach and what you want the post to do. One idea, two readers:</p>
           </Rv>
           <Rv className="aud">
             <div className="aud-pair">
