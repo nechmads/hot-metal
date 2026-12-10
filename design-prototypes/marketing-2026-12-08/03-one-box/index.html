@@ -1,0 +1,1292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hot Metal: the blogging platform for the AI era</title>
+<meta name="description" content="The blogging platform for the AI era. Talk an idea through, out loud or in chat. Hot Metal researches it, drafts it in your voice, and publishes it. Free plan, no credit card needed.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231c1917'/%3E%3Ccircle cx='25' cy='25' r='5' fill='%23d97706'/%3E%3C/svg%3E">
+<script>document.documentElement.classList.add('js')</script>
+<style>
+@font-face{font-family:'Literata';font-style:italic;font-weight:200 900;font-display:swap;src:url(fonts/literata-0.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Literata';font-style:italic;font-weight:200 900;font-display:swap;src:url(fonts/literata-1.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Literata';font-style:normal;font-weight:200 900;font-display:swap;src:url(fonts/literata-2.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Literata';font-style:normal;font-weight:200 900;font-display:swap;src:url(fonts/literata-3.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:200 800;font-stretch:75% 100%;font-display:swap;src:url(fonts/bricolage-grotesque-0.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:200 800;font-stretch:75% 100%;font-display:swap;src:url(fonts/bricolage-grotesque-1.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Geist';font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/geist-0.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Geist';font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/geist-1.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/jetbrains-mono-1.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+:root{
+  --bg:#faf9f7;--surface:#fff;--sunk:#f3f1ed;--sunk-2:#ebe8e3;
+  --ink:#1c1917;--ink-2:#57534e;--ink-3:#78716c;--ink-4:#a29c96;
+  --line:#ece9e4;--line-2:#e2ded8;
+  --amber:#d97706;--amber-2:#b45309;--amber-3:#92400e;--amber-soft:#fdf3e4;--amber-line:#f4d3a5;
+  --sh:0 1px 2px rgba(28,25,23,.04),0 2px 8px rgba(28,25,23,.035);
+  --sh-lg:0 2px 4px rgba(28,25,23,.04),0 12px 32px rgba(28,25,23,.08);
+  --sh-xl:0 2px 6px rgba(28,25,23,.04),0 22px 60px -8px rgba(28,25,23,.12);
+  --ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.45,.55,1);
+  --sans:'Geist',ui-sans-serif,system-ui,-apple-system,sans-serif;
+  --serif:'Literata',Georgia,serif;
+  --disp:'Bricolage Grotesque','Geist',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,monospace;
+  --wrap:1200px;--gut:clamp(20px,4vw,48px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:84px}
+html:has(dialog[open]){overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+main{overflow-x:clip}
+a{color:inherit;text-decoration:none}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+p{margin:0}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:10px}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;z-index:99;background:var(--ink);color:#fff;padding:10px 14px;border-radius:10px;transition:top .2s}
+.skip:focus{top:12px}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+svg.i.s{width:15px;height:15px}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--gut)}
+.center{text-align:center}
+
+/* ---------- type roles: italic Literata asks, Bricolage answers, Geist for UI ---------- */
+.ask{font:italic 400 clamp(17px,1.4vw,19.5px)/1.4 var(--serif);color:var(--ink-3);margin:0 0 14px}
+h2,.h2{font:500 clamp(2.1rem,3.4vw,3.15rem)/1.03 var(--disp);letter-spacing:-.034em;margin:0;text-wrap:balance}
+.ans{font-size:clamp(16px,1.25vw,18px);line-height:1.55;color:var(--ink-2);margin-top:18px;text-wrap:pretty}
+.fine{font-size:14px;color:var(--ink-3)}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 22px;border-radius:999px;font-weight:500;font-size:15.5px;white-space:nowrap;transition:transform .22s var(--ease),background .2s,box-shadow .25s,color .2s}
+.btn:active{transform:scale(.96)}
+.btn-p{background:var(--amber-2);color:#fff;box-shadow:0 1px 2px rgba(28,25,23,.14)}
+.btn-p:hover{background:var(--amber-3);transform:translateY(-1px);box-shadow:0 5px 12px -6px rgba(28,25,23,.3)}
+.btn-s{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line-2)}
+.btn-s:hover{box-shadow:0 0 0 1px var(--ink-4)}
+.btn.sm{height:36px;padding:0 15px;font-size:14px}
+.btn.lg{height:52px;padding:0 26px;font-size:16px}
+.link{display:inline-flex;align-items:center;gap:6px;font-weight:500;color:var(--ink);padding:4px 0;white-space:nowrap;background:linear-gradient(var(--line-2),var(--line-2)) 0 100%/100% 1px no-repeat;transition:gap .3s var(--spring),background-size .3s}
+.link:hover{gap:10px;background-image:linear-gradient(var(--ink),var(--ink))}
+
+/* ---------- nav ---------- */
+.top{position:sticky;top:0;z-index:50;background:var(--bg);transition:box-shadow .3s}
+.top.scrolled{box-shadow:0 1px 0 var(--line)}
+.top-in{max-width:var(--wrap);margin:0 auto;padding:0 var(--gut);height:68px;display:flex;align-items:center;gap:28px}
+.brand{display:flex;align-items:center;gap:10px;font:500 18px/1 var(--disp);letter-spacing:-.025em;white-space:nowrap}
+.mark{position:relative;width:30px;height:30px;border-radius:9px;background:var(--ink);color:#fff;display:grid;place-items:center;font:600 15px/1 var(--serif);flex:none}
+.mark::after{content:"";position:absolute;right:-3px;bottom:-3px;width:10px;height:10px;border-radius:50%;background:var(--amber);border:2.5px solid var(--bg);animation:molten 4.5s ease-in-out infinite}
+@keyframes molten{0%,100%{box-shadow:0 0 0 0 rgba(217,119,6,0)}50%{box-shadow:0 0 0 5px rgba(217,119,6,.14)}}
+.links{display:flex;gap:2px}
+.links a,.signin{padding:8px 12px;border-radius:999px;font-size:14.5px;color:var(--ink-2);transition:color .2s,background .2s}
+.links a:hover,.signin:hover{color:var(--ink);background:var(--sunk)}
+.links a[aria-current=page]{color:var(--ink);background:var(--sunk)}
+.acts{margin-left:auto;display:flex;align-items:center;gap:6px}
+.menu{display:none;width:40px;height:40px;border-radius:50%;place-items:center;color:var(--ink)}
+.menu:hover{background:var(--sunk)}
+.menu .bar{display:block;width:16px;height:1.6px;background:currentColor;border-radius:2px;transition:transform .3s var(--ease)}
+.menu .bar+.bar{margin-top:5px}
+.menu[aria-expanded=true] .bar:first-child{transform:translateY(3.3px) rotate(45deg)}
+.menu[aria-expanded=true] .bar:last-child{transform:translateY(-3.3px) rotate(-45deg)}
+.sheet{border-top:1px solid var(--line);padding:10px var(--gut) 18px;display:grid;gap:2px}
+.sheet[hidden]{display:none}
+.sheet a{padding:12px 4px;font-size:17px;border-bottom:1px solid var(--line)}
+.sheet a:last-child{border:0;color:var(--ink-2)}
+
+/* ---------- sections: italic question, short answer, one line, one product moment ---------- */
+.sec{padding:clamp(96px,10vw,144px) 0 0}
+.head{max-width:44rem;margin:0 auto;text-align:center}
+.head .ans{max-width:34rem;margin-left:auto;margin-right:auto}
+.split{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(32px,4.4vw,64px);align-items:center}
+.txt{max-width:25rem}
+/* a flipped pairing puts the artifact first; used for the middle of three moments */
+@media (min-width:961px){
+  .split.flip{grid-template-columns:minmax(0,7fr) minmax(0,4fr)}
+  .split.flip>.txt{order:2}
+}
+/* switch: on by default; .off or aria-checked="false" for off */
+.sw{width:34px;height:20px;border-radius:999px;background:var(--ink);position:relative;flex:none;transition:background .25s var(--ease)}
+.sw::after{content:"";position:absolute;top:3px;left:17px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .25s var(--ease)}
+.sw.off,.sw[aria-checked="false"]{background:var(--line-2)}
+.sw.off::after,.sw[aria-checked="false"]::after{left:3px}
+.more{margin-top:24px}
+.surf{position:relative;width:100%;border-radius:24px;background:var(--surface);box-shadow:var(--sh-lg);overflow:hidden;display:flex;flex-direction:column}
+.kicker{font-size:15px;color:var(--ink-3);margin-bottom:18px}
+h1{font:400 clamp(2.45rem,5vw,4.5rem)/1.04 var(--disp);letter-spacing:-.02em;margin:0;max-width:15.5em;text-wrap:balance}
+.sub{margin-top:20px;max-width:44em;font-size:clamp(16px,1.3vw,18.5px);line-height:1.55;color:var(--ink-2);text-wrap:pretty}
+@media (prefers-reduced-motion:no-preference){
+  .rise{animation:rise .7s var(--ease) backwards;animation-delay:calc(var(--i,0) * 60ms + 40ms)}
+}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes capin{from{opacity:0;transform:translateY(8px)}}
+@keyframes msgin{from{opacity:0;transform:translateY(10px) scale(.98)}}
+@keyframes arrive{from{opacity:0;transform:translateX(26px) scale(.97)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{width:13px;height:13px;border-radius:50%;border:1.6px solid var(--line-2);border-top-color:var(--amber);animation:spin .8s linear infinite;display:inline-block;flex:none}
+.ok{width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;flex:none}
+.ok svg{width:12px;height:12px;stroke-width:2.2}
+
+/* the Northwind card (home teaser and the companies page) */
+.co{padding:0 0 18px}
+.co-top{display:flex;justify-content:space-between;align-items:baseline;padding:18px 22px 8px;font-size:12.5px;color:var(--ink-3)}
+.co-top b{font-weight:500;font-size:15px;color:var(--ink)}
+.co ul{list-style:none;margin:0;padding:0}
+.co li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;margin:0 22px;padding:13px 0}
+.co li+li{border-top:1px solid var(--line)}
+.sq{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font:600 12.5px/1 var(--serif);color:#fff}
+.nm b{display:block;font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm small{display:block;font-size:12px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.md{font-size:12.5px;white-space:nowrap;color:var(--ink-3)}
+.co-api{margin:6px 22px 0;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-3)}
+
+/* the assistant chat card (home stage and the agents page) */
+.chat-top{display:flex;align-items:center;gap:9px;padding:16px 22px;border-bottom:1px solid var(--line);font-size:13px;color:var(--ink-2)}
+.chat-top svg{color:var(--ink-3)}
+.conn{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3);white-space:nowrap}
+.conn i{width:6px;height:6px;border-radius:50%;background:var(--ink-4)}
+.chat-body{padding:20px 22px 22px;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:88%;font-size:16px;line-height:1.5}
+.msg.me{align-self:flex-end;background:var(--sunk);padding:9px 13px;border-radius:16px 16px 5px 16px}
+.msg.them{color:var(--ink-2)}
+.toolline{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-3)}
+.hm{display:flex;gap:14px;align-items:center;padding:18px 18px;border-radius:14px;background:var(--sunk)}
+.hm .mark{width:32px;height:32px;border-radius:9px}
+.hm .mark::after{border-color:var(--sunk)}
+.hm div{min-width:0;flex:1}
+.hm small{display:block;font-size:11.5px;color:var(--ink-3)}
+.hm b{display:block;font:500 17px/1.3 var(--serif);margin:3px 0}
+.hm em{font-style:normal;font-size:12.5px;color:var(--ink-2)}
+.hm .go{font-size:13px;font-weight:500;padding:6px 12px;border-radius:999px;background:var(--ink);color:#fff;flex:none}
+
+/* plans */
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:860px;margin:52px auto 0}
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:30px 32px 30px;display:flex;flex-direction:column;transition:transform .4s var(--ease),box-shadow .4s}
+.plan:hover{transform:translateY(-3px);box-shadow:var(--sh-lg)}
+.plan h3{font:500 21px/1.2 var(--disp);letter-spacing:-.015em;margin:0;color:var(--ink)}
+.price{font:500 46px/1 var(--disp);letter-spacing:-.035em;margin:14px 0 24px;display:flex;align-items:baseline;gap:8px}
+.price small{font:400 15px/1 var(--sans);color:var(--ink-3);letter-spacing:0}
+.plan ul{list-style:none;margin:0 0 30px;padding:0;display:flex;flex-direction:column;gap:11px;font-size:15.5px}
+.plan li{display:flex;gap:10px;align-items:baseline}
+.plan li svg{color:var(--ink-4);transform:translateY(2px)}
+.plan .btn{margin-top:auto;align-self:flex-start}
+
+/* closing + footer */
+.end{padding:clamp(96px,10vw,144px) var(--gut) clamp(88px,9vw,128px);display:flex;flex-direction:column;align-items:center}
+.end-in{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
+.foot{border-top:1px solid var(--line);padding:40px 0 52px}
+.foot-in{display:flex;justify-content:space-between;align-items:flex-start;gap:28px 48px;flex-wrap:wrap}
+.foot nav{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14.5px;color:var(--ink-2);max-width:620px}
+.foot nav a:hover{color:var(--ink)}
+.copy{margin-top:14px;font-size:13px;color:var(--ink-3)}
+
+/* reveal (enhancement only) */
+.js .rv{opacity:0;transform:translateY(18px);transition:opacity .8s var(--ease),transform .9s var(--ease)}
+.js .rv.in{opacity:1;transform:none}
+.still *,.still *::before,.still *::after{animation:none!important;transition:none!important}
+
+@media (max-width:1080px){
+  .links a{padding:8px 9px}
+  .top-in{gap:18px}
+}
+@media (max-width:960px){
+  .links,.signin{display:none}
+  .menu{display:grid}
+  .split{grid-template-columns:1fr;gap:32px}
+  .txt{max-width:34rem}
+  .plans{grid-template-columns:1fr;max-width:460px}
+}
+@media (max-width:640px){
+  .top-in{height:60px;gap:10px}
+  .brand{font-size:17px}
+  .acts .btn.sm{height:34px;padding:0 13px;font-size:13.5px}
+  h1{font-size:clamp(2.3rem,10.4vw,2.9rem);line-height:1.04}
+  .kicker{font-size:14px;margin-bottom:14px}
+  .sub{margin-top:16px}
+  .co-top{padding:16px 18px 6px}
+  .co li{margin:0 18px;grid-template-columns:28px minmax(0,1fr);row-gap:6px}
+  .co li .md{grid-column:2;justify-self:start}
+  .co-api{margin:0 18px}
+  .chat-top{padding:13px 16px}
+  .chat-body{padding:18px 16px}
+  .plan{padding:26px 24px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}
+  .js .rv{opacity:1;transform:none}
+}
+
+:root{--fw:680px}
+
+/* ---------- hero: one quiet box, and nothing after it ---------- */
+.fold{padding:clamp(36px,6vw,76px) var(--gut) clamp(24px,3vw,40px);display:flex;flex-direction:column;align-items:center;text-align:center}
+.box{position:relative;width:min(100%,740px);margin-top:36px;background:var(--surface);border:1px solid var(--line-2);border-radius:26px;box-shadow:0 1px 2px rgba(28,25,23,.05),0 30px 70px -24px rgba(28,25,23,.22);padding:26px 14px 14px 30px;text-align:left;transition:box-shadow .4s var(--ease),border-color .4s}
+.box:focus-within{border-color:var(--amber-line);box-shadow:0 0 0 5px rgba(217,119,6,.07),var(--sh-lg)}
+.box textarea{display:block;width:100%;border:0;outline:0;background:transparent;resize:none;font:400 24px/1.42 var(--serif);letter-spacing:-.008em;min-height:68px;padding:0 10px 0 0;color:var(--ink);caret-color:var(--amber)}
+.box textarea::placeholder{color:var(--ink-3);opacity:1}
+.box-foot{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:2px}
+.box-btns{display:flex;gap:6px;align-items:center;flex:none}
+.talk-btn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px 0 11px;border-radius:999px;color:var(--ink-2);font-size:14px;font-weight:500;transition:background .2s,color .2s}
+.talk-btn:hover{background:var(--sunk);color:var(--ink)}
+.send{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--amber-2);color:#fff;transition:background .25s,transform .35s var(--spring)}
+.send:hover{background:var(--amber-3);transform:scale(1.08) rotate(-8deg)}
+/* the free-plan line is read, not skimmed: body size, under the box */
+.hero-fine,.end-fine,.su-fine{font-size:clamp(16px,1.25vw,17.5px);color:var(--ink-2)}
+.hero-fine{margin-top:18px}
+
+/* ---------- the sign-up sheet ---------- */
+.su{width:min(calc(100% - 32px),480px);max-height:calc(100% - 32px);overflow:auto;border:0;border-radius:26px;padding:46px 36px 30px;background:var(--surface);color:var(--ink);box-shadow:0 30px 80px -20px rgba(28,25,23,.45);text-align:center}
+.su::backdrop{background:rgba(28,25,23,.46)}
+@media (prefers-reduced-motion:no-preference){
+  .su[open]{animation:suin .5s var(--spring)}
+  .su[open]::backdrop{animation:fadein .3s var(--ease)}
+}
+@keyframes suin{from{opacity:0;transform:translateY(16px) scale(.96)}}
+@keyframes fadein{from{opacity:0}}
+.su-h{font:500 clamp(1.6rem,3vw,1.95rem)/1.1 var(--disp);letter-spacing:-.03em;margin:0 auto 22px;max-width:13em;text-wrap:balance}
+.su-idea{background:var(--sunk);border-radius:18px;padding:16px 20px 15px;text-align:left}
+.su-q{font:italic 400 20px/1.4 var(--serif);color:var(--ink);overflow-wrap:anywhere}
+.su-keep{display:block;font-size:13.5px;color:var(--ink-2);margin-top:8px}
+.su-go{width:100%;margin-top:22px}
+.su-fine{margin-top:12px}
+.su-x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);transition:background .2s,color .2s}
+.su-x:hover{background:var(--sunk);color:var(--ink)}
+
+/* ---------- how a story comes together: a step index and one fixed frame ---------- */
+.how-in{margin-top:52px}
+.tabs{display:none}
+.how-panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 20px}
+.hp{margin:0;min-width:0;display:flex;flex-direction:column}
+.hp-cap{font:500 16px/1.3 var(--sans);margin:0 0 12px}
+.hp-cap small{display:block;font-weight:400;font-size:14.5px;line-height:1.5;color:var(--ink-2);margin-top:4px}
+.fr{flex:1;background:var(--surface);border-radius:20px;box-shadow:var(--sh-lg);overflow:hidden;display:flex;flex-direction:column;text-align:left}
+.fr-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 20px;border-bottom:1px solid var(--line);font-size:13px;color:var(--ink-3);white-space:nowrap;flex:none}
+.fr-top>span{overflow:hidden;text-overflow:ellipsis;display:inline-flex;align-items:center;gap:7px}
+.fr-top b{font-weight:500;color:var(--ink)}
+.fr-body{flex:1;min-height:0;padding:18px 22px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.how.is-live .how-in{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(32px,4.4vw,64px);align-items:center}
+.how.is-live .tabs{display:flex;flex-direction:column;border-top:1px solid var(--line-2);max-width:25rem}
+.tab{display:block;width:100%;text-align:left;padding:15px 4px 15px 0;border-bottom:1px solid var(--line-2);border-radius:0}
+.tab:focus-visible{outline-offset:-2px;border-radius:8px}
+.tl{display:block;font:500 17px/1.3 var(--sans);color:var(--ink-3);transition:color .25s}
+.tab:hover .tl{color:var(--ink-2)}
+.tab[aria-selected=true] .tl{color:var(--ink)}
+.td{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--ease)}
+.td>span{overflow:hidden;font-size:15px;line-height:1.5;color:var(--ink-2)}
+.td>span::before{content:"";display:block;height:6px}
+.tab[aria-selected=true] .td{grid-template-rows:1fr}
+.how.is-live .how-panels{display:grid;grid-template-columns:minmax(0,1fr)}
+.how.is-live .hp{grid-area:1/1;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .3s var(--ease),transform .5s var(--ease),visibility 0s linear .5s}
+.how.is-live .hp.on{opacity:1;visibility:visible;transform:none;transition:opacity .45s var(--ease) .05s,transform .55s var(--ease),visibility 0s}
+.how.is-live .hp-cap{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
+.how.is-live .hp-cap small{display:none}
+/* frame contents */
+.ideas2{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.ideas2 li{padding:12px 15px;border:1px solid var(--line);border-radius:14px}
+.ideas2 b{display:block;font:400 17px/1.35 var(--serif)}
+.ideas2 small{display:block;margin-top:4px;font-size:12.5px;color:var(--ink-3);line-height:1.45}
+.own{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:7px 14px 7px 11px;border:1px dashed var(--line-2);border-radius:999px;font-size:13.5px;color:var(--ink-2)}
+.mini{display:inline-flex;gap:2px;padding:2px;border-radius:999px;background:var(--sunk);font-size:12px}
+.mini span{padding:3px 9px;border-radius:999px}
+.mini .on{background:var(--surface);color:var(--ink);box-shadow:var(--sh)}
+.bub{display:inline-block;max-width:86%;padding:10px 14px;border-radius:18px;font-size:15px;line-height:1.45;margin:0}
+.bub.them{align-self:flex-start;background:var(--sunk);border-bottom-left-radius:6px}
+.bub.me{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:6px;font:400 15.5px/1.45 var(--serif)}
+.chatlog{gap:8px}
+.srcl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.srcl li{display:flex;align-items:center;gap:11px;padding:8px 12px 8px 8px;border:1px solid var(--line);border-radius:12px;font-size:14px;line-height:1.3}
+.srcl small{display:block;font-size:11.5px;color:var(--ink-3)}
+.gl{width:26px;height:26px;border-radius:8px;background:var(--sunk);display:grid;place-items:center;color:var(--ink-3);flex:none}
+.kp{font-size:12.5px;color:var(--ink-3);margin-top:2px}
+.kp i{font:italic 400 13.5px var(--serif);color:var(--ink-2)}
+.dr-h{font:500 22px/1.25 var(--serif);letter-spacing:-.01em;margin-top:2px}
+.dr-p{font:400 17px/1.68 var(--serif);color:var(--ink);text-wrap:pretty}
+.caret{display:inline-block;width:2px;height:1.05em;background:var(--amber);vertical-align:-3px;margin-left:2px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.ed-p{font:400 16.5px/1.68 var(--serif);text-wrap:pretty}
+.ed-ctx{color:var(--ink-2)}
+.ed-p del{text-decoration:none;color:var(--ink-4);background:linear-gradient(var(--ink-4),var(--ink-4)) 0 58%/100% 1.5px no-repeat}
+.ed-p ins{text-decoration:none;background:var(--sunk-2);border-radius:4px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.pb-blog{font:600 14px/1.3 var(--serif);color:var(--ink-2)}
+.pb-h{font:500 20px/1.3 var(--serif);letter-spacing:-.01em;margin:2px 0 6px}
+.pb-rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.pb-rows li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.pb-rows li:last-child{border-bottom:0}
+@media (prefers-reduced-motion:no-preference){
+  .how.is-live .hp.on .ideas2 li{animation:arrive .65s var(--spring) both}
+  .how.is-live .hp.on .ideas2 li:nth-child(2){animation-delay:.35s}
+  .how.is-live .hp.on .own{animation:capin .5s var(--ease) .8s both}
+  .how.is-live .hp.on .bub{animation:msgin .5s var(--spring) both}
+  .how.is-live .hp.on .bub:nth-child(2){animation-delay:.8s}
+  .how.is-live .hp.on .bub:nth-child(3){animation-delay:1.6s}
+  .how.is-live .hp.on .bub:nth-child(4){animation-delay:2.3s}
+  .how.is-live .hp.on .srcl li{animation:land .6s var(--spring) both}
+  .how.is-live .hp.on .srcl li:nth-child(2){animation-delay:.4s}
+  .how.is-live .hp.on .srcl li:nth-child(3){animation-delay:.8s}
+  .how.is-live .hp.on .kp{animation:capin .5s var(--ease) 1.3s both}
+  .how.is-live .hp.on .ed-p del{animation:strike .6s var(--ease) .7s both}
+  .how.is-live .hp.on .ed-p ins{animation:capin .5s var(--ease) 1.3s both}
+  .how.is-live .hp.on .pb-rows li{animation:capin .5s var(--ease) both}
+  .how.is-live .hp.on .pb-rows li:nth-child(2){animation-delay:.45s}
+  .how.is-live .hp.on .pb-rows li:nth-child(3){animation-delay:.9s}
+  .how.is-live .hp.on .ok{animation:pop .5s var(--spring) both}
+  .how.is-live .hp.on li:nth-child(2) .ok{animation-delay:.45s}
+  .how.is-live .hp.on li:nth-child(3) .ok{animation-delay:.9s}
+}
+@keyframes land{from{opacity:0;transform:translateY(-12px) scale(.92)}}
+@keyframes strike{from{background-size:0 1.5px}}
+@keyframes drop{from{transform:scaleY(0)}}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+
+/* ---------- consistency: Autopilot keeps going between sessions ---------- */
+.cons{padding:0 24px 20px}
+.cons-top{display:flex;align-items:center;gap:10px;margin:0 -24px;padding:16px 24px;border-bottom:1px solid var(--line);white-space:nowrap}
+.cons-top b{font-weight:500}
+.cons-top span{color:var(--ink-3);font-size:13.5px}
+.cons-top small{margin-left:auto;font-size:12.5px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis}
+.opt{border:0;margin:18px 0 0;padding:0;min-width:0}
+.opt legend{padding:0;font-size:12.5px;color:var(--ink-3);margin-bottom:8px}
+.seg{display:flex;gap:3px;padding:3px;border-radius:14px;background:var(--sunk)}
+.seg label{flex:1;position:relative;display:flex;cursor:pointer}
+.seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.seg span{flex:1;display:grid;place-items:center;text-align:center;padding:8px 10px;border-radius:11px;font-size:13.5px;line-height:1.25;color:var(--ink-2);transition:background .25s,color .2s,box-shadow .25s}
+.seg label:hover span{color:var(--ink)}
+.seg input:checked+span{background:var(--surface);color:var(--ink);box-shadow:var(--sh)}
+.seg input:focus-visible+span{outline:2px solid var(--amber);outline-offset:1px}
+.seg.alt{background:none;padding:0;gap:6px;flex-wrap:wrap}
+.seg.alt label{flex:none}
+.seg.alt span{padding:6px 12px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line-2);font-size:13px}
+.seg.alt input:checked+span{background:var(--ink);color:#fff;box-shadow:none}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:18px 0 4px}
+.week span{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-3);padding:10px 0 11px;border-radius:12px}
+.week em{display:flex;gap:3px;height:6px}
+.week em i{width:6px;height:6px;border-radius:50%;background:var(--ink-4)}
+.week span.today{background:var(--sunk);color:var(--ink)}
+.week span.today em i{background:var(--ink)}
+.ideas{list-style:none;margin:6px 0 0;padding:0}
+.ideas li{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:10px;align-items:center;padding:13px 2px;border-top:1px solid var(--line)}
+.ideas .d{font-size:12px;color:var(--ink-3)}
+.ideas b{font:400 16px/1.3 var(--serif)}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.badge.pub{color:var(--ink);padding-left:0;padding-right:2px}
+.badge.rev,.badge.idea{background:var(--sunk);color:var(--ink)}
+.badge.sc{color:var(--ink-3)}
+.badge .spin{width:10px;height:10px;margin:0}
+@media (prefers-reduced-motion:no-preference){
+  .ideas.flash li{animation:arrive .55s var(--spring) both}
+  .ideas.flash li:nth-child(2){animation-delay:.08s}
+  .ideas.flash li:nth-child(3){animation-delay:.16s}
+}
+
+/* ---------- written for your audience: one idea, two openings ---------- */
+.aud{max-width:980px;margin:52px auto 0}
+.aud-pair{display:grid;grid-template-columns:1fr 1fr}
+.aud{margin-top:64px}
+.aud-c{margin:0;padding:4px clamp(20px,3.4vw,48px);text-align:left}
+.aud-c+.aud-c{border-left:1px solid var(--line-2)}
+.aud-for{font-size:15px;color:var(--ink-3);margin-top:16px}
+.aud-for::before{content:"— "}
+.aud-open{font:400 clamp(22px,2.2vw,28px)/1.42 var(--serif);letter-spacing:-.008em;text-wrap:pretty}
+@media (prefers-reduced-motion:no-preference){
+  .js .aud.rv .aud-c{opacity:0;transform:translateY(14px);transition:opacity .7s var(--ease),transform .8s var(--ease)}
+  .js .aud.rv.in .aud-c{opacity:1;transform:none}
+  .js .aud.rv.in .aud-c:nth-child(1){transition-delay:.35s}
+  .js .aud.rv.in .aud-c:nth-child(2){transition-delay:.6s}
+}
+
+/* ---------- moments: each is its own section; the italic questions carry the story ---------- */
+.scene{position:relative}
+.split .scene .surf{width:min(100%,var(--fw))}
+
+/* Talk: the only dark card; the live dot is its only amber */
+.surf.call{background:#1c1917;color:#f5f5f4;padding:22px 30px;align-items:center;justify-content:center}
+.call-top{width:100%;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#d6d3d1}
+.call .timer{color:#a8a29e;font-variant-numeric:tabular-nums}
+.live{display:inline-flex;align-items:center;gap:8px}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--amber);animation:livedot 2.2s ease-out infinite}
+@keyframes livedot{from{box-shadow:0 0 0 0 rgba(217,119,6,.4)}70%,to{box-shadow:0 0 0 8px rgba(217,119,6,0)}}
+.wave{display:flex;align-items:center;justify-content:center;gap:4px;height:76px;width:100%;margin:26px 0 24px}
+.wave b{width:4px;height:100%;border-radius:4px;background:#e7e5e4;transform:scaleY(.22)}
+.wave b:nth-child(4n+1){transform:scaleY(.5)}.wave b:nth-child(5n+2){transform:scaleY(.8)}.wave b:nth-child(7n+3){transform:scaleY(.35)}.wave b:nth-child(6n){transform:scaleY(.62)}
+@media (prefers-reduced-motion:no-preference){
+  .wave b{animation:wv 1s ease-in-out infinite alternate}
+  .wave b:nth-child(2n){animation-duration:.75s;animation-delay:-.3s}
+  .wave b:nth-child(3n){animation-duration:1.25s;animation-delay:-.6s}
+  .wave b:nth-child(5n){animation-duration:.6s;animation-delay:-.1s}
+  .wave b:nth-child(7n){animation-duration:1.4s;animation-delay:-.9s}
+}
+@keyframes wv{from{transform:scaleY(.18)}to{transform:scaleY(1)}}
+.caps{width:100%;display:flex;flex-direction:column;gap:12px;min-height:178px;border-top:1px solid rgba(255,255,255,.1);padding-top:16px}
+.caps.b{display:none}
+.call.pb .caps.a{display:none}.call.pb .caps.b{display:flex}
+.cap{font-size:15px;line-height:1.45;color:#d6d3d1}
+.cap.you{font:italic 400 18px/1.45 var(--serif);color:#fff;text-align:right}
+@media (prefers-reduced-motion:no-preference){
+  .js .scene.on .cap{animation:capin .55s var(--ease) both}
+  .js .scene.on .cap:nth-child(1){animation-delay:.35s}
+  .js .scene.on .cap:nth-child(2){animation-delay:1.6s}
+  .js .scene.on .cap:nth-child(3){animation-delay:2.9s}
+}
+.phase{display:flex;gap:4px;margin-top:16px;padding:3px;border-radius:999px;background:rgba(255,255,255,.08);font-size:12.5px}
+.phase span{padding:5px 11px;border-radius:999px;color:#a8a29e;transition:background .3s,color .3s}
+.call:not(.pb) .phase span:first-child,.call.pb .phase span:last-child{background:rgba(255,255,255,.14);color:#fff}
+
+/* voice: before and after, set on the page */
+.vs{max-width:980px;margin:56px auto 0;text-align:center}
+.vs-gen{font:400 clamp(15px,1.25vw,17.5px)/1.65 var(--sans);color:var(--ink-3);max-width:36em;margin:0 auto}
+/* the generic sentence is struck through as a whole: "not this" needs no label */
+.cl{text-decoration:none;background:linear-gradient(var(--ink-3),var(--ink-3)) 0 58%/100% 1.5px no-repeat}
+.vs-to{display:block;width:1px;height:clamp(36px,4vw,56px);margin:clamp(22px,2.6vw,32px) auto;background:var(--line-2);transform-origin:top}
+.vs-you{font:italic 400 clamp(34px,4.9vw,68px)/1.12 var(--serif);letter-spacing:-.022em;color:var(--ink);text-wrap:balance}
+@media (prefers-reduced-motion:no-preference){
+  .js .scene.on .cl{animation:strike 1.1s var(--ease) .5s both}
+  .js .scene.on .vs-to{animation:drop .6s var(--ease) 1.3s both}
+  .js .scene.on .vs-you{animation:capin .8s var(--ease) 1.7s both}
+}
+
+/* blog looks: the visual peak. Wide, centred, no frame; each look ends by fading into its own background */
+.peek{max-width:1104px;margin:56px auto 0}
+.view{position:relative;height:420px;margin:0;padding:0;list-style:none;flex:none}
+.peek .view{height:500px}
+.view .lk{position:absolute;inset:0;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .4s var(--ease),transform .55s var(--ease),visibility 0s linear .55s}
+.view .lk.on{opacity:1;visibility:visible;transform:none;transition:opacity .5s var(--ease),transform .6s var(--ease),visibility 0s}
+.names{display:flex;flex-wrap:nowrap;justify-content:center;margin:22px 0 0;padding:2px;list-style:none;max-width:100%;overflow-x:auto;scrollbar-width:none;flex:none}
+.names::-webkit-scrollbar{display:none}
+.names button{padding:6px 9px;border-radius:999px;font-size:13px;color:var(--ink-3);white-space:nowrap;transition:background .25s,color .2s}
+.names button:hover{color:var(--ink)}
+.names button[aria-pressed=true]{background:var(--ink);color:#fff}
+.sl{position:absolute;inset:0;overflow:hidden;border-radius:18px;text-align:left;box-shadow:0 0 0 1px rgba(28,25,23,.07),0 34px 80px -34px rgba(28,25,23,.34)}
+.sl::after{content:"";position:absolute;left:0;right:0;bottom:0;height:96px;background:linear-gradient(180deg,rgba(0,0,0,0),var(--lb) 82%);pointer-events:none}
+@media (min-width:1101px){.peek .sl{zoom:1.28}}
+.sl p{margin:0}
+.sl em{font-style:normal}
+.sl .h{text-wrap:balance}
+.sl-starter{--lb:#fff;background:#fff;color:#1C1917;padding:22px 30px;font-family:var(--sans)}
+.sl-starter .hd{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-bottom:14px;border-bottom:1px solid #E7E5E4;white-space:nowrap;font-size:15px}
+.sl-starter .hd span{font-size:13px;color:#78716C}
+.sl-starter .dt{font-size:13px;color:#A8A29E;margin:30px 0 10px}
+.sl-starter .h{font:600 34px/1.12 var(--sans);letter-spacing:-.028em;max-width:15em}
+.sl-starter .p{font:400 16.5px/1.7 var(--sans);color:#44403C;margin-top:18px;max-width:34em}
+.sl-editorial{--lb:#FBF8F1;background:#FBF8F1;color:#1C1917;padding:24px 34px}
+.sl-editorial .mast{font:700 42px/1 var(--serif);letter-spacing:-.025em;text-align:center;white-space:nowrap}
+.sl-editorial .tg{font:italic 400 14px var(--serif);color:#57534E;text-align:center;margin:8px 0 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-editorial .rl{border-top:3px solid #1C1917;border-bottom:1px solid #1C1917;height:5px}
+.sl-editorial .eb{font:600 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#8A7F6E;margin:24px 0 10px}
+.sl-editorial .h{font:700 30px/1.14 var(--serif);letter-spacing:-.015em}
+.sl-editorial .p{font:400 16.5px/1.7 var(--serif);margin-top:14px}
+.sl-editorial .p+.p::first-letter{float:none;font:inherit;margin:0}
+.sl-editorial .p::first-letter{float:left;font:700 3.3em/.82 var(--serif);margin:.06em .08em 0 0}
+.sl-bold{--lb:#fff;background:#fff;color:#0A0A0A}
+.sl-bold .hd{display:flex;gap:10px;align-items:center;height:56px;padding:0 0 0 26px;border-bottom:4px solid #0A0A0A;font:700 16px var(--disp);letter-spacing:-.01em;white-space:nowrap}
+.sl-bold .hd i{width:26px;height:26px;flex:none;display:grid;place-items:center;background:#0A0A0A;color:#fff;font:700 14px var(--disp);font-style:normal}
+.sl-bold .nv{margin-left:auto;align-self:stretch;display:flex;font:500 13px var(--sans);color:#525252}
+.sl-bold .nv span{display:flex;align-items:center;padding:0 18px}
+.sl-bold .nv span:first-child{background:#DBEAFE;color:#2563EB}
+.sl-bold .bd{padding:28px 26px}
+.sl-bold em{display:block;font:500 11.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#2563EB}
+.sl-bold .h{font:700 36px/1.05 var(--disp);letter-spacing:-.022em;margin:12px 0 16px;max-width:14em}
+.sl-bold .p{font:400 16px/1.65 var(--sans);color:#525252;max-width:34em}
+.sl-bold .p+.p,.sl-horizon .p+.p,.sl-signal .p+.p{margin-top:12px}
+.sl-press{--lb:#F7F4EE;background:#F7F4EE;color:#1A1714;padding:16px 32px}
+.sl-press .rule{border-top:3px solid #1A1714}
+.sl-press .mast{font:800 52px/.95 var(--serif);letter-spacing:-.055em;text-align:center;margin-top:12px;white-space:nowrap}
+.sl-press .tg{font:italic 400 13px var(--serif);color:#57534E;text-align:center;margin:8px 0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-press .dl{display:flex;justify-content:space-between;gap:12px;border-top:2px solid #1A1714;border-bottom:1px solid #1A1714;padding:6px 0;font:600 10.5px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#57534E;white-space:nowrap;overflow:hidden}
+.sl-press .eb{display:block;font:700 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#9F1D12;border-top:1px solid #C9B9A3;padding-top:8px;margin-top:20px}
+.sl-press .h{font:800 32px/1.08 var(--serif);letter-spacing:-.04em;margin:8px 0 12px;max-width:17em}
+.sl-press .p{font:400 15.5px/1.62 var(--serif);columns:2;column-gap:28px;column-rule:1px solid #DDD3C4}
+.sl-signal{--lb:#0C0D0F;background:#0C0D0F;color:#EDEBE8;padding:24px 30px;font-family:var(--sans)}
+.sl-signal .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+.sl-signal .hd b{display:block;font:600 22px/1.05 var(--sans);letter-spacing:-.025em;white-space:nowrap}
+.sl-signal .hd div span{display:block;font:11.5px var(--mono);color:#8A8580;margin-top:6px;white-space:nowrap}
+.sl-signal .nv{font:10.5px var(--mono);color:#8A8580;letter-spacing:.12em;text-transform:uppercase;display:flex;gap:14px;align-items:center;white-space:nowrap}
+.sl-signal .nv i{font-style:normal;color:#EDEBE8;border:1px solid #3A3733;padding:4px 8px}
+.sl-signal .meta{font:10.5px var(--mono);color:#6B6661;letter-spacing:.12em;text-transform:uppercase;border-top:1px solid #24221F;border-bottom:1px solid #24221F;padding:8px 0;margin:18px 0 24px}
+.sl-signal em{font:12px var(--mono);color:#E8553B;letter-spacing:.06em}
+.sl-signal .h{font:600 36px/1.04 var(--sans);letter-spacing:-.04em;margin:10px 0 18px;max-width:14em}
+.sl-signal .p{font:400 16px/1.65 var(--sans);color:#BDB8B2;border-left:2px solid #E8553B;padding-left:16px;max-width:34em}
+.sl-cover{--lb:#F1E8DC;background:#F1E8DC;color:#2A1A14;padding:18px 22px}
+.sl-cover .hd{display:flex;gap:12px;align-items:baseline;font-size:12px;white-space:nowrap}
+.sl-cover .hd b{letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.sl-cover .hd span{color:#6B5A50;overflow:hidden;text-overflow:ellipsis}
+.sl-cover .hd .nv{margin-left:auto;flex:none}
+.sl-cover .grid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;margin-top:16px}
+.sl-cover .cov{background:#8E1B0E;color:#fff;padding:14px 18px 22px;min-height:330px}
+.sl-cover .ch{display:flex;justify-content:space-between;gap:10px;font:10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;border-bottom:1px solid rgba(255,255,255,.35);padding-bottom:8px;margin-bottom:18px}
+.sl-cover em{font:10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.sl-cover .h{font:400 31px/1.06 var(--serif);letter-spacing:-.03em;margin-top:8px}
+.sl-cover .p{font:italic 400 17px/1.62 var(--serif);padding-top:6px}
+.sl-horizon{--lb:#F6F8FA;background:#F6F8FA;color:#14161A;padding:20px 28px}
+.sl-horizon .hd{display:flex;gap:12px;align-items:baseline;font-size:13px;white-space:nowrap}
+.sl-horizon .hd b{font-weight:500}
+.sl-horizon .tg{font:italic 400 13px var(--serif);color:#57534E;overflow:hidden;text-overflow:ellipsis}
+.sl-horizon .nv{margin-left:auto;font-size:12.5px;color:#57534E;flex:none}
+.sl-horizon .tl{display:flex;justify-content:space-between;margin:22px 72px 0 0}
+.sl-horizon .tl small{display:block;font-size:11px;color:#8A8F98}
+.sl-horizon .tl strong{display:block;font:300 56px/1 var(--sans);color:#6B7079;letter-spacing:-.03em}
+.sl-horizon .tl div:last-child strong{color:#14161A}
+.sl-horizon .axis{display:block;height:1px;background:#9AA0A8;position:relative;margin-top:6px}
+.sl-horizon .axis::after{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:repeating-linear-gradient(90deg,#9AA0A8 0 1px,transparent 1px 40px)}
+.sl-horizon .flag{position:absolute;right:0;top:-36px;width:2px;height:36px;background:#D7301F}
+.sl-horizon .flag::after{content:"";position:absolute;left:2px;top:0;border-left:15px solid #D7301F;border-top:7px solid transparent;border-bottom:7px solid transparent}
+.sl-horizon .rd{display:block;font-size:12px;color:#57534E;margin-top:30px}
+.sl-horizon .h{font:800 38px/.98 var(--disp);font-stretch:80%;letter-spacing:-.02em;margin:8px 0 14px;max-width:14em}
+.sl-horizon .p{font:400 16px/1.65 var(--serif);color:#3F4349;max-width:34em}
+.sl-poster{--lb:#fff;background:#fff;color:#0A0A0A;padding:20px 26px;font-family:var(--sans)}
+.sl-poster small{font-size:12px}
+.sl-poster .h{font:800 94px/.86 var(--disp);font-stretch:75%;letter-spacing:-.045em;margin-top:18px;padding-right:28px;text-wrap:wrap}
+.sl-poster .p{font:400 16px/1.65 var(--sans);margin-top:22px;max-width:30em}
+.sl-poster .side{position:absolute;right:20px;top:24px;writing-mode:vertical-rl;font-size:12.5px;white-space:nowrap}
+.sl-poster .side b{font-weight:600}
+
+/* assistant + companies: two light teasers, one band */
+.ways{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2)}
+.way{padding:44px clamp(20px,3.4vw,48px) 46px 0}
+.way+.way{border-left:1px solid var(--line-2);padding-left:clamp(20px,3.4vw,48px)}
+.way .ask{margin-bottom:10px}
+.way-line{font:500 clamp(22px,2vw,27px)/1.2 var(--disp);letter-spacing:-.022em;max-width:17em;margin-bottom:20px;text-wrap:balance}
+
+/* pricing + FAQ */
+.pricing{padding:clamp(96px,10vw,144px) 0 20px}
+.compare{margin-top:30px}
+.faq{padding:clamp(96px,10vw,144px) 0 40px}
+.qa{max-width:780px;margin:44px auto 0;border-top:1px solid var(--line-2)}
+.qa details{border-bottom:1px solid var(--line-2)}
+.qa summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 4px;cursor:pointer;font:italic 400 clamp(17.5px,1.5vw,20px)/1.4 var(--serif);border-radius:10px;transition:color .2s}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary:hover{color:var(--amber-3)}
+.pm{width:30px;height:30px;border-radius:50%;background:var(--sunk);display:grid;place-items:center;flex:none;color:var(--ink-2);transition:transform .4s var(--spring),background .25s,color .25s}
+.qa details[open] .pm{transform:rotate(45deg);background:var(--amber-soft);color:var(--amber-2)}
+.qa details p{padding:0 60px 26px 4px;color:var(--ink-2);font-size:16.5px;max-width:42em}
+@media (prefers-reduced-motion:no-preference){.qa details[open] p{animation:capin .45s var(--ease)}}
+
+/* closing box */
+.end .box{margin-top:30px}
+.end-fine{margin-top:16px}
+.end label{cursor:text}
+
+@media (max-width:1100px){
+  .how-panels{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:960px){
+  .ways{grid-template-columns:1fr}
+  .way{padding:34px 0}
+  .way+.way{border-left:0;border-top:1px solid var(--line-2);padding-left:0}
+  .aud-pair{grid-template-columns:1fr}
+  .how.is-live .how-in{grid-template-columns:1fr;gap:20px}
+  .how.is-live .how-panels{order:-1}
+  .how.is-live .tabs{max-width:none}
+  .aud-c{padding:0}
+  .aud-c+.aud-c{border-left:0;margin-top:34px;padding-top:30px;border-top:1px solid var(--line-2)}
+}
+@media (max-width:640px){
+  /* the draft keeps one paragraph on a phone, so the ideas step is not left with a void */
+  .how.is-live .dr-p+.dr-p{display:none}
+  .fold{padding-top:28px}
+  .box{margin-top:26px;padding:20px 10px 10px 20px;border-radius:22px}
+  .box textarea{font-size:21px;min-height:62px}
+  .su{padding:44px 22px 24px}
+  .how-panels{grid-template-columns:1fr}
+  .fr-body{padding:16px 18px}
+  .fr-top{padding:12px 18px}
+  .cons{padding:0 16px 16px}
+  .cons-top{margin:0 -16px;padding:14px 16px}
+  .cons-top small{display:none}
+  .seg span{padding:8px 6px;font-size:13px}
+  .ideas li{grid-template-columns:52px minmax(0,1fr);row-gap:6px}
+  .ideas li .badge{grid-column:2;justify-self:start}
+  .aud-c{padding:22px 22px 26px}
+  .surf.call{padding:18px 16px}
+  .wave{height:60px;margin:20px 0 18px;gap:3px}
+  .wave b{width:3px}
+  .caps{min-height:196px}
+  .peek .view{height:440px}
+  .names{justify-content:flex-start;-webkit-mask-image:linear-gradient(90deg,#000 62%,transparent 96%);mask-image:linear-gradient(90deg,#000 62%,transparent 96%);padding-right:48px}
+  .sl-starter,.sl-editorial,.sl-press,.sl-signal,.sl-horizon,.sl-poster{padding-left:20px;padding-right:20px}
+  .sl-cover .grid{grid-template-columns:1fr}
+  .sl-cover .cov{min-height:0}
+  .sl-press .p{columns:1}
+  .sl-signal .nv span{display:none}
+  .sl-horizon .tl{margin-right:40px}
+  .sl-horizon .tl strong{font-size:44px}
+  .sl-poster .h{font-size:64px}
+  .qa summary{padding:20px 2px}
+  .qa details p{padding:0 8px 22px 2px}
+}
+@media (prefers-reduced-motion:reduce){
+  .caret{display:none}
+}
+.ghost{color:transparent}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top" id="top">
+  <div class="top-in">
+    <a class="brand" href="index.html" aria-label="Hot Metal home"><span class="mark" aria-hidden="true">H</span><span>Hot Metal</span></a>
+    <nav class="links" aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="companies.html">For companies</a>
+      <a href="agents.html">For agents</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#">Blog</a>
+    </nav>
+    <div class="acts">
+      <a class="signin" href="#">Sign in</a>
+      <a class="btn btn-p sm" href="#">Start writing free</a>
+      <button class="menu" type="button" aria-expanded="false" aria-controls="sheet" aria-label="Menu"><span><span class="bar"></span><span class="bar"></span></span></button>
+    </div>
+  </div>
+  <nav class="sheet" id="sheet" aria-label="Main" hidden>
+    <a href="#how">How it works</a>
+    <a href="companies.html">For companies</a>
+    <a href="agents.html">For agents</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#">Blog</a>
+    <a href="#">Sign in</a>
+  </nav>
+</header>
+
+<main id="main">
+
+<!-- Hero: one quiet box. Submitting it opens the sign-up sheet. -->
+<section class="fold" id="hero" aria-labelledby="h1">
+  <h1 id="h1" class="rise" style="--i:1">The best way to write and publish in your own voice.</h1>
+  <p class="sub rise" style="--i:2">Talk an idea through. Hot Metal researches it, drafts it in your voice, and publishes it.</p>
+
+  <form class="box rise" style="--i:3" id="box" novalidate autocomplete="off">
+    <label for="idea" class="sr">What do you want to write about?</label>
+    <textarea id="idea" rows="2" maxlength="140" placeholder="What will you write about?"></textarea>
+    <div class="box-foot">
+      <div class="box-btns">
+        <button type="button" class="talk-btn" id="talkBtn" aria-label="Talk it through out loud">
+          <svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span>Talk</span>
+        </button>
+        <button type="submit" class="send" id="sendBtn" aria-label="Start this story">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </form>
+
+  <p class="hero-fine rise" style="--i:4">Free plan. No credit card needed.</p>
+</section>
+
+<!-- How a story comes together: a step index and one fixed frame. Plays by itself in view. -->
+<section class="sec how" id="how" aria-labelledby="how-h">
+  <div class="wrap">
+    <div class="head rv">
+      <h2 id="how-h">How Hot Metal helps you write.</h2>
+    </div>
+    <div class="how-in">
+      <div class="tabs" id="howTabs" aria-label="How Hot Metal helps you write">
+        <button type="button" class="tab" id="t0" aria-controls="p0"><span class="tl">Ideas find you</span><span class="td"><span>Hot Metal scouts your topics and brings ideas with an angle and sources. Or bring your own.</span></span></button>
+        <button type="button" class="tab" id="t1" aria-controls="p1"><span class="tl">Talk it through</span><span class="td"><span>Out loud or in chat. Hot Metal asks who it’s for and what the angle is.</span></span></button>
+        <button type="button" class="tab" id="t2" aria-controls="p2"><span class="tl">Research</span><span class="td"><span>Sources gathered before a word is drafted.</span></span></button>
+        <button type="button" class="tab" id="t3" aria-controls="p3"><span class="tl">Draft in your voice</span><span class="td"><span>A first draft that sounds like you wrote it.</span></span></button>
+        <button type="button" class="tab" id="t4" aria-controls="p4"><span class="tl">Edit together</span><span class="td"><span>Ask for a change, or edit it by hand.</span></span></button>
+        <button type="button" class="tab" id="t5" aria-controls="p5"><span class="tl">Publish</span><span class="td"><span>To your blog, and to LinkedIn and X.</span></span></button>
+      </div>
+      <div class="how-panels" id="howPanels">
+
+        <article class="hp" id="p0" aria-labelledby="c0">
+          <h3 class="hp-cap" id="c0">Ideas find you<small>Hot Metal scouts your topics and brings ideas with an angle and sources. Or bring your own.</small></h3>
+          <div class="fr">
+            <div class="fr-top"><span><b>Field Notes</b> · Ideas</span></div>
+            <div class="fr-body">
+              <ul class="ideas2">
+                <li><b>What I got wrong about pricing my first product</b><small>Angle: a $9 price was fear, not strategy · 3 sources</small></li>
+                <li><b>The customer who told me no</b><small>Angle: the feedback that changed the price · 2 sources</small></li>
+              </ul>
+              <span class="own"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Or bring your own idea</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="hp" id="p1" aria-labelledby="c1">
+          <h3 class="hp-cap" id="c1">Talk it through<small>Out loud or in chat. Hot Metal asks who it’s for and what the angle is.</small></h3>
+          <div class="fr">
+            <div class="fr-top"><span class="mini" aria-hidden="true"><span>Out loud</span><span class="on">In chat</span></span></div>
+            <div class="fr-body chatlog">
+              <p class="bub them">Who is this for?</p>
+              <p class="bub me">First-time founders, about to pick a price.</p>
+              <p class="bub them">And the angle?</p>
+              <p class="bub me">Cheap isn’t kind. It’s just quiet.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="hp" id="p2" aria-labelledby="c2">
+          <h3 class="hp-cap" id="c2">Research<small>Sources gathered before a word is drafted.</small></h3>
+          <div class="fr">
+            <div class="fr-top"><span><b>Field Notes</b> · Sources</span></div>
+            <div class="fr-body">
+              <ul class="srcl">
+                <li><span class="gl"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 2.6 14.4 0 17M12 3.5c-2.6 2.6-2.6 14.4 0 17"/></svg></span><span>Why founders underprice their first product<small>Essay</small></span></li>
+                <li><span class="gl"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 2.6 14.4 0 17M12 3.5c-2.6 2.6-2.6 14.4 0 17"/></svg></span><span>Price as a signal of quality<small>Study</small></span></li>
+                <li><span class="gl"><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 2.6 14.4 0 17M12 3.5c-2.6 2.6-2.6 14.4 0 17"/></svg></span><span>Raising prices without losing customers<small>Guide</small></span></li>
+              </ul>
+              <p class="kp">Key points: <i>price signals quality</i> · <i>tell customers first</i></p>
+            </div>
+          </div>
+        </article>
+
+        <article class="hp" id="p3" aria-labelledby="c3">
+          <h3 class="hp-cap" id="c3">Draft in your voice<small>A first draft that sounds like you wrote it.</small></h3>
+          <div class="fr">
+            <div class="fr-top"><span><b>Field Notes</b> · Draft</span></div>
+            <div class="fr-body">
+              <p class="dr-h">What I got wrong about pricing my first product</p>
+              <p class="dr-p">I priced my first product at $9 a month because I was scared of the word no. It took a year, and one blunt customer, to learn that cheap wasn’t kind; it was just quiet.</p>
+              <p class="dr-p">She ran a bookkeeping practice and told me the price made the product feel like a toy. Nobody had complained about $9.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="hp" id="p4" aria-labelledby="c4">
+          <h3 class="hp-cap" id="c4">Edit together<small>Ask for a change, or edit it by hand.</small></h3>
+          <div class="fr">
+            <div class="fr-top"><span><b>Field Notes</b> · Draft</span></div>
+            <div class="fr-body">
+              <p class="bub me">Make the ending land harder.</p>
+              <p class="ed-p ed-ctx">Nobody had complained about $9. Nobody had been excited about it either.</p>
+              <p class="ed-p">So I raised it to $29 and wrote to everyone first. Two people left. <del>Most stayed, and three of them wrote back to say it was about time.</del> <ins>Most stayed. Three wrote back: about time.</ins></p>
+            </div>
+          </div>
+        </article>
+
+        <article class="hp" id="p5" aria-labelledby="c5">
+          <h3 class="hp-cap" id="c5">Publish<small>To your blog, and to LinkedIn and X.</small></h3>
+          <div class="fr">
+            <div class="fr-top"><span><b>Field Notes</b> · Published</span></div>
+            <div class="fr-body">
+              <p class="pb-h">What I got wrong about pricing my first product</p>
+              <ul class="pb-rows">
+                <li><span class="ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></span>Published to your blog</li>
+                <li><span class="ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></span>Shared to LinkedIn</li>
+                <li><span class="ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></span>Shared to X</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Consistency: Autopilot keeps going between sessions (card left, words right) -->
+<section class="sec" id="consistency" aria-labelledby="cons-h">
+  <div class="wrap split flip">
+    <div class="txt rv">
+      <h2 id="cons-h">Hot Metal keeps going.</h2>
+      <p class="ans">Consistency is the hard part. Between sessions it scouts ideas on your topics, researches them and drafts on your schedule.</p>
+    </div>
+    <div class="surf cons rv" id="cons">
+      <div class="cons-top"><span class="sw" aria-hidden="true"></span><b>Autopilot</b></div>
+      <fieldset class="opt">
+        <legend>What it does</legend>
+        <div class="seg">
+          <label><input type="radio" name="mode" value="ideas"><span>Suggest ideas to me</span></label>
+          <label><input type="radio" name="mode" value="review" checked><span>Draft for my review</span></label>
+          <label><input type="radio" name="mode" value="publish"><span>Write and publish</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="opt">
+        <legend>How often</legend>
+        <div class="seg alt">
+          <label><input type="radio" name="sched" value="several"><span>Several times a day</span></label>
+          <label><input type="radio" name="sched" value="daily"><span>Every day</span></label>
+          <label><input type="radio" name="sched" value="few" checked><span>Every few days</span></label>
+          <label><input type="radio" name="sched" value="weekly"><span>Weekly</span></label>
+        </div>
+      </fieldset>
+      <div class="week" id="week" aria-hidden="true"><span>Mon<em><i></i></em></span><span>Tue<em></em></span><span class="today">Wed<em></em></span><span>Thu<em><i></i></em></span><span>Fri<em></em></span><span>Sat<em></em></span><span>Sun<em><i></i></em></span></div>
+      <ul class="ideas" id="consRows">
+        <li><span class="d">Mon</span><b>The customer who told me no</b><span class="badge rev">Ready for review</span></li>
+        <li><span class="d">Thu</span><b>Why $9 felt safer than $29</b><span class="badge rev">Ready for review</span></li>
+        <li><span class="d">Sun</span><b>Three emails I send every new customer</b><span class="badge sc"><span class="spin" aria-hidden="true"></span>Drafting</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- Written for your audience: one idea, two openings, set on the page -->
+<section class="sec" id="audience" aria-labelledby="aud-h">
+  <div class="wrap">
+    <div class="head rv">
+      <h2 id="aud-h">Written for your audience.</h2>
+      <p class="ans">Before it drafts, Hot Metal asks who the post is for and shapes the angle for them. One idea, two readers:</p>
+    </div>
+    <div class="aud rv">
+      <div class="aud-pair">
+        <div class="aud-c">
+          <p class="aud-open">Your first price isn’t a number. It’s a guess about how much you trust what you built. Mine said: not much.</p>
+          <p class="aud-for">for first-time founders</p>
+        </div>
+        <div class="aud-c">
+          <p class="aud-open">If you’ve ever quoted a day rate and watched the client say yes too fast, you already know what this post is about.</p>
+          <p class="aud-for">for freelancers setting rates</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Talk: the one dark card -->
+<section class="sec" id="talk" aria-labelledby="talk-h">
+  <div class="wrap split">
+    <div class="txt rv">
+      <h2 id="talk-h">Yes. Say it out loud.</h2>
+      <p class="ans">A live call with Hot Metal, before the first draft and after it.</p>
+    </div>
+    <div class="scene sc-talk rv">
+      <div class="surf call" id="call">
+            <div class="call-top"><span class="live"><i></i>Talk · live</span><span class="timer" id="timer">03:41</span></div>
+            <div class="wave" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
+            <div class="caps a">
+              <p class="cap"><span class="sr">Hot Metal: </span>What do you wish you'd known before launch?</p>
+              <p class="cap you"><span class="sr">You: </span>That nobody reads the pricing page the way I do.</p>
+              <p class="cap"><span class="sr">Hot Metal: </span>Is that the angle, or the opening line?</p>
+            </div>
+            <div class="caps b" aria-hidden="true">
+              <p class="cap"><span class="sr">Hot Metal: </span>I tightened the opening. Want to hear it?</p>
+              <p class="cap you"><span class="sr">You: </span>Yes. And cut the part about the spreadsheet.</p>
+              <p class="cap"><span class="sr">Hot Metal: </span>Cut. Reading it back now.</p>
+            </div>
+            <div class="phase" aria-hidden="true"><span>Before the draft</span><span>After a draft</span></div>
+          </div>
+    </div>
+  </div>
+</section>
+
+<!-- Voice: before and after, set directly on the page -->
+<section class="sec" id="voice" aria-labelledby="voice-h">
+  <div class="wrap">
+    <div class="head rv">
+      <h2 id="voice-h">It sounds like you.</h2>
+      <p class="ans">Point it at your blog and it learns how you write. Every draft follows your voice.</p>
+    </div>
+    <div class="scene sc-voice vs rv">
+      <p class="vs-gen"><del class="cl">In today’s fast-paced digital landscape, choosing the right price is crucial to your product’s long-term success.</del></p>
+      <span class="vs-to" aria-hidden="true"></span>
+      <p class="vs-you">I priced my first product at $9 because I was scared of the word no.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Blog looks: the visual peak, wide and centred -->
+<section class="sec" id="blog" aria-labelledby="blog-h">
+  <div class="wrap">
+    <div class="head rv">
+      <h2 id="blog-h">To a blog worth owning.</h2>
+      <p class="ans">Eight looks, your own domain, RSS and comments. Or copy the story anywhere.</p>
+    </div>
+    <div class="scene sc-looks peek rv">
+      <ul class="view" id="fan" aria-label="The eight blog looks">
+              <li class="lk" data-k="0"><span class="sr">Starter</span><div class="sl sl-starter" aria-hidden="true"><div class="hd"><b>Field Notes</b><span>Archive · About · RSS</span></div><p class="dt">September 2 · 6 min read</p><p class="h">What I got wrong about pricing my first product</p><p class="p">I priced my first product at $9 a month because I was scared of the word no. It took a year, and one blunt customer, to learn that cheap wasn’t kind; it was just quiet.</p><p class="p">She ran a bookkeeping practice and told me the price made the product feel like a toy. Nobody had complained about $9. Nobody had been excited about it either.</p></div></li>
+              <li class="lk" data-k="1"><span class="sr">Editorial</span><div class="sl sl-editorial" aria-hidden="true"><p class="mast">Field Notes</p><p class="tg">Maya Okafor on building small, profitable things</p><div class="rl"></div><p class="eb">Essay · September 2</p><p class="h">What I got wrong about pricing my first product</p><p class="p">I priced my first product at $9 a month because I was scared of the word no. It took a year, and one blunt customer, to learn that cheap wasn’t kind; it was just quiet.</p><p class="p">She ran a bookkeeping practice and told me the price made the product feel like a toy. Nobody had complained about $9. Nobody had been excited about it either. When I raised it to $29, two people left and the rest finally started to care.</p></div></li>
+              <li class="lk" data-k="2"><span class="sr">Bold</span><div class="sl sl-bold" aria-hidden="true"><div class="hd"><i>F</i><b>Field Notes</b><span class="nv"><span>Home</span><span>RSS</span></span></div><div class="bd"><em>// Featured</em><p class="h">What I got wrong about pricing my first product</p><p class="p">I priced my first product at $9 a month because I was scared of the word no. It took a year, and one blunt customer, to learn that cheap wasn’t kind; it was just quiet.</p><p class="p">She ran a bookkeeping practice and told me the price made the product feel like a toy. Nobody had complained about $9. Nobody had been excited about it either.</p></div></div></li>
+              <li class="lk on" data-k="3"><span class="sr">Press Machine</span><div class="sl sl-press" aria-hidden="true"><div class="rule"></div><p class="mast">Field Notes</p><p class="tg">Maya Okafor on building small, profitable things</p><div class="dl"><span>No. 41 · Sunday</span><span>Front page · Archive · Subscribe</span></div><em class="eb">01 · Lead story</em><p class="h">What I got wrong about pricing my first product</p><p class="p">I priced my first product at $9 a month because I was scared of the word no. It took a year, and one blunt customer, to learn that cheap wasn’t kind; it was just quiet. She ran a bookkeeping practice and told me the price made the product feel like a toy. Nobody had complained about $9. Nobody had been excited about it either. When I raised it to $29, two people left and the rest finally started to care.</p></div></li>
+              <li class="lk" data-k="4"><span class="sr">One Signal</span><div class="sl sl-signal" aria-hidden="true"><div class="hd"><div><b>Field Notes</b><span>Maya Okafor on building small, profitable things</span></div><span class="nv"><i>■ Home</i><span>Archive</span><span>Subscribe</span></span></div><p class="meta">■ Issue 41 · Sunday</p><em>■ 001 / Lead dispatch</em><p class="h">What I got wrong about pricing my first product</p><p class="p">I priced my first product at $9 a month because I was scared of the word no. It took a year, and one blunt customer, to learn that cheap wasn’t kind; it was just quiet.</p><p class="p">She ran a bookkeeping practice and told me the price made the product feel like a toy. Nobody had complained about $9. Nobody had been excited about it either.</p></div></li>
+              <li class="lk" data-k="5"><span class="sr">Cover Stock</span><div class="sl sl-cover" aria-hidden="true"><div class="hd"><b>Field Notes</b><span>Maya Okafor on building small, profitable things</span><span class="nv">Shelf · About</span></div><div class="grid"><div class="cov"><div class="ch"><span>Field Notes</span><span>No. 41</span></div><em>Lead</em><p class="h">What I got wrong about pricing my first product</p></div><p class="p">I priced my first product at $9 a month because I was scared of the word no. It took a year, and one blunt customer, to learn that cheap wasn’t kind; it was just quiet. She ran a bookkeeping practice and told me the price made the product feel like a toy.</p></div></div></li>
+              <li class="lk" data-k="6"><span class="sr">Horizon</span><div class="sl sl-horizon" aria-hidden="true"><div class="hd"><b>Field Notes</b><span class="tg">Maya Okafor on building small, profitable things</span><span class="nv">Archive · About</span></div><div class="tl"><div><small>February</small><strong>02</strong></div><div><small>March</small><strong>03</strong></div><div><small>September</small><strong>09</strong></div></div><span class="axis"><span class="flag"></span></span><small class="rd">Sep 2 · 9 min read</small><p class="h">What I got wrong about pricing my first product</p><p class="p">I priced my first product at $9 a month because I was scared of the word no. It took a year, and one blunt customer, to learn that cheap wasn’t kind; it was just quiet.</p><p class="p">She ran a bookkeeping practice and told me the price made the product feel like a toy. Nobody had complained about $9. Nobody had been excited about it either.</p></div></li>
+              <li class="lk" data-k="7"><span class="sr">Poster</span><div class="sl sl-poster" aria-hidden="true"><small>september 2 · 9 min read</small><p class="h">What I got wrong about pricing my first product</p><p class="p">I priced my first product at $9 a month because I was scared of the word no. It took a year, and one blunt customer, to learn that cheap wasn’t kind; it was just quiet.</p><div class="side"><b>Field Notes</b> · Maya Okafor</div></div></li>
+            </ul>
+      <ul class="names" id="names" aria-label="Choose a look">
+              <li><button type="button" data-k="0" aria-pressed="false">Starter</button></li>
+              <li><button type="button" data-k="1" aria-pressed="false">Editorial</button></li>
+              <li><button type="button" data-k="2" aria-pressed="false">Bold</button></li>
+              <li><button type="button" data-k="3" aria-pressed="true">Press Machine</button></li>
+              <li><button type="button" data-k="4" aria-pressed="false">One Signal</button></li>
+              <li><button type="button" data-k="5" aria-pressed="false">Cover Stock</button></li>
+              <li><button type="button" data-k="6" aria-pressed="false">Horizon</button></li>
+              <li><button type="button" data-k="7" aria-pressed="false">Poster</button></li>
+            </ul>
+    </div>
+  </div>
+</section>
+
+<!-- Two light teasers: assistants and companies -->
+<section class="sec ways-sec" aria-label="More ways to use Hot Metal">
+  <div class="wrap">
+    <div class="ways">
+      <div class="way rv" id="assistant">
+        <p class="way-line">Connect Claude, then say “Start a story in Hot Metal about…”</p>
+        <a class="link" href="agents.html">Hot Metal for agents <svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="way rv" id="companies">
+        <p class="way-line">Many blogs, each with its own topics, voice and schedule.</p>
+        <a class="link" href="companies.html">Hot Metal for companies <svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Pricing -->
+<section class="pricing" id="pricing" aria-labelledby="price-h">
+  <div class="wrap">
+    <div class="center rv">
+      <h2 id="price-h">Free to start.</h2>
+    </div>
+    <div class="plans">
+      <article class="plan rv">
+        <h3>Creator</h3>
+        <p class="price">Free</p>
+        <ul>
+          <li><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>2 blogs</li>
+          <li><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>3 autopilot posts a week per blog</li>
+          <li><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>Talk calls up to 10 minutes</li>
+        </ul>
+        <a class="btn btn-p" href="#">Start writing free</a>
+      </article>
+      <article class="plan rv">
+        <h3>Growth</h3>
+        <p class="price"><small>from</small>$9<small>/month</small></p>
+        <ul>
+          <li><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>5 blogs</li>
+          <li><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>10 posts a week per blog</li>
+          <li><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>5 custom voices</li>
+          <li><svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg>Talk calls up to 30 minutes</li>
+        </ul>
+        <a class="btn btn-s" href="#">Choose Growth</a>
+      </article>
+    </div>
+    <p class="center compare"><a class="link" href="#">Compare plans <svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="faq" id="faq" aria-labelledby="faq-h">
+  <div class="wrap">
+    <div class="center rv">
+      <h2 id="faq-h">Questions, answered.</h2>
+    </div>
+    <div class="qa">
+      <details>
+        <summary>Do I need a blog to start?<span class="pm" aria-hidden="true"><svg class="i s" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+        <p>No. Write without one and copy the finished story anywhere. You can start a blog any time.</p>
+      </details>
+      <details>
+        <summary>Do I control what gets published?<span class="pm" aria-hidden="true"><svg class="i s" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+        <p>Always. Nothing is published unless you publish it, or you set a blog’s Autopilot to write and publish.</p>
+      </details>
+      <details>
+        <summary>What does Talk cost?<span class="pm" aria-hidden="true"><svg class="i s" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+        <p>Talk is included in every plan. Calls run up to 10 minutes on Creator and up to 30 minutes on Growth.</p>
+      </details>
+      <details>
+        <summary>Can I use my own domain?<span class="pm" aria-hidden="true"><svg class="i s" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+        <p>Your blog can live on your own domain.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- Closing box: the same box, the same sheet -->
+<section class="end" aria-labelledby="end-h">
+  <div class="end-in rv">
+    <h2 class="h2" id="end-h">The blogging platform for the AI era.</h2>
+    <form class="box" id="endbox" novalidate autocomplete="off">
+      <label for="idea2" class="sr">What do you want to write about?</label>
+      <textarea id="idea2" rows="2" maxlength="140" placeholder="What will you write about?"></textarea>
+      <div class="box-foot">
+        <div class="box-btns">
+          <button type="button" class="talk-btn" id="talkBtn2" aria-label="Talk it through out loud">
+            <svg class="i s" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span>Talk</span>
+          </button>
+          <button type="submit" class="send" id="sendBtn2" aria-label="Start this story">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>
+          </button>
+        </div>
+      </div>
+    </form>
+    <p class="end-fine">Free plan. No credit card needed.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <a class="brand" href="index.html" aria-label="Hot Metal home"><span class="mark" aria-hidden="true">H</span><span>Hot Metal</span></a>
+      <p class="copy">© 2026 Hot Metal</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="#how">How it works</a><a href="companies.html">For companies</a><a href="agents.html">For agents</a><a href="#pricing">Pricing</a><a href="#">Blog</a><a href="#faq">FAQ</a><a href="#">About</a><a href="#">Docs</a><a href="#">Privacy</a><a href="#">Terms</a>
+    </nav>
+  </div>
+</footer>
+<dialog class="su" id="signup" aria-labelledby="su-h" aria-describedby="su-d">
+  <h2 class="su-h" id="su-h">You’re two clicks from your first story.</h2>
+  <div class="su-idea" id="su-d"><p class="su-q" id="suIdea">“What I got wrong about pricing my first product”</p><span class="su-keep">We’ll keep it for your first story.</span></div>
+  <a class="btn btn-p lg su-go" href="#" id="suGo">Create your free account</a>
+  <p class="su-fine">Free plan. No credit card needed.</p>
+  <button type="button" class="su-x" id="suClose" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var RM = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // A full-page capture (or an absurdly tall window) gets the calm, finished layout.
+  var tall = function () { return window.innerHeight > 1500; };
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function svg(path, cls) {
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('class', cls || 'i s'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = path; return s;
+  }
+  var CHECK = '<path d="M5 12.5 9.5 17 19 7.5"/>';
+
+  /* ---------- nav ---------- */
+  var top = $('#top');
+  var onScroll = function () { top.classList.toggle('scrolled', window.scrollY > 8); };
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  var menu = $('.menu'), sheet = $('#sheet');
+  var closeMenu = function () { menu.setAttribute('aria-expanded', 'false'); sheet.hidden = true; };
+  menu.addEventListener('click', function () {
+    var open = menu.getAttribute('aria-expanded') !== 'true';
+    menu.setAttribute('aria-expanded', String(open)); sheet.hidden = !open;
+  });
+  sheet.addEventListener('click', function (e) { if (e.target.closest('a')) closeMenu(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sheet.hidden) { closeMenu(); menu.focus(); } });
+
+  // In-page links glide (programmatic scrolls stay instant).
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href^="#"]'); if (!a || a.getAttribute('href').length < 2) return;
+    var t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) return;
+    e.preventDefault(); t.scrollIntoView({ behavior: RM.matches ? 'auto' : 'smooth', block: 'start' });
+    history.replaceState(null, '', a.getAttribute('href'));
+  });
+
+  /* ---------- reveal on scroll (enhancement; never hides content without JS) ---------- */
+  var io = 'IntersectionObserver' in window;
+  var reveals = $$('.rv');
+  if (!io || tall()) { reveals.forEach(function (n) { n.classList.add('in'); }); }
+  else {
+    var rvo = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); rvo.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    reveals.forEach(function (n) { rvo.observe(n); });
+  }
+
+  /* ---------- the box: every way in opens the sign-up sheet ---------- */
+  var su = $('#signup'), suIdea = $('#suIdea'), suIdeaBox = $('#su-d'), suGo = $('#suGo'), suBack = null;
+  function openSignup(text, from) {
+    suBack = from;
+    // With nothing typed the sheet simply invites you in; with an idea it quotes it back.
+    suIdeaBox.hidden = !text;
+    suIdea.textContent = text ? '“' + text + '”' : '';
+    if (text) su.setAttribute('aria-describedby', 'su-d'); else su.removeAttribute('aria-describedby');
+    if (typeof su.showModal === 'function') su.showModal(); else su.setAttribute('open', '');
+    suGo.focus();
+  }
+  function closeSignup() { if (typeof su.close === 'function') su.close(); else { su.removeAttribute('open'); onClose(); } }
+  function onClose() { if (suBack) suBack.focus({ preventScroll: true }); }
+  su.addEventListener('close', onClose);
+  $('#suClose').addEventListener('click', closeSignup);
+  // A click on the dimmed page (outside the card) closes it.
+  su.addEventListener('click', function (e) {
+    if (e.target !== su) return;
+    var r = su.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeSignup();
+  });
+  // Keep Tab inside the sheet (the native modal already makes the page behind it inert).
+  su.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab') return;
+    var f = $$('a[href],button:not([disabled])', su), a = f[0], z = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+    else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+  });
+  // The prototype has no account flow: keep the sheet open rather than jump to the top of the page.
+  suGo.addEventListener('click', function (e) { e.preventDefault(); });
+
+  function wire(form, field, talk) {
+    var go = function () {
+      openSignup(field.value.trim(), field);
+    };
+    form.addEventListener('submit', function (e) { e.preventDefault(); go(); });
+    field.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go(); } });
+    talk.addEventListener('click', go);
+  }
+  var idea = $('#idea'), idea2 = $('#idea2');
+  wire($('#box'), idea, $('#talkBtn'));
+  wire($('#endbox'), idea2, $('#talkBtn2'));
+
+  /* ---------- how a story comes together: index + one frame, plays by itself in view ---------- */
+  var how = $('#how'), tabs = $$('.tab', how), panels = $$('.hp', how), cur = 0, playT = 0, userHow = false, howSeen = false, howHover = false;
+  // The draft streams in word by word. The words still to come sit in place, invisible,
+  // so the frame never changes height while it types.
+  var drafts = $$('.dr-p', how).map(function (p) { return { p: p, t: p.textContent }; }), draftTok = 0;
+  function resetDraft() { draftTok++; drafts.forEach(function (d) { d.p.textContent = d.t; }); }
+  function streamDraft() {
+    var my = ++draftTok, caret = el('span', 'caret'), pi = 0, k = 0;
+    var parts = drafts.filter(function (d) { return d.p.offsetParent; }).map(function (d) {
+      var shown = document.createTextNode(''), rest = el('span', 'ghost', d.t);
+      d.p.textContent = ''; d.p.appendChild(shown); d.p.appendChild(rest);
+      return { p: d.p, shown: shown, rest: rest, words: d.t.split(' ') };
+    });
+    (function tick() {
+      if (my !== draftTok) return;
+      var q = parts[pi]; k++;
+      q.shown.data = q.words.slice(0, k).join(' ');
+      q.rest.textContent = k < q.words.length ? ' ' + q.words.slice(k).join(' ') : '';
+      q.p.insertBefore(caret, q.rest);
+      if (k >= q.words.length) {
+        pi++; k = 0;
+        if (pi >= parts.length) { setTimeout(function () { if (my === draftTok) caret.remove(); }, 900); return; }
+      }
+      setTimeout(tick, 55);
+    })();
+  }
+  function showStep(i, focus) {
+    cur = i;
+    tabs.forEach(function (t, k) { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
+    panels.forEach(function (p, k) { p.classList.toggle('on', k === i); });
+    if (i === 3 && !RM.matches && !tall()) streamDraft(); else resetDraft();
+    if (focus) tabs[i].focus();
+  }
+  function play() {
+    clearInterval(playT);
+    if (userHow || !howSeen || howHover || RM.matches || tall()) return;
+    playT = setInterval(function () { showStep((cur + 1) % tabs.length); }, 4300);
+  }
+  if (!RM.matches) {
+    how.classList.add('is-live');
+    $('#howTabs').setAttribute('role', 'tablist');
+    $('#howTabs').setAttribute('aria-orientation', 'vertical');
+    tabs.forEach(function (t, i) {
+      t.setAttribute('role', 'tab');
+      panels[i].setAttribute('role', 'tabpanel');
+      panels[i].setAttribute('aria-labelledby', t.id);
+      t.addEventListener('click', function () { userHow = true; clearInterval(playT); showStep(i); });
+      t.addEventListener('keydown', function (e) {
+        var n = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key], to = null;
+        if (n) to = (i + n + tabs.length) % tabs.length;
+        if (e.key === 'Home') to = 0;
+        if (e.key === 'End') to = tabs.length - 1;
+        if (to === null) return;
+        e.preventDefault(); userHow = true; clearInterval(playT); showStep(to, true);
+      });
+    });
+    showStep(0);
+    var howIn = $('.how-in', how);
+    howIn.addEventListener('mouseenter', function () { howHover = true; clearInterval(playT); });
+    howIn.addEventListener('mouseleave', function () { howHover = false; play(); });
+    howIn.addEventListener('focusin', function () { howHover = true; clearInterval(playT); });
+    howIn.addEventListener('focusout', function (e) { if (!howIn.contains(e.relatedTarget)) { howHover = false; play(); } });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) {
+        es.forEach(function (e) { howSeen = e.isIntersecting; if (howSeen) play(); else clearInterval(playT); });
+      }, { threshold: 0.45 }).observe(howIn);
+    }
+  }
+
+  /* ---------- consistency: modes and schedules change the week ---------- */
+  var STATUS = {
+    ideas: [['New idea', 'idea'], ['New idea', 'idea'], ['Scouting', 'sc']],
+    review: [['Ready for review', 'rev'], ['Ready for review', 'rev'], ['Drafting', 'sc']],
+    publish: [['Published', 'pub'], ['Published', 'pub'], ['Drafting', 'sc']]
+  };
+  var SCHED = {
+    several: { days: [3, 3, 3, 3, 3, 3, 3], when: ['9 am', '1 pm', '5 pm'] },
+    daily: { days: [1, 1, 1, 1, 1, 1, 1], when: ['Mon', 'Tue', 'Wed'] },
+    few: { days: [1, 0, 0, 1, 0, 0, 1], when: ['Mon', 'Thu', 'Sun'] },
+    weekly: { days: [1, 0, 0, 0, 0, 0, 0], when: ['Last Mon', 'This Mon', 'Next Mon'] }
+  };
+  var consRows = $('#consRows'), weekDays = $$('#week span');
+  function val(name) { var c = $('input[name=' + name + ']:checked'); return c ? c.value : null; }
+  function renderCons() {
+    var m = STATUS[val('mode')], s = SCHED[val('sched')];
+    weekDays.forEach(function (d, i) {
+      var em = $('em', d); em.textContent = '';
+      for (var k = 0; k < s.days[i]; k++) em.appendChild(el('i'));
+    });
+    $$('li', consRows).forEach(function (li, i) {
+      $('.d', li).textContent = s.when[i];
+      var b = $('.badge', li); b.className = 'badge ' + m[i][1]; b.textContent = '';
+      if (m[i][1] === 'sc') { var sp = el('span', 'spin'); sp.setAttribute('aria-hidden', 'true'); b.appendChild(sp); }
+      if (m[i][1] === 'pub') b.appendChild(svg(CHECK));
+      b.appendChild(document.createTextNode(m[i][0]));
+    });
+    consRows.classList.remove('flash'); void consRows.offsetWidth; consRows.classList.add('flash');
+  }
+  $$('#cons input').forEach(function (r) { r.addEventListener('change', renderCons); });
+
+  /* ---------- moments: each one wakes up (animations, loops) when it scrolls into view ---------- */
+  var scenes = $$('.scene');
+  function sceneOn(sc, on) {
+    if (sc.classList.contains('on') === on) return;
+    sc.classList.toggle('on', on);
+    if (sc.classList.contains('sc-talk')) talkLoop(on);
+    if (sc.classList.contains('sc-looks')) lookLoop(on);
+  }
+  function startScenes() {
+    if (tall()) {
+      // Full-page captures and giant windows: every moment in its finished state.
+      document.documentElement.classList.add('still');
+      reveals.forEach(function (n) { n.classList.add('in'); });
+      scenes.forEach(function (sc) { sceneOn(sc, true); });
+      return;
+    }
+    if (!io) { scenes.forEach(function (sc) { sceneOn(sc, true); }); return; }
+    var sio = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { sceneOn(e.target, e.isIntersecting); });
+    }, { threshold: 0.3 });
+    scenes.forEach(function (sc) { sio.observe(sc); });
+  }
+
+  /* Talk: a ticking timer and the call moving from "before" to "after" a draft */
+  var call = $('#call'), timer = $('#timer'), secs = 221, tickT = 0, phaseT = 0;
+  function talkLoop(on) {
+    clearInterval(tickT); clearInterval(phaseT); call.classList.remove('pb');
+    if (!on) return;
+    tickT = setInterval(function () { secs++; timer.textContent = String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0'); }, 1000);
+    if (!RM.matches) phaseT = setInterval(function () { call.classList.toggle('pb'); }, 7000);
+  }
+
+  /* Looks: one readable slice at a time; the names pick one, and it slowly cycles on its own */
+  var cards = $$('.lk'), names = $$('#names button'), namesBar = $('#names');
+  var looks = $('.sc-looks'), lookT = 0, lookK = 3, userLook = false;
+  function showLook(k) {
+    lookK = +k;
+    cards.forEach(function (c) { c.classList.toggle('on', +c.dataset.k === lookK); });
+    names.forEach(function (b) {
+      var on = +b.dataset.k === lookK; b.setAttribute('aria-pressed', String(on));
+      if (on && namesBar.scrollWidth > namesBar.clientWidth + 2) {
+        var br = b.getBoundingClientRect(), nr = namesBar.getBoundingClientRect();
+        namesBar.scrollTo({ left: namesBar.scrollLeft + br.left - nr.left - nr.width / 2 + br.width / 2, behavior: RM.matches ? 'auto' : 'smooth' });
+      }
+    });
+  }
+  function lookLoop(on) {
+    clearInterval(lookT);
+    if (!on || RM.matches || tall()) return;
+    lookT = setInterval(function () { if (!userLook) showLook((lookK + 1) % 8); }, 3200);
+  }
+  names.forEach(function (b) {
+    b.addEventListener('click', function () { userLook = true; showLook(b.dataset.k); });
+    b.addEventListener('focus', function () { showLook(b.dataset.k); });
+    b.addEventListener('mouseenter', function () { showLook(b.dataset.k); });
+  });
+  looks.addEventListener('mouseenter', function () { userLook = true; });
+  looks.addEventListener('mouseleave', function () { userLook = false; });
+  looks.addEventListener('focusin', function () { userLook = true; });
+  looks.addEventListener('focusout', function (e) { if (!looks.contains(e.relatedTarget)) userLook = false; });
+  // On narrow screens the names strip scrolls: start at its first look ("Starter").
+  if (namesBar.scrollWidth > namesBar.clientWidth + 2) { showLook(0); namesBar.scrollLeft = 0; }
+
+  startScenes();
+
+  /* #signup opens the sheet with the first idea (for sharing and screenshots) */
+  if (location.hash === '#signup') { idea.value = FIRST; openSignup(FIRST, idea); }
+})();
+</script>
+</body>
+</html>

@@ -1,39 +1,31 @@
 # Hot Metal
 # https://hotmetalapp.com
 
-> The first blogging and content automation platform built specifically for AI agents and humans working together.
+> Hot Metal is the best way to write and publish in your own voice: the blogging platform for the AI era. People talk an idea through, out loud or in chat, and Hot Metal researches it, drafts it in their voice, and publishes it. AI assistants and agents can use Hot Metal too, over MCP or the Agents API described below.
 
-Hot Metal is a full-stack content platform that automates the entire publishing pipeline — from discovering trending topics, to researching sources, to drafting polished posts, to publishing across multiple outlets. It was designed from day one so that AI agents can operate it end-to-end with minimal human intervention, while giving humans full creative control when they want it.
+This file is the reference for AI assistants and agents. A shorter overview of the product is at https://hotmetalapp.com/llms.txt.
 
-## What Hot Metal Does
+## Ways for an assistant or agent to use Hot Metal
 
-Hot Metal lets you (or your AI agent) run one or more publications — each with its own brand, topics, writing voice, and publishing rules. The platform handles everything:
+- **MCP** (for assistants such as Claude): add the connector at `https://hotmetalapp.com/mcp`. The user signs in and chooses which blogs the assistant can use, and whether it may publish or share to LinkedIn and X. Access can be revoked at any time. The assistant can then start writing sessions, talk a story through, generate and revise drafts, run the scout, and publish.
+- **Agents API** (for your own agents and workflows): a REST API with an OpenAPI spec, documented below.
+- **Agent skill**: https://hotmetalapp.com/skills/use-hotmetal/SKILL.md
 
-1. **Content Discovery** — A content scout monitors your topics of interest, discovers trending articles and discussions, and generates writing ideas ranked by relevance.
+## What Hot Metal does
 
-2. **AI-Powered Drafting** — An intelligent writing agent researches your topic across multiple sources, collects citations, and produces well-structured drafts that match your publication's voice and style.
+Each user can run one or more publications (blogs), each with its own topics, voice, look, domain and publishing rules:
 
-3. **Quality Gates** — Built-in citation verification, fact-checking, and configurable quality controls ensure content meets your standards before publishing.
-
-4. **Multi-Outlet Publishing** — Publish to your blog and automatically distribute to LinkedIn, Twitter, and other platforms with outlet-specific formatting.
-
-5. **Full Automation** — Configure each publication to run on autopilot: scout discovers topics daily, agent drafts posts automatically, and content publishes on your schedule. Or stay hands-on and use the AI as a collaborative writing partner.
-
-## Why Hot Metal Is Different
-
-Most content tools bolt AI onto existing human workflows. Hot Metal was built the other way around — agent-first, with human oversight layered on top. This means:
-
-- **Structured content model** — Content is stored as structured data with metadata, citations, and outlet-specific renditions, not flat markdown dumps. This enables intelligent repurposing across platforms.
-- **Durable pipelines** — Every step (scout, research, draft, review, publish) is a tracked, auditable workflow step. Nothing gets lost or silently fails.
-- **Publication-level autonomy** — Each publication has independent automation rules: `ideas-only` (scout generates ideas for human review), `draft` (agent auto-generates drafts for approval), or `full-auto` (publish automatically when quality gates pass).
-- **Writing styles and voice consistency** — Define custom writing styles with tone guides, vocabulary preferences, structural patterns, and rhetorical devices. The AI agent follows them consistently across all drafts.
+1. **Ideas** — a scout watches the publication's topics and proposes ideas with an angle and sources.
+2. **Research and drafting** — the writing agent researches the topic, gathers sources, and drafts in the publication's voice.
+3. **Publishing** — to the blog, and to LinkedIn and X.
+4. **Autopilot** — per publication: `ideas-only` (suggest ideas), `draft` (draft for review), or `full-auto` (write and publish), on a schedule.
 
 ## Platform Capabilities
 
 ### Publications
 - Create and manage multiple publications, each with its own slug, domain, topics, and branding
 - Configure posting cadence (posts per week), scout schedules, and automation modes
-- Choose from publication templates (starter, editorial, bold) and accent colors
+- Choose from eight blog looks (Starter, Editorial, Bold, Press Machine, One Signal, Cover Stock, Horizon, Poster) and accent colors
 - Enable/disable comments with moderation settings (auto-approve or pre-approve)
 - RSS feed support (full and partial content feeds)
 
@@ -46,7 +38,6 @@ Most content tools bolt AI onto existing human workflows. Hot Metal was built th
 - Automated discovery of trending content across your topics
 - Configurable schedules: daily at a specific hour, N times per day, or every N days
 - Generates ranked writing ideas with source links and relevance scores
-- Supports webhook notifications when scouting completes
 
 ### Writing & Drafts
 - AI writing agent powered by Claude (Anthropic) with access to web search, news search, and deep research tools
@@ -56,7 +47,7 @@ Most content tools bolt AI onto existing human workflows. Hot Metal was built th
 
 ### Publishing
 - One-click publish to your blog CMS
-- Social media sharing: LinkedIn and Twitter integration
+- Social sharing: LinkedIn and X (the API fields are still named `publishToTwitter` / `tweetText`)
 - Custom slugs, tags, excerpts, and author overrides per post
 - Post-per-week quota management tied to your plan tier
 
@@ -118,21 +109,16 @@ The Agents API is a REST API that gives AI agents full programmatic access to th
 
 #### Publishing
 - `POST /sessions/:id/publish` — Publish a draft to the CMS
-  - Optional: `slug`, `author`, `tags`, `excerpt` overrides
+  - Required: `slug` (lowercase letters, numbers and hyphens)
+  - Optional: `author`, `tags`, `excerpt` overrides
   - Optional: `publishToLinkedIn`, `publishToTwitter` with custom text
   - Optional: `draftVersion` to publish a specific version (defaults to latest)
 
-#### Custom Domains
-- `POST /publications/:id/domain` — Connect a custom domain to a publication (provide `hostname`)
-- `GET /publications/:id/domain` — Get the current custom domain status for a publication
-- `DELETE /publications/:id/domain` — Remove the custom domain from a publication
-
 #### Content Scout
-- `POST /publications/:id/scout/run` — Trigger the content scout manually
-  - Optional: `webhookUrl` to receive results asynchronously
+- `POST /publications/:id/scout/run` — Trigger the content scout manually. It runs in the background; there is no completion webhook, so list the publication's ideas afterwards.
 
 ### Webhooks
-Async operations (draft generation, scout runs) support webhook delivery:
+Draft generation with a `webhookUrl` delivers its result by webhook:
 - Payloads are signed with HMAC-SHA256 (`X-HotMetal-Signature` header)
 - Webhook URLs must use HTTPS and cannot point to private/internal addresses
 - Retries: up to 3 attempts with exponential backoff
@@ -155,7 +141,7 @@ Here's how an AI agent would use Hot Metal to run a fully automated content oper
      "styleId": "uuid-of-technical-style"
    }
 5. GET /sessions/:id                    # Check draft status
-6. GET /sessions/:id/drafts/1           # Review the draft content
+6. GET /sessions/:id/drafts/:version    # Review the latest draft (currentDraftVersion from step 5)
 7. POST /sessions/:id/publish           # Publish to blog + social
    {
      "slug": "edge-computing-changes-everything",

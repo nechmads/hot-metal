@@ -1,0 +1,39 @@
+# Hot Metal
+
+> Hot Metal is the best way to write and publish in your own voice: the blogging platform for the AI era. You talk an idea through, out loud or in chat, and Hot Metal researches it, drafts it in your voice, and publishes it to your blog, LinkedIn and X. Free plan, no credit card needed.
+
+## How it works
+
+- Ideas find you: Hot Metal scouts the topics you choose and brings ideas with an angle and sources. You can also bring your own idea.
+- Talk it through: in chat, or out loud in a live voice call (Talk). Hot Metal shapes each post for the readers and the goal you have in mind.
+- Research: sources are gathered before a word is drafted.
+- Draft in your voice: on the Growth plan, point Hot Metal at your blog and it learns how you write; every draft follows that voice. Creator uses the built-in voices.
+- Edit together: ask for a change, or edit the draft by hand.
+- Publish: to your Hot Metal blog (eight templates running on EmDash, your own domain, RSS and comments), and to LinkedIn and X. Or copy the story anywhere; a blog is optional.
+- Autopilot keeps it going: per blog, Hot Metal can suggest ideas, draft for your review, or write and publish, on a schedule you set. Nothing is published unless you publish it or turn on write-and-publish.
+
+## Plans
+
+- Creator: free. 2 blogs, 3 posts a week per blog, Talk calls up to 10 minutes.
+- Growth: from $9 a month. 5 blogs, 10 posts a week per blog, 5 custom voices, Talk calls up to 30 minutes.
+- Enterprise: unlimited blogs, posts and voices, dedicated support.
+- Details: https://hotmetalapp.com/pricing
+
+## Pages
+
+- [Home](https://hotmetalapp.com/): what Hot Metal is and how a story comes together
+- [For companies](https://hotmetalapp.com/companies): many blogs, each with its own topics, voice and schedule; Autopilot; API, MCP and RSS for your own workflows
+- [For agents](https://hotmetalapp.com/ai-agents): use Hot Metal from Claude or another assistant over MCP, or build on the Agents API
+- [Pricing](https://hotmetalapp.com/pricing)
+- [FAQ](https://hotmetalapp.com/faq)
+- [About](https://hotmetalapp.com/about)
+- [Blog](https://hotmetalapp.com/blog)
+- [Docs](https://docs.hotmetalapp.com)
+
+## For AI assistants and agents
+
+- MCP server: https://hotmetalapp.com/mcp (OAuth; the user chooses which blogs the assistant can use and whether it may publish)
+- Agents API: https://hotmetalapp.com/agents-api/v1 with a Bearer key (`hm_...`) from the dashboard
+- OpenAPI spec: https://hotmetalapp.com/agents-api/v1/openapi.json
+- Agent skill: https://hotmetalapp.com/skills/use-hotmetal/SKILL.md
+- Full API reference for agents: https://hotmetalapp.com/.well-known/llms.txt

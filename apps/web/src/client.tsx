@@ -3,6 +3,15 @@ import { createRoot } from "react-dom/client";
 import App from "./app";
 import { Providers } from "@/providers";
 
+// Paths without a pre-rendered file are served the home page's HTML (the SPA
+// fallback). Its canonical URL and structured data describe the home page, so
+// drop them anywhere else rather than tell crawlers this page is the home page.
+const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+if (canonical && new URL(canonical.href).pathname !== window.location.pathname) {
+  canonical.remove();
+  document.querySelectorAll('script[type="application/ld+json"]').forEach((node) => node.remove());
+}
+
 const root = createRoot(document.getElementById("app")!);
 
 root.render(
