@@ -38,7 +38,6 @@ Each user can run one or more publications (blogs), each with its own topics, vo
 - Automated discovery of trending content across your topics
 - Configurable schedules: daily at a specific hour, N times per day, or every N days
 - Generates ranked writing ideas with source links and relevance scores
-- Supports webhook notifications when scouting completes
 
 ### Writing & Drafts
 - AI writing agent powered by Claude (Anthropic) with access to web search, news search, and deep research tools
@@ -110,21 +109,16 @@ The Agents API is a REST API that gives AI agents full programmatic access to th
 
 #### Publishing
 - `POST /sessions/:id/publish` — Publish a draft to the CMS
-  - Optional: `slug`, `author`, `tags`, `excerpt` overrides
+  - Required: `slug` (lowercase letters, numbers and hyphens)
+  - Optional: `author`, `tags`, `excerpt` overrides
   - Optional: `publishToLinkedIn`, `publishToTwitter` with custom text
   - Optional: `draftVersion` to publish a specific version (defaults to latest)
 
-#### Custom Domains
-- `POST /publications/:id/domain` — Connect a custom domain to a publication (provide `hostname`)
-- `GET /publications/:id/domain` — Get the current custom domain status for a publication
-- `DELETE /publications/:id/domain` — Remove the custom domain from a publication
-
 #### Content Scout
-- `POST /publications/:id/scout/run` — Trigger the content scout manually
-  - Optional: `webhookUrl` to receive results asynchronously
+- `POST /publications/:id/scout/run` — Trigger the content scout manually. It runs in the background; there is no completion webhook, so list the publication's ideas afterwards.
 
 ### Webhooks
-Async operations (draft generation, scout runs) support webhook delivery:
+Draft generation with a `webhookUrl` delivers its result by webhook:
 - Payloads are signed with HMAC-SHA256 (`X-HotMetal-Signature` header)
 - Webhook URLs must use HTTPS and cannot point to private/internal addresses
 - Retries: up to 3 attempts with exponential backoff
@@ -147,7 +141,7 @@ Here's how an AI agent would use Hot Metal to run a fully automated content oper
      "styleId": "uuid-of-technical-style"
    }
 5. GET /sessions/:id                    # Check draft status
-6. GET /sessions/:id/drafts/1           # Review the draft content
+6. GET /sessions/:id/drafts/:version    # Review the latest draft (currentDraftVersion from step 5)
 7. POST /sessions/:id/publish           # Publish to blog + social
    {
      "slug": "edge-computing-changes-everything",

@@ -20,8 +20,9 @@ The approved design ("One Box", December 2026) is kept as static prototypes in `
 |---|---|---|
 | `/` | `src/marketing/HomePage.tsx` | Hero idea box, "How Hot Metal helps you write", Autopilot ("Blog with consistency"), audience, Talk, voice, blog looks, agents ready, companies teaser, plans, FAQ. The walkthrough plays on its own; picking a step or the play/pause button over its frame pauses it |
 | `/companies` | `src/marketing/CompaniesPage.tsx` | Many blogs, Autopilot per blog, API / MCP / RSS |
-| `/ai-agents` | `src/marketing/AgentsPage.tsx` | MCP connector first, Agents API second |
-| `/pricing`, `/faq`, `/about`, `/blog`, `/analyze`, `/privacy`, `/terms`, sign-in, sign-up | `src/pages/*` | Same shell and tokens, original content (sign-in and sign-up are not pre-rendered) |
+| `/ai-agents` | `src/marketing/AgentsPage.tsx` | MCP connector first, then what agents can do, the five Agents API calls from idea to published post, use cases, importing an archive, safety (scoped connectors, plan limits, signed webhooks), and links to the OpenAPI spec, llms.txt and the agent skill |
+| `/faq` | `src/pages/FaqPage.tsx` | Rewritten for V2 (blogs, stories, voices, Autopilot, Talk). Every answer was checked against the dashboard code and `packages/shared/src/tiers.ts`; the pre-render turns the questions into FAQPage structured data |
+| `/pricing`, `/about`, `/blog`, `/analyze`, `/privacy`, `/terms`, sign-in, sign-up | `src/pages/*` | Same shell and tokens, original content (sign-in and sign-up are not pre-rendered) |
 
 - **The shell:** every public page renders inside `MarketingLayout` (skip link, sticky nav, `<main id="main">`, footer).
 - **Styling:**

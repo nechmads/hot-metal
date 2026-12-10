@@ -130,10 +130,10 @@ export const pages: PageConfig[] = [
     component: "FaqPage",
     title: "FAQ: Hot Metal",
     description:
-      "Answers about Hot Metal: how writing works, ideas and scouting, publishing to your blog and LinkedIn, running several blogs, feeds and owning your content.",
+      "Answers about Hot Metal: how writing a story works, Talk, learning your voice, Autopilot, publishing to your blog, LinkedIn and X, plans, the API and your content.",
     ogTitle: "Hot Metal FAQ",
     ogDescription:
-      "How writing, ideas, publishing and your blog work in Hot Metal.",
+      "How writing, Talk, your voice, Autopilot and publishing work in Hot Metal.",
     sitemapPriority: 0.6,
   },
   {
