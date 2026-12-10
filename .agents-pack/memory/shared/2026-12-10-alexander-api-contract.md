@@ -32,10 +32,14 @@ snake_case. Unknown fields are silently dropped, and bad enum values return a
   words, otherwise Serper) and does not fall back when that provider fails. When
   Exa runs out of credits, most agent searches fail with a 500, but short
   queries still work.
-- `/research`: levels are `fast|standard|deep`. `standard` and `deep` return
-  `201 {job_id, status_url, result_url}` (an async job), not
-  `{answer, citations}`. As of 2026-12-10, `research_topic` still assumes the
-  synchronous shape and crashes on `citations.slice`.
+- `/research`: levels are `fast|standard|deep`. Only `fast` answers in one
+  call. `standard` and `deep` return `201 {job_id, status_url, result_url}`;
+  the job never receives the level, so `budgets.time_seconds` is the only thing
+  that bounds it (without one it ran 6.3 min). The job checks the budget only
+  between iterations, and one page batch can take up to 5 min, so cancelling
+  early loses the answer. `research_topic` polls the job
+  (`AlexanderApi.waitForResearchJob`); voice mode, auto-write and delegated MCP
+  turns are `fast` only (`quickResearchOnly`), because they can't wait minutes.
 
 The client throws away Alexander's error body, so the agent sees only the HTTP
 status. To get the real error message, repeat the call with curl using
@@ -43,4 +47,4 @@ status. To get the real error message, repeat the call with curl using
 
 ## Evidence
 
-- Live calls on 2026-12-10, plus commit `98ac1b3` (the crawl and search param fix).
+- Live calls on 2026-12-10 (fast took 13 s; standard with a 150 s budget took 212 s), commit `98ac1b3` (crawl/search params), and `packages/shared/test/alexander-research-job.spec.ts`.

@@ -24,7 +24,9 @@ export function createToolSet(agent: WriterAgent, { images }: ToolSetOptions) {
 export function createAutoWriteToolSet(agent: WriterAgent, { images }: ToolSetOptions, trigger: 'agent' | 'scout' = 'scout') {
   return {
     ...createDraftTools(agent),
-    ...createResearchTools(agent),
+    // Auto-write runs under a 9-minute limit, and delegated turns answer another
+    // agent's MCP call: neither can wait out a multi-minute research job.
+    ...createResearchTools(agent, { quickResearchOnly: true }),
     ...createWritingTools(agent),
     ...(images ? createImageTools(agent, trigger) : {}),
   }

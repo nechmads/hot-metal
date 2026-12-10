@@ -1012,7 +1012,8 @@ export class WriterAgent extends AIChatAgent<Env, WriterAgentState> {
       // Checked on every lookup, not once per call: another tab may have written one since.
       const revising = !!this.getCurrentDraft();
       const tools = pickTalkTools(
-        createResearchTools(this),
+        // A live call can't sit silent for minutes, so voice mode only gets fast research.
+        createResearchTools(this, { quickResearchOnly: true }),
         revising ? createDraftTools(this) : null,
       );
       return await runTalkBackend({

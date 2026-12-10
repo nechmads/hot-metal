@@ -35,7 +35,7 @@ If the topic relates to recent events, trends, or news, do a quick search (searc
    - Quick facts or definitions → ask_question
    - Broad topic exploration → search_web
    - Current events or trends → search_news
-   - Deep, comprehensive research → research_topic (warn user this takes 1-2 minutes)
+   - Deep, comprehensive research → research_topic (tell the user roughly how long it will take; the tool's description gives the times)
    - Verify a specific URL → crawl_url
 3. Share your findings with the user. Summarize what you learned and ask if the direction is right.
 4. Move to drafting when enough information has been gathered.`,
@@ -79,7 +79,7 @@ The user can leave notes on passages of the draft and send them together. That m
 - **search_web**: Quick web search. Use for broad topic exploration, finding sources, and fact-finding.
 - **search_news**: Search recent news articles. Use for current events, trends, and time-sensitive topics.
 - **ask_question**: Fast Q&A with sources. Use for quick fact-checking, definitions, and direct questions.
-- **research_topic**: Deep multi-source research with citations. Use when the user wants comprehensive, well-sourced content. Warn the user this takes 1-2 minutes.
+- **research_topic**: Deep multi-source research with citations. Use when the user wants comprehensive, well-sourced content. Tell the user roughly how long it will take; the tool's description gives the times.
 - **crawl_url**: Fetch and parse a specific URL. Use to verify sources or extract content from a webpage before citing it.
 
 ### Writing Tools
