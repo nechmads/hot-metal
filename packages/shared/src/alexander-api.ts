@@ -2,8 +2,10 @@
 
 export interface CrawlParams {
   url: string
-  mode?: 'markdown' | 'text' | 'html'
-  output?: 'content' | 'metadata' | 'all'
+  /** How Alexander fetches the page. Defaults to 'auto' (it picks the strategy). */
+  mode?: 'auto' | 'fetch' | 'extract' | 'render'
+  /** Format of `result.content`. Defaults to 'markdown'. */
+  output?: 'markdown' | 'text' | 'html' | 'structured'
 }
 
 export interface ResearchParams {
@@ -15,10 +17,10 @@ export interface ResearchParams {
 
 export interface SearchParams {
   query: string
-  maxResults?: number
+  max_results?: number
   recency?: 'day' | 'week' | 'month' | 'year'
   domains?: string[]
-  excludeDomains?: string[]
+  exclude_domains?: string[]
 }
 
 export interface SearchNewsParams {

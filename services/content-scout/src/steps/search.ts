@@ -26,7 +26,7 @@ export async function searchForContent(
       const web = await cachedSearch(
         cache,
         `web:${searchQuery}`,
-        () => alexander.search({ query: searchQuery, maxResults: 5, recency: 'week' }),
+        () => alexander.search({ query: searchQuery, max_results: 5, recency: 'week' }),
       )
 
       return {

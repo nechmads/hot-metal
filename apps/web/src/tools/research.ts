@@ -24,7 +24,7 @@ export function createResearchTools(agent: WriterAgent) {
       try {
         transitionToResearching(agent)
 
-        const result = await client.crawl({ url, mode: 'markdown', output: 'all' })
+        const result = await client.crawl({ url, output: 'markdown' })
 
         const trimmedContent = result.result.content.length > 3000
           ? result.result.content.slice(0, 3000) + '\n\n[Content truncated — first 3000 characters shown]'
@@ -92,7 +92,7 @@ export function createResearchTools(agent: WriterAgent) {
       'Search the web for information relevant to the blog post topic. Returns search results with titles, URLs, and snippets. Use for quick fact-finding and discovering relevant sources.',
     inputSchema: z.object({
       query: z.string().describe('The search query'),
-      maxResults: z.number().default(5).describe('Maximum number of results to return'),
+      maxResults: z.number().int().min(1).max(50).default(5).describe('Maximum number of results to return (1-50)'),
       recency: z.enum(['day', 'week', 'month', 'year']).optional().describe('Filter results by recency'),
     }),
     execute: async ({ query, maxResults, recency }) => {
@@ -100,7 +100,7 @@ export function createResearchTools(agent: WriterAgent) {
       try {
         transitionToResearching(agent)
 
-        const result = await client.search({ query, maxResults, recency })
+        const result = await client.search({ query, max_results: maxResults, recency })
 
         const results = result.results.map((r) => ({
           title: r.title,
@@ -128,7 +128,7 @@ export function createResearchTools(agent: WriterAgent) {
       'Search for recent news articles on a topic. Use this for time-sensitive topics, current events, and when the user wants up-to-date information.',
     inputSchema: z.object({
       query: z.string().describe('The news search query'),
-      maxResults: z.number().default(5).describe('Maximum number of results to return'),
+      maxResults: z.number().int().min(1).max(50).default(5).describe('Maximum number of results to return (1-50)'),
       recency: z.enum(['day', 'week', 'month', 'year']).optional().describe('Filter by recency'),
     }),
     execute: async ({ query, maxResults, recency }) => {
