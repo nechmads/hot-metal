@@ -3,13 +3,30 @@ import { z } from 'zod'
 import { AlexanderApi, logger } from '@hotmetal/shared'
 import type { WriterAgent } from '../agent/writer-agent'
 
+/** How long Alexander may research before it must write its answer. */
+const RESEARCH_TIME_BUDGET_SECONDS = { standard: 150, deep: 360 } as const
+/**
+ * Extra wait past the budget. A job only checks its budget between iterations,
+ * and one batch of page reads can hold it for up to 5 minutes, after which it
+ * still writes the answer. Cancelling never yields an answer, so wait it out.
+ */
+const RESEARCH_WAIT_GRACE_SECONDS = 300
+
+export interface ResearchToolOptions {
+  /**
+   * Only fast research (about a minute). For callers that can't wait minutes:
+   * voice mode answers a live call, and auto-write runs under a 9-minute limit.
+   */
+  quickResearchOnly?: boolean
+}
+
 function transitionToResearching(agent: WriterAgent): void {
   if (agent.state.writingPhase === 'interviewing') {
     agent.setWritingPhase('researching')
   }
 }
 
-export function createResearchTools(agent: WriterAgent) {
+export function createResearchTools(agent: WriterAgent, { quickResearchOnly = false }: ResearchToolOptions = {}) {
   const env = agent.getEnv()
   const client = new AlexanderApi(env.ALEXANDER_API_URL, env.ALEXANDER_API_KEY)
 
@@ -24,7 +41,7 @@ export function createResearchTools(agent: WriterAgent) {
       try {
         transitionToResearching(agent)
 
-        const result = await client.crawl({ url, mode: 'markdown', output: 'all' })
+        const result = await client.crawl({ url, output: 'markdown' })
 
         const trimmedContent = result.result.content.length > 3000
           ? result.result.content.slice(0, 3000) + '\n\n[Content truncated — first 3000 characters shown]'
@@ -48,35 +65,57 @@ export function createResearchTools(agent: WriterAgent) {
   })
 
   const research_topic = tool({
-    description:
-      'Perform deep multi-source research on a topic. This is the most thorough research tool — it searches multiple sources, synthesizes findings, and returns an answer with citations. Takes 1-2 minutes to complete. Use for comprehensive research when the user wants well-sourced, in-depth content.',
+    description: quickResearchOnly
+      ? 'Perform multi-source research on a topic: it searches, reads the sources, synthesizes findings, and returns an answer with citations. Takes about a minute. Use when a question needs more than a single fact.'
+      : 'Perform multi-source research on a topic. This is the most thorough research tool — it searches multiple sources, reads them, synthesizes findings, and returns an answer with citations. Levels: fast (about a minute), standard (usually 3-5 minutes, at most about 8), deep (usually under 8 minutes, at most about 11). Use for comprehensive research when the user wants well-sourced, in-depth content, and tell the user how long it will take.',
     inputSchema: z.object({
       question: z.string().describe('The research question to investigate'),
-      level: z.enum(['basic', 'standard', 'deep']).default('standard').describe('Research depth: basic (quick), standard (balanced), deep (thorough)'),
-      seedUrls: z.array(z.string()).optional().describe('Optional seed URLs to include in research'),
+      level: quickResearchOnly
+        ? z.enum(['fast']).default('fast').describe('Only fast research is available here')
+        : z.enum(['fast', 'standard', 'deep']).default('standard').describe('Research depth: fast (quick answer), standard (balanced), deep (most thorough, slowest)'),
+      seedUrls: z.array(z.string().url()).optional().describe('Optional seed URLs to include in research'),
     }),
-    execute: async ({ question, level, seedUrls }) => {
+    execute: async ({ question, level, seedUrls }, { abortSignal }) => {
       logger('web').info('research_topic called', { component: 'research', question, level })
       try {
         transitionToResearching(agent)
 
-        const result = await client.research({
-          question,
-          level,
-          seed_urls: seedUrls,
-        })
+        const params = { question, seed_urls: seedUrls }
+        let result
+        if (level === 'fast') {
+          result = await client.researchFast(params, abortSignal)
+        } else {
+          // Alexander ignores the level inside a job, so the time budget is what
+          // makes standard and deep differ. Jobs check it between iterations and
+          // then write the answer, so allow a few minutes past it before giving up.
+          const budgetSeconds = RESEARCH_TIME_BUDGET_SECONDS[level]
+          const job = await client.startResearchJob(
+            { ...params, level, budgets: { time_seconds: budgetSeconds } },
+            abortSignal,
+          )
+          logger('web').info('research_topic job started', { component: 'research', jobId: job.job_id, level })
+          result = await client.waitForResearchJob(job.job_id, {
+            timeoutMs: (budgetSeconds + RESEARCH_WAIT_GRACE_SECONDS) * 1000,
+            signal: abortSignal,
+          })
+        }
 
-        const topCitations = result.citations.slice(0, 10).map((c) => ({
+        const citations = result.citations ?? []
+        const topCitations = citations.slice(0, 10).map((c) => ({
           url: c.url,
           title: c.title ?? null,
           snippet: c.snippet ? (c.snippet.length > 200 ? c.snippet.slice(0, 200) + '...' : c.snippet) : null,
         }))
 
+        if (!result.answer) {
+          return { success: false, error: 'Research finished without an answer' }
+        }
+
         return {
-          success: result.success,
+          success: true,
           answer: result.answer,
           citations: topCitations,
-          totalCitations: result.citations.length,
+          totalCitations: citations.length,
         }
       } catch (error) {
         return {
@@ -92,7 +131,7 @@ export function createResearchTools(agent: WriterAgent) {
       'Search the web for information relevant to the blog post topic. Returns search results with titles, URLs, and snippets. Use for quick fact-finding and discovering relevant sources.',
     inputSchema: z.object({
       query: z.string().describe('The search query'),
-      maxResults: z.number().default(5).describe('Maximum number of results to return'),
+      maxResults: z.number().int().min(1).max(50).default(5).describe('Maximum number of results to return (1-50)'),
       recency: z.enum(['day', 'week', 'month', 'year']).optional().describe('Filter results by recency'),
     }),
     execute: async ({ query, maxResults, recency }) => {
@@ -100,7 +139,7 @@ export function createResearchTools(agent: WriterAgent) {
       try {
         transitionToResearching(agent)
 
-        const result = await client.search({ query, maxResults, recency })
+        const result = await client.search({ query, max_results: maxResults, recency })
 
         const results = result.results.map((r) => ({
           title: r.title,
@@ -128,7 +167,7 @@ export function createResearchTools(agent: WriterAgent) {
       'Search for recent news articles on a topic. Use this for time-sensitive topics, current events, and when the user wants up-to-date information.',
     inputSchema: z.object({
       query: z.string().describe('The news search query'),
-      maxResults: z.number().default(5).describe('Maximum number of results to return'),
+      maxResults: z.number().int().min(1).max(50).default(5).describe('Maximum number of results to return (1-50)'),
       recency: z.enum(['day', 'week', 'month', 'year']).optional().describe('Filter by recency'),
     }),
     execute: async ({ query, maxResults, recency }) => {

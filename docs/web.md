@@ -124,7 +124,7 @@ Tools available to the LLM during conversation:
 | `search_web` | Web search via Alexander AI |
 | `search_news` | News search via Alexander AI |
 | `ask_question` | Fast Q&A via Alexander AI |
-| `research_topic` | Deep multi-source research via Alexander AI |
+| `research_topic` | Multi-source research with citations via Alexander AI. `fast` answers in one call; `standard`/`deep` start an Alexander job with a 150 s / 360 s time budget, which the tool polls (up to budget + 300 s; failed status checks are retried) and cancels on timeout or when the chat is stopped. Voice mode, auto-write and delegated MCP turns only get `fast` (`quickResearchOnly`) |
 | `crawl_url` | Fetch and parse a URL via Alexander AI |
 | `generate_title` | Generate title alternatives |
 | `generate_image` | Make one image (Nano Banana 3) for inside the article; only when the story's blog allows it (`writerImagesEnabled`) |
