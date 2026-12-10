@@ -8,7 +8,7 @@ import { ArrowRight, Check, FaqMark } from './icons'
 import { Autopilot } from './home/Autopilot'
 import { HowItWorks } from './home/HowItWorks'
 import { IdeaBox } from './home/IdeaBox'
-import { BlogLooks, TalkSection, VoiceSection } from './home/Scenes'
+import { AgentsReady, BlogLooks, TalkSection, VoiceSection } from './home/Scenes'
 import { SignupSheet } from './home/SignupSheet'
 
 const FAQ = [
@@ -92,15 +92,12 @@ export function HomePage() {
       <TalkSection />
       <VoiceSection />
       <BlogLooks />
+      <AgentsReady />
 
-      {/* Two light teasers: assistants and companies */}
-      <section className="sec ways-sec" aria-label="More ways to use Hot Metal">
+      {/* A light teaser for companies */}
+      <section className="sec ways-sec" aria-label="Hot Metal for companies">
         <div className="wrap">
-          <div className="ways">
-            <Rv className="way" id="assistant">
-              <p className="way-line">Connect Claude, then say “Start a story in Hot Metal about…”</p>
-              <Link className="link" to="/ai-agents">Hot Metal for agents <ArrowRight /></Link>
-            </Rv>
+          <div className="ways one">
             <Rv className="way" id="companies">
               <p className="way-line">Many blogs, each with its own topics, voice and schedule.</p>
               <Link className="link" to="/companies">Hot Metal for companies <ArrowRight /></Link>

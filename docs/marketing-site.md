@@ -6,7 +6,7 @@ The public pages of `hotmetalapp.com` (everything outside `/dashboard`) live in 
 
 - Headline: **The best way to write and publish in your own voice.**
 - Secondary line: **The blogging platform for the AI era.** It is the home page's `<title>` and its closing heading.
-- The site is written for the person writing, not for the agent. Agents get their own page (`/ai-agents`), and companies get `/companies`.
+- The site is written for the person writing, not for the agent. The home page has one short "Agents ready" section (MCP connector, Agents API, agent skill) that links to the full `/ai-agents` page; companies get `/companies`.
 - Copy rules the design follows:
   - no small text above a heading (no eyebrows or kickers);
   - never "partner" or "writing partner": say Hot Metal;
@@ -18,7 +18,7 @@ The approved design ("One Box", December 2026) is kept as static prototypes in `
 
 | Path | Component | Notes |
 |---|---|---|
-| `/` | `src/marketing/HomePage.tsx` | Hero idea box, "How Hot Metal helps you write", Autopilot, audience, Talk, voice, blog looks, plans, FAQ |
+| `/` | `src/marketing/HomePage.tsx` | Hero idea box, "How Hot Metal helps you write", Autopilot ("Blog with consistency"), audience, Talk, voice, blog looks, agents ready, companies teaser, plans, FAQ. The walkthrough plays on its own; picking a step or the play/pause button over its frame pauses it |
 | `/companies` | `src/marketing/CompaniesPage.tsx` | Many blogs, Autopilot per blog, API / MCP / RSS |
 | `/ai-agents` | `src/marketing/AgentsPage.tsx` | MCP connector first, Agents API second |
 | `/pricing`, `/faq`, `/about`, `/blog`, `/analyze`, `/privacy`, `/terms`, sign-in, sign-up | `src/pages/*` | Same shell and tokens, original content (sign-in and sign-up are not pre-rendered) |

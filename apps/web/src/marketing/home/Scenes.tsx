@@ -3,8 +3,10 @@
  * in view, and rests when it scrolls away.
  */
 import { useEffect, useRef, useState, type FocusEvent, type RefObject } from 'react'
+import { Link } from 'react-router'
 import { Rv } from '../Rv'
 import { cx, useInView, useReducedMotion, useReveal } from '../hooks'
+import { ArrowRight, Check } from '../icons'
 import { LOOKS } from './looks'
 
 /** A moment's wrapper state: revealed once, and "on" whenever at least 30% is in view. */
@@ -83,7 +85,7 @@ export function VoiceSection() {
       <div className="wrap">
         <Rv className="head">
           <h2 id="voice-h">Your ideas, your voice.</h2>
-          <p className="ans">Hot Metal learns your voice from what you’ve already published, and keeps learning from every edit and conversation. Included in Growth.</p>
+          <p className="ans">Hot Metal learns your voice from what you’ve already published, and keeps learning from every edit and conversation.</p>
         </Rv>
         <div ref={ref} className={cx('scene sc-voice vs', className)}>
           <p className="vs-gen"><del className="cl">In today’s fast-paced digital landscape, choosing the right price is crucial to your product’s long-term success.</del></p>
@@ -151,8 +153,8 @@ export function BlogLooks() {
     <section className="sec" id="blog" aria-labelledby="blog-h">
       <div className="wrap">
         <Rv className="head">
-          <h2 id="blog-h">Choose a beautiful blog.</h2>
-          <p className="ans">Eight templates, all running on EmDash, the modern blogging platform. Your own domain, RSS and comments included.</p>
+          <h2 id="blog-h">Choose the look and feel of your blog.</h2>
+          <p className="ans">Beautiful templates to choose from, all running on EmDash, the modern blogging platform. Your own domain, RSS and comments included.</p>
         </Rv>
         <div
           ref={ref}
@@ -184,6 +186,45 @@ export function BlogLooks() {
                   {l.name}
                 </button>
               </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** The three ways in, as the /ai-agents page and .well-known/llms.txt describe them. */
+const AGENT_WAYS = [
+  { name: 'MCP connector', who: 'Claude and any MCP assistant' },
+  { name: 'Agents API', who: 'Your own agents and workflows' },
+  { name: 'Agent skill', who: 'Assistants that read skills' },
+]
+
+/**
+ * Agents ready: an assistant starting a story in Hot Metal (a request, the
+ * Hot Metal tool call, the reply), and the three ways any agent connects.
+ */
+export function AgentsReady() {
+  const ref = useRef<HTMLDivElement>(null)
+  const { className } = useScene(ref)
+  return (
+    <section className="sec" id="agents" aria-labelledby="agents-h">
+      <div className="wrap split flip">
+        <Rv className="txt">
+          <h2 id="agents-h">Agents ready.</h2>
+          <p className="ans">Hot Metal is AI native, so any agent can connect to it easily. Add Claude or any MCP assistant in a minute and choose what it may touch, or plug your own agents into the API. They start stories, draft and publish for you.</p>
+          <p className="more"><Link className="link" to="/ai-agents">Hot Metal for agents <ArrowRight /></Link></p>
+        </Rv>
+        <div ref={ref} className={cx('scene sc-agents surf ag', className)}>
+          <div className="ag-chat">
+            <p className="bub me"><span className="sr">You: </span>Start a story in Hot Metal about pricing my first product.</p>
+            <p className="ag-tool"><span className="ok"><Check small={false} /></span>Hot Metal · draft started in Field Notes</p>
+            <p className="bub them"><span className="sr">Assistant: </span>Your draft is ready. Want me to publish it?</p>
+          </div>
+          <ul className="ag-ways" aria-label="Ways to connect">
+            {AGENT_WAYS.map((w) => (
+              <li key={w.name}><b>{w.name}</b><span>{w.who}</span></li>
             ))}
           </ul>
         </div>
