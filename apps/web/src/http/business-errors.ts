@@ -23,8 +23,7 @@ export function businessErrorResponse(error: Error, c: Context<AppEnv>, surface:
     const tier = typeof details.tier === 'string' ? details.tier : quota.tier ?? 'creator'
     const limit = typeof details.limit === 'number' ? details.limit : quota.limit
     const current = typeof details.current === 'number' ? details.current : quota.current
-    if (error instanceof TopicQuotaExceededError) message = `${surface === 'agents' ? 'Free' : getTierDisplayName(tier)} plan allows up to ${limit} topics per publication`
-    else if (surface === 'dashboard') message = message.replace(/^Free plan/, `${getTierDisplayName(tier)} plan`)
+    if (error instanceof TopicQuotaExceededError) message = `${getTierDisplayName(tier)} plan allows up to ${limit} topics per publication`
     Object.assign(body, { error: message, code: error.code, limit, current, upgradeEmail: UPGRADE_EMAIL })
   }
   if ('sessionId' in details && (typeof details.sessionId === 'string' || details.sessionId === null)) body.sessionId = details.sessionId

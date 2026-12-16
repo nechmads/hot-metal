@@ -198,7 +198,7 @@ export function McpConsentPage() {
                 Connect {details.clientName} to Hot Metal
               </h1>
               <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-muted)] dark:text-gray-400">
-                Choose what this assistant can do and which publications it can
+                Choose what this assistant can do and which blogs it can
                 access.
               </p>
               <div className="mt-4 rounded-lg border border-[var(--color-border-default)] px-4 py-3 text-sm">
@@ -246,8 +246,8 @@ export function McpConsentPage() {
                     </span>
                   </span>
                   <span className="mt-1 block text-xs leading-relaxed text-[var(--color-text-muted)] dark:text-gray-400">
-                    View content in the publications you choose and unassigned
-                    writing sessions this connection creates.
+                    View content in the blogs you choose, and stories not yet
+                    on a blog that this connection starts.
                   </span>
                 </span>
               </label>
@@ -276,7 +276,7 @@ export function McpConsentPage() {
                 <span>
                   <span className="text-sm font-medium">Publish content</span>
                   <span className="mt-1 block text-xs leading-relaxed text-[var(--color-text-muted)] dark:text-gray-400">
-                    Publish posts and update posts saved to your publication.
+                    Publish stories to your blogs and update live posts.
                   </span>
                 </span>
               </label>
@@ -286,7 +286,7 @@ export function McpConsentPage() {
                     Optional social sharing
                   </legend>
                   <p className="text-xs leading-relaxed text-[var(--color-text-muted)] dark:text-gray-400">
-                    Shares content from allowed publications using your LinkedIn or X
+                    Shares posts from the blogs you allow using your LinkedIn or X
                     account connected in Settings.
                   </p>
                   {(
@@ -320,7 +320,7 @@ export function McpConsentPage() {
               className="space-y-3"
             >
               <legend className="mb-3 text-base font-semibold">
-                Publication access
+                Blog access
               </legend>
               <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
                 <input
@@ -331,7 +331,7 @@ export function McpConsentPage() {
                   onChange={() => setPublicationMode('selected')}
                   className={`${checkbox} ${focus}`}
                 />
-                Only publications I select
+                Only blogs I select
               </label>
               <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
                 <input
@@ -343,9 +343,9 @@ export function McpConsentPage() {
                   className={`${checkbox} ${focus}`}
                 />
                 <span>
-                  All current and future publications
+                  All current and future blogs
                   <span className="mt-1 block text-xs text-[var(--color-text-muted)] dark:text-gray-400">
-                    Includes publications you create later.
+                    Includes blogs you start later.
                   </span>
                 </span>
               </label>
@@ -385,12 +385,12 @@ export function McpConsentPage() {
                 className="text-xs leading-relaxed text-[var(--color-text-muted)] dark:text-gray-400"
               >
                 {publicationMode === 'all'
-                  ? 'The permissions above apply to every publication you own.'
+                  ? 'The permissions above apply to every blog you own.'
                   : details.publications.length === 0
-                    ? 'You have no publications yet. Choose all publications to include future ones, or cancel.'
+                    ? 'You have no blogs yet. Choose all blogs to include future ones, or cancel.'
                     : publicationIds.length === 0
-                      ? 'Select at least one publication to continue.'
-                      : `${publicationIds.length} publication${publicationIds.length === 1 ? '' : 's'} selected. New publications won’t be added automatically.`}
+                      ? 'Select at least one blog to continue.'
+                      : `${publicationIds.length} blog${publicationIds.length === 1 ? '' : 's'} selected. New blogs won’t be added automatically.`}
               </p>
             </fieldset>
 

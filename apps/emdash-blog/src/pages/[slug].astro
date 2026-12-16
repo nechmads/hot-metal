@@ -6,6 +6,7 @@ import { blogEnv } from '../lib/runtime';
 import { sanitizeCmsContent } from '../lib/sanitize';
 import { formatDate } from '../lib/format';
 import PostPage from '../components/PostPage.astro';
+import { feedDiscoveryUrl } from '../lib/feeds';
 
 const turnstileSiteKey = blogEnv.TURNSTILE_SITE_KEY ?? '';
 const { slug } = Astro.params;
@@ -136,7 +137,7 @@ function extractTwitterHandle(url: string): string | undefined {
   {canonicalUrl}
   ogType="article"
   {jsonLd}
-  rssUrl={`${canonicalBase}/rss`}
+  rssUrl={feedDiscoveryUrl(canonicalBase, branding)}
   articlePublishedTime={post.publishedAt}
   articleModifiedTime={post.updatedAt}
   articleAuthor={post.author}

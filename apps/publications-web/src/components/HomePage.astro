@@ -7,6 +7,7 @@
 import type { Post } from '@hotmetal/content-core';
 import type { PublicationBranding } from '../dl/publication';
 import { HOME_POST_LIMIT } from '../lib/post-utils';
+import { feedDiscoveryUrl } from '../lib/feeds';
 
 // Starter template
 import StarterBaseLayout from '../templates/starter/layouts/BaseLayout.astro';
@@ -86,7 +87,7 @@ const layoutProps = {
   canonicalUrl: baseUrl,
   accentColor: branding.accentColor,
   jsonLd,
-  rssUrl: `${baseUrl}/rss`,
+  rssUrl: feedDiscoveryUrl(baseUrl, branding),
 };
 ---
 

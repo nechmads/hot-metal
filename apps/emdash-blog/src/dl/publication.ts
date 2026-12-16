@@ -31,6 +31,10 @@ export interface PublicationBranding {
   templateId: string;
   /** Whether the comment feature is enabled for this publication. */
   commentsEnabled: boolean;
+  /** Whether `/rss/full` and `/atom/full` (whole posts) are served. */
+  feedFullEnabled: boolean;
+  /** Whether `/rss` and `/atom` (excerpts) are served. */
+  feedPartialEnabled: boolean;
 }
 
 function brandingFromPublication(publication: Publication): PublicationBranding {
@@ -46,6 +50,8 @@ function brandingFromPublication(publication: Publication): PublicationBranding 
     metaDescription: publication.metaDescription,
     templateId: publication.templateId,
     commentsEnabled: publication.commentsEnabled,
+    feedFullEnabled: publication.feedFullEnabled,
+    feedPartialEnabled: publication.feedPartialEnabled,
   };
 }
 
@@ -67,6 +73,8 @@ function fallbackBranding(): PublicationBranding {
     metaDescription: blogEnv.PUBLICATION_DESCRIPTION ?? null,
     templateId: blogEnv.PUBLICATION_TEMPLATE ?? 'starter',
     commentsEnabled: false,
+    feedFullEnabled: true,
+    feedPartialEnabled: true,
   };
 }
 

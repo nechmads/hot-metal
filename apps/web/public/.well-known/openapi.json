@@ -2035,8 +2035,7 @@
             "enum": [
               "draft.ready",
               "draft.published",
-              "draft.failed",
-              "scout.completed"
+              "draft.failed"
             ]
           },
           "sessionId": {

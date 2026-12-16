@@ -10,7 +10,7 @@ Hot Metal has two ways in for software:
 - **Assistants (MCP).** Claude, ChatGPT and other MCP assistants connect at `https://hotmetalapp.com/mcp` and sign in with OAuth. You choose which blogs they reach and whether they may write, publish or share. No API key is involved. See [Connect an assistant](/assistants/connect) and [What assistants can do](/assistants/what-assistants-can-do).
 - **The Agents API.** A REST API for your own scripts and apps, authenticated with an API key. It can manage blogs and topics, find ideas, generate and publish drafts, and bring in posts you already wrote. The rest of this page covers it.
 
-Both use the same rules underneath: the same plan limits (with one exception: API keys can set the several-times-a-day Autopilot schedule on any plan), and the same checks on what belongs to you.
+Both use the same rules underneath: the same plan limits and the same checks on what belongs to you.
 
 The full machine-readable contract is the [OpenAPI spec](https://hotmetalapp.com/agents-api/v1/openapi.json). In the API, a blog is called a **publication** and a story a **session**.
 
@@ -79,7 +79,7 @@ Quota errors include additional fields to help you understand usage limits. Buil
 
 ```json
 {
-  "error": "Free plan allows up to 2 publications",
+  "error": "Creator plan allows up to 2 publications",
   "code": "QUOTA_EXCEEDED",
   "limit": 2,
   "current": 2,

@@ -5,6 +5,7 @@
  * Also update PostPage.astro and NotFoundPage.astro switchers.
  */
 import { SEARCH_PATH } from '../lib/site-routes';
+import { feedDiscoveryUrl } from '../lib/feeds';
 import type { Post } from '@hotmetal/content-core';
 import type { PublicationBranding } from '../dl/publication';
 import { HOME_POST_LIMIT } from '../lib/post-utils';
@@ -87,7 +88,7 @@ const layoutProps = {
   canonicalUrl: baseUrl,
   accentColor: branding.accentColor,
   jsonLd,
-  rssUrl: `${baseUrl}/rss`,
+  rssUrl: feedDiscoveryUrl(baseUrl, branding),
 };
 ---
 

@@ -25,6 +25,10 @@ export interface PublicationBranding {
   socialLinks: SocialLinks | null
   metaDescription: string | null
   templateId: string
+  /** Whether `/rss/full` and `/atom/full` (whole posts) are served. */
+  feedFullEnabled: boolean
+  /** Whether `/rss` and `/atom` (excerpts) are served. */
+  feedPartialEnabled: boolean
 }
 
 export async function getPublicationBySlug(
@@ -46,5 +50,7 @@ export function getPublicationBranding(publication: Publication): PublicationBra
     socialLinks: sanitizeSocialLinks(publication.socialLinks),
     metaDescription: publication.metaDescription,
     templateId: publication.templateId,
+    feedFullEnabled: publication.feedFullEnabled,
+    feedPartialEnabled: publication.feedPartialEnabled,
   }
 }

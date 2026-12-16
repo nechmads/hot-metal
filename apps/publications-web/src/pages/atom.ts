@@ -2,6 +2,7 @@ import type { APIContext } from 'astro';
 import { env } from 'cloudflare:workers';
 import { resolvePublicationForPage } from '../lib/resolve-or-redirect';
 import { listPublishedPosts } from '../dl/posts';
+import { excerptFeedOff } from '../lib/feeds';
 
 function escapeXml(str: string): string {
   return str
@@ -20,6 +21,10 @@ export async function GET(context: APIContext): Promise<Response> {
   }
 
   const { publication, canonicalBase: baseUrl } = resolved;
+  // "Feed with excerpts" is off: send readers to the full-post feed, if on.
+  if (!publication.feedPartialEnabled) {
+    return excerptFeedOff(baseUrl, 'atom', publication);
+  }
   if (!publication.cmsPublicationId) {
     return new Response('Publication not found', { status: 404 });
   }

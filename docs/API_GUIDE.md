@@ -240,12 +240,12 @@ Topic failure contracts:
   dashboard `Topic not found`. Public failures include `code: "NOT_FOUND"`;
   dashboard failures contain only `error`. A guessed ID does not grant access.
 - **403 on create:** quota checks use the current user's tier and active-topic
-  count. Creator permits 3; Growth/Enterprise have no topic-count cap. Existing
-  public wording says `Free plan`; dashboard wording says `Creator plan`.
+  count. Creator permits 3; Growth/Enterprise have no topic-count cap. Both
+  surfaces name the plan (`Creator plan …`); match on `code`, not the text.
 
 ```json
 {
-  "error": "Free plan allows up to 3 topics per publication",
+  "error": "Creator plan allows up to 3 topics per publication",
   "code": "QUOTA_EXCEEDED",
   "limit": 3,
   "current": 3,

@@ -1258,7 +1258,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"error\": \"Free plan allows up to 3 topics per publication\",\n  \"code\": \"QUOTA_EXCEEDED\",\n  \"limit\": 3,\n  \"current\": 3,\n  \"upgradeEmail\": \"hello@hotmetalapp.com\"\n}",
+              "body": "{\n  \"error\": \"Creator plan allows up to 3 topics per publication\",\n  \"code\": \"QUOTA_EXCEEDED\",\n  \"limit\": 3,\n  \"current\": 3,\n  \"upgradeEmail\": \"hello@hotmetalapp.com\"\n}",
               "_postman_previewlanguage": "json"
             },
             {

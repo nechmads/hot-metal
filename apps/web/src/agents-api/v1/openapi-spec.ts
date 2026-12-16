@@ -495,12 +495,12 @@ export const openapiSpec = {
 					403: {
 						...quotaErrorResponse,
 						description:
-							'Active-topic creation quota exceeded. Returns error, code QUOTA_EXCEEDED, limit, current, and upgradeEmail. Legacy public wording says Free plan for the Creator tier.',
+							'Active-topic creation quota exceeded. Returns error, code QUOTA_EXCEEDED, limit, current, and upgradeEmail.',
 						content: {
 							'application/json': {
 								schema: { $ref: '#/components/schemas/QuotaErrorResponse' },
 								example: {
-									error: 'Free plan allows up to 3 topics per publication',
+									error: 'Creator plan allows up to 3 topics per publication',
 									code: 'QUOTA_EXCEEDED',
 									limit: 3,
 									current: 3,
@@ -1480,7 +1480,6 @@ export const openapiSpec = {
 							'draft.ready',
 							'draft.published',
 							'draft.failed',
-							'scout.completed',
 						],
 					},
 					sessionId: { type: 'string', format: 'uuid' },

@@ -1,4 +1,5 @@
 import {
+  getTierDisplayName,
   getTierLimits,
   isUnlimited,
   validateWebhookUrl,
@@ -231,7 +232,7 @@ export class GenerationQuotaError extends BusinessError {
     public readonly tier = 'creator',
   ) {
     super(
-      `Free plan allows up to ${limit} posts per week per publication`,
+      `${getTierDisplayName(tier)} plan allows up to ${limit} posts per week per publication`,
       'QUOTA_EXCEEDED',
     )
   }

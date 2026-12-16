@@ -47,6 +47,7 @@ shared component in `publications-web`, mirror it here (and vice-versa).
 | Accent color injection (`--publication-accent`) | ✅ | ✅ | Verbatim BaseLayout |
 | RSS (`/rss`) | ✅ | ✅ | Ported |
 | Atom (`/atom`) | ✅ | ✅ | Ported |
+| Full-post feeds (`/rss/full`, `/atom/full`) | ✅ | ✅ | `src/lib/feeds.ts` builds all four feeds. Both frontends follow the switches (`feedPartialEnabled` / `feedFullEnabled`): a full-post feed that is off answers 404; an excerpt feed that is off redirects to the full-post feed when that is on (templates hard-code `/rss` links), else 404. The `<link rel="alternate">` comes from `feedDiscoveryUrl` in each app's `src/lib/feeds.ts`. |
 | Sitemap (`/sitemap.xml`) | ✅ | ✅ | Ported |
 | robots.txt | ✅ | ✅ | Ported |
 | Comments (load + threaded + submit) | ✅ Preact | ✅ React | Ported island (CommentSection/Form/Item) + `/api/comments` GET + `/api/comments/submit` POST → DAL. Island SSR+hydration verified; full submit needs the DAL stack |
