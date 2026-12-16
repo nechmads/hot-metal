@@ -1,16 +1,20 @@
 ---
-title: "User docs: where they live, and facts that are easy to get wrong"
+title: "User docs, the weekly limit, and feed switches: facts easy to get wrong"
 kind: "pitfall"
 status: "active"
 visibility: "shared"
 applies_to:
   - "apps/docs"
   - "apps/web/src/bl/generation.ts"
-  - "apps/emdash-blog"
+  - "apps/web/src/tools/cms-publish.ts"
+  - "services/content-scout/src/steps/auto-write.ts"
+  - "apps/emdash-blog/src/lib/feeds.ts"
+  - "apps/publications-web/src/lib/feeds.ts"
 tags:
   - "docs"
   - "quota"
   - "feeds"
+  - "deploy-order"
 created_at: "2026-12-16"
 updated_at: "2026-12-16"
 created_by: "claude"
@@ -20,25 +24,31 @@ superseded_by: null
 ---
 
 The user docs (docs.hotmetalapp.com) are `apps/docs`; how to add a page, the
-sidebar and old-URL redirects are in `apps/docs/README.md`. Rewritten for the
-current dashboard on 2026-12-16.
+sidebar and old-URL redirects are in `apps/docs/README.md`.
 
-Easy mistakes when writing about the product:
-
-- **The weekly limit blocks your own first publish too.** `checkPostsPerWeekQuota`
-  in `lib/quota.ts` looks like the only check, but `quota()` in
-  `bl/generation.ts` runs on every first publish (`!record.cmsPostId`). Updates
+- **The weekly limit counts every first publish, on every path.**
+  `checkPostsPerWeekQuota` in `lib/quota.ts` is unused, but `quota()` in
+  `bl/generation.ts` guards the room/API/MCP publish, and the writer chat's
+  `publish_to_cms` tool checks it too (it didn't before 2026-12-16). Updates
   never count. Pending async API draft requests only hold places against other
   async requests.
-- **EmDash blogs serve only `/rss` and `/atom`** (excerpts). There is no
-  `/rss/full` or `/atom/full`, and the feed switches in blog settings do nothing
-  there yet.
-- **The default author falls back to a hard-coded `'Shahar'`**
-  (`services/data-layer/src/domains/publications.ts`) when none is sent.
-- **Webhooks are signed with the server's `INTERNAL_API_KEY`**, so users can't
-  verify them; `scout.completed` is listed in `openapi-spec.ts` but never sent.
-- The layout already renders the page title as an H1; don't repeat it in MDX.
+- **Autopilot's cadence is not the quota.** `checkCadence` compares the blog's
+  number against published stories *plus* unpublished drafts written from ideas
+  this week (`countUnpublishedIdeaDraftsForWeek`); the plan limit counts
+  published only. content-scout calls that DAL RPC, so **deploy data-layer
+  before content-scout**.
+- **Feed switches:** a full-post feed that is off answers 404; an excerpt feed
+  that is off redirects to the full-post feed when that is on (every template
+  hard-codes `/rss` links), else 404. Pages advertise the feed via
+  `feedDiscoveryUrl`. With both off, template "RSS" links still 404 (known gap).
+- **`cmsPublicationId` must never be client-writable**: post listing and
+  ownership checks trust it. `updatePublication` ignores it.
+- Webhooks are signed with the server's `INTERNAL_API_KEY`, so users can't
+  verify them (open as of 2026-12-16).
+- The docs layout already renders the page title as an H1; don't repeat it.
 
 ## Evidence
 
-- Code reads during the 2026-12-16 docs rewrite (commit `11cf830`).
+- Docs rewrite PR #90; bug-fix branch `claude/fix-docs-audit-bugs`
+  (commits `20cfaa3`, `c1ccee6`) with tests in `cms-publish-tool.spec.ts`,
+  `content-bl.spec.ts`, `publish-quota-dal.spec.ts`.
