@@ -109,9 +109,9 @@ const SECTIONS: FaqSection[] = [
         answer: (
           <>
             Yes. Each story can have a cover image: have Hot Metal make four
-            options from a description, or upload your own. You can also add
-            images inside the story by uploading, pasting or dropping them
-            where you want them.
+            options from a description, or upload your own. Inside the story,
+            upload, paste or drop an image where you want it, or have Hot
+            Metal make one there: it’s good at diagrams and charts.
           </>
         ),
       },

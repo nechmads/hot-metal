@@ -1,25 +1,18 @@
 ---
 title: "API Overview"
-description: "Authenticate and interact with Hot Metal programmatically."
+description: "Use Hot Metal from your own code with the Agents API, or from an assistant over MCP."
 section: "API Reference"
 order: 1
 ---
 
-# API Overview
+Hot Metal has two ways in for software:
 
-The Hot Metal API gives you programmatic access to the platform. You can use it to build AI agent workflows, third-party integrations, and custom automation pipelines that create publications, generate drafts, publish posts, and more -- all without touching the dashboard.
+- **Assistants (MCP).** Claude, ChatGPT and other MCP assistants connect at `https://hotmetalapp.com/mcp` and sign in with OAuth. You choose which blogs they reach and whether they may write, publish or share. No API key is involved. See [Connect an assistant](/assistants/connect) and [What assistants can do](/assistants/what-assistants-can-do).
+- **The Agents API.** A REST API for your own scripts and apps, authenticated with an API key. It can manage blogs and topics, find ideas, generate and publish drafts, and bring in posts you already wrote. The rest of this page covers it.
 
-## OAuth MCP for assistants
+Both use the same rules underneath: the same plan limits (with one exception: API keys can set the several-times-a-day Autopilot schedule on any plan), and the same checks on what belongs to you.
 
-Hot Metal provides a deployed OAuth MCP connector at `https://hotmetalapp.com/mcp`, enabled on 2026-10-29. It grants selected publications or all current/future owned publications, separates read/write/publish, and asks separately for social outlets. API keys remain the authentication mechanism for the REST API below. Hosted discovery and OAuth startup checks passed. Signed-in Clerk/token flows, consumer ChatGPT/Claude workflows and deployed generation recovery remain verification gates.
-
-Read the public [Use Hot Metal skill](https://hotmetalapp.com/skills/use-hotmetal/SKILL.md) for assistant connection instructions and the drafting/publishing workflow. Settings → Assistant connections provides a prompt you can copy to your assistant.
-
-## Collaborate with the AI writer through MCP
-
-For article work, ask Hot Metal's own writer questions and request drafts/revisions in the same conversation. Discover the runtime tools, create a session with `createWritingSession`, then send a question with `sendWriterMessage` (`sessionId`, `message`, `idempotencyKey`). Poll `getWriterConversation` for its reply, send the next turn, and inspect actual saved versions with `listDrafts` and `getDraftVersion`. A completed conversation reply can be a clarifying question without a draft.
-
-Publication ID is optional when starting. Unassigned sessions belong only to their originating MCP connection and their owner in the UI; assigned sessions use current publication grants. Writer turns cannot publish directly. Explicit `publishDraft` requires publish permission and may select an allowed publication for an unassigned session. One-shot `generateDraft` remains publication-required; the conversational flow is recommended for collaborative articles. Runtime discovery is authoritative; hosted verification of the new conversation flow is separate from the earlier OAuth startup checks.
+The full machine-readable contract is the [OpenAPI spec](https://hotmetalapp.com/agents-api/v1/openapi.json). In the API, a blog is called a **publication** and a story a **session**.
 
 ## Base URL
 
@@ -39,9 +32,9 @@ Every request must include a Bearer token in the `Authorization` header. API key
 Authorization: Bearer hm_your_api_key_here
 ```
 
-You can create and manage API keys from **Settings > API Keys** in the Hot Metal dashboard. Treat your API key like a password -- do not commit it to source control or share it publicly.
+Create and manage API keys under **API keys** in Hot Metal's [Settings](/settings/api-keys). Treat your API key like a password -- do not commit it to source control or share it publicly.
 
-If the key is missing or invalid, the API returns a `401 Unauthorized` response.
+If the key is missing, invalid or revoked, the API returns `401 Unauthorized` with an `error` message (and no `code`).
 
 ## Request format
 
@@ -82,7 +75,7 @@ Error responses use a consistent shape with a human-readable message and a machi
 }
 ```
 
-Quota errors include additional fields to help you understand usage limits:
+Quota errors include additional fields to help you understand usage limits. Build on `code`, `limit` and `current`; the message text may change.
 
 ```json
 {
@@ -105,14 +98,16 @@ Quota errors include additional fields to help you understand usage limits:
 | `401 Unauthorized` | Missing or invalid API key. |
 | `403 Forbidden` | You do not have permission, or a quota limit has been reached. |
 | `404 Not Found` | The requested resource does not exist or does not belong to you. |
-| `429 Rate Limited` | Too many requests. Back off and retry after a short delay. |
+| `409 Conflict` | The request clashes with the current state: an address already taken, an idempotency key reused with a different body, a blog still being set up, or a deleted story. |
+| `413 Payload Too Large` | The request body is too large. |
+| `429 Too Many Requests` | The story is already being published. Wait, then check it before retrying. |
 | `500 Internal Server Error` | Something went wrong on our end. |
 | `502 Bad Gateway` | An upstream service returned an error. |
 | `503 Service Unavailable` | A required service is not configured or reachable. |
 
 ## Error codes
 
-Every error response includes a `code` field you can use for programmatic handling:
+Every error response except authentication failures (`401`, and `503` when sign-in can't be checked) includes a `code` field you can use for programmatic handling:
 
 | Code | Description |
 |------|-------------|
@@ -125,11 +120,18 @@ Every error response includes a `code` field you can use for programmatic handli
 | `PUBLISH_FAILED` | Publishing the draft to the CMS failed. |
 | `SERVICE_UNAVAILABLE` | A backend service is not configured or reachable. |
 | `BAD_GATEWAY` | An upstream service returned an error. |
+| `CONFLICT` | The request clashes with the current state (see `409` above). |
+| `CMS_NOT_READY` | The blog is still being set up. Try again shortly. |
+| `CMS_UNAVAILABLE` / `CMS_ERROR` | The blog's site didn't respond or returned an error. |
+| `CMS_REQUEST_REJECTED` | The blog's site rejected the request. |
+| `PUBLISH_UNKNOWN` | The post may have gone live, but Hot Metal couldn't confirm it. Check the blog before retrying, so it isn't published twice. |
+| `RATE_LIMITED` | The story is already being published. |
+| `PAYLOAD_TOO_LARGE` | The request body is too large. |
 | `INTERNAL_ERROR` | An unexpected server-side error occurred. |
 
 ## Webhooks
 
-Draft generation accepts an optional `webhookUrl` parameter to enable asynchronous processing. Scout completion callbacks are unsupported; its legacy accepted field does not deliver a callback. When you provide a webhook URL:
+Draft generation accepts an optional `webhookUrl` to run asynchronously. Only draft generation sends webhooks; scout runs don't, so check ideas afterwards. Without a `webhookUrl`, the request waits and returns the finished draft. When you provide one:
 
 1. The API returns `202 Accepted` immediately with a session ID.
 2. Processing happens in the background.
@@ -152,24 +154,22 @@ Possible event types:
 | Event | Description |
 |-------|-------------|
 | `draft.ready` | A draft was generated and is ready for review. |
-| `draft.published` | A draft was generated and auto-published. |
-| `draft.failed` | Draft generation failed. The `error` field contains details. |
-| `scout.completed` | A content scout run finished. |
+| `draft.published` | A draft was generated and published (`autoPublish: true`). |
+| `draft.failed` | Generation failed, or an automatic publish couldn't be confirmed. Has a top-level `error` and no `data`. |
 
 ### Webhook security
 
-Every webhook delivery is signed with HMAC-SHA256. The signature is sent in the `X-HotMetal-Signature` header as a hex string. To verify a webhook:
+Deliveries carry an `X-HotMetal-Signature` header (HMAC-SHA256 of the body, hex), but the key it's signed with isn't available to you yet, so you can't verify it. Until it is:
 
-1. Read the raw request body as a string.
-2. Compute the HMAC-SHA256 of the body using your API key as the secret.
-3. Compare the result to the value in `X-HotMetal-Signature` using a timing-safe comparison.
+- Use a hard-to-guess webhook URL, for example with a long random token in the path, and reject requests without it.
+- Treat the payload as a hint, and confirm the result with `GET /sessions/:id` before acting on it.
 
-Requests come from the `HotMetal-Webhook/1.0` user agent. If your endpoint returns a non-2xx status, Hot Metal retries the delivery up to 3 times with increasing delays.
+Requests come from the `HotMetal-Webhook/1.0` user agent. Each attempt times out after 10 seconds. A non-2xx response or a timeout is retried, up to 9 attempts over about two minutes, so your endpoint may receive the same event more than once: deduplicate on `sessionId` and `event`.
 
 ### Webhook URL requirements
 
 - Must use HTTPS.
-- Must not point to localhost, private IP addresses (10.x, 172.16-31.x, 192.168.x), or internal hostnames (.local, .internal).
+- Must be a valid URL that doesn't point to localhost, loopback or private addresses (`127.x`, `10.x`, `172.16–31.x`, `192.168.x`, `100.64–127.x`, `169.254.x`, `0.x`, private or link-local IPv6), or internal hostnames (`.local`, `.internal`, `.localhost`).
 - Maximum URL length is 2048 characters.
 
 ## CORS
@@ -178,11 +178,11 @@ The API allows requests from all origins, so you can call it from browser-based 
 
 ## Common patterns
 
-- **IDs** are UUID strings (e.g., `"b3f1a2c4-5d6e-7f8a-9b0c-1d2e3f4a5b6c"`).
-- **Timestamps** are Unix timestamps (integers) in most resource fields, and ISO 8601 strings in webhook payloads.
+- **IDs** are strings. Most are UUIDs; post and user IDs may not be.
+- **Timestamps** are Unix timestamps in seconds in most resource fields, strings on posts from the `/posts` endpoints, and ISO 8601 strings in webhook payloads.
 - **Nullable fields** are returned as `null` when not set.
-- **List endpoints** return arrays directly in `data` without pagination cursors. Results are ordered by creation time.
+- **Lists** return everything at once in `data`, except `GET /publications/:id/posts`, which pages with `limit` and `offset` and returns `meta`. Publications and ideas are newest first; topics are highest priority first.
 - **Delete endpoints** return `{ "data": { "deleted": true } }` on success.
 - **Ownership** is enforced automatically. You can only access resources that belong to your account.
 
-Asynchronous draft generation runs in a durable Workflow. Provide `idempotencyKey` with `webhookUrl` to recover the same submission on retries; changing the command while reusing the key returns409. Callback retries do not regenerate the draft. Inspect any ambiguous publication outcome before retrying.
+To retry an asynchronous draft request safely, send the same `idempotencyKey` with the same body. You get the original `sessionId` back instead of a second draft. Reusing the key with a different body returns `409`.
