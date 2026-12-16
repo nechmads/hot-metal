@@ -2,6 +2,7 @@ import type { APIContext } from 'astro';
 import { env } from 'cloudflare:workers';
 import { resolvePublicationForPage } from '../lib/resolve-or-redirect';
 import { listPublishedPosts } from '../dl/posts';
+import { firstPostDate } from '../lib/dates';
 import { excerptFeedOff } from '../lib/feeds';
 
 function escapeXml(str: string): string {
@@ -35,12 +36,13 @@ export async function GET(context: APIContext): Promise<Response> {
 
   // Use the most recent post's date or current time for the feed-level <updated>
   const feedUpdated = posts.length > 0
-    ? new Date(posts[0].updatedAt ?? posts[0].publishedAt ?? posts[0].createdAt).toISOString()
+    ? (firstPostDate(posts[0].updatedAt, posts[0].publishedAt, posts[0].createdAt) ?? new Date()).toISOString()
     : new Date().toISOString();
 
   const entries = posts.map((post) => {
     const postUrl = `${baseUrl}/${post.slug}`;
-    const updated = new Date(post.updatedAt ?? post.publishedAt ?? post.createdAt).toISOString();
+    // <updated> is required in Atom: fall back to now when no date reads.
+    const updated = (firstPostDate(post.updatedAt, post.publishedAt, post.createdAt) ?? new Date()).toISOString();
     const summary = post.excerpt ?? post.hook ?? '';
 
     return `  <entry>

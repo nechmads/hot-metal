@@ -2,6 +2,7 @@ import type { APIContext } from 'astro';
 import { env } from 'cloudflare:workers';
 import { resolvePublicationForPage } from '../lib/resolve-or-redirect';
 import { listPublishedPosts } from '../dl/posts';
+import { firstPostDate } from '../lib/dates';
 
 export async function GET(context: APIContext): Promise<Response> {
   const resolved = await resolvePublicationForPage(context.locals, context.request, env.DAL, env.DEV_PUBLICATION_SLUG);
@@ -37,9 +38,9 @@ export async function GET(context: APIContext): Promise<Response> {
   ];
 
   for (const post of posts) {
-    const lastmod = post.updatedAt ?? post.publishedAt ?? post.createdAt;
+    const lastmod = firstPostDate(post.updatedAt, post.publishedAt, post.createdAt);
     urls.push(`  <url>
-    <loc>${baseUrl}/${post.slug}</loc>${lastmod ? `\n    <lastmod>${new Date(lastmod).toISOString().split('T')[0]}</lastmod>` : ''}
+    <loc>${baseUrl}/${post.slug}</loc>${lastmod ? `\n    <lastmod>${lastmod.toISOString().split('T')[0]}</lastmod>` : ''}
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>`);

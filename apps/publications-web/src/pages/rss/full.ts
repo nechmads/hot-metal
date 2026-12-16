@@ -2,6 +2,7 @@ import type { APIContext } from 'astro';
 import { env } from 'cloudflare:workers';
 import { resolvePublicationForPage } from '../../lib/resolve-or-redirect';
 import { listPublishedPosts } from '../../dl/posts';
+import { firstPostDate } from '../../lib/dates';
 
 function escapeXml(str: string): string {
   return str
@@ -33,16 +34,14 @@ export async function GET(context: APIContext): Promise<Response> {
 
   const items = posts.map((post) => {
     const postUrl = `${baseUrl}/${post.slug}`;
-    const pubDate = post.publishedAt
-      ? new Date(post.publishedAt).toUTCString()
-      : new Date(post.createdAt).toUTCString();
+    // A post with no readable date gets no <pubDate> (optional in RSS) rather than "Invalid Date".
+    const pubDate = firstPostDate(post.publishedAt, post.createdAt)?.toUTCString();
 
     return `    <item>
       <title>${escapeXml(post.title)}</title>
       <link>${postUrl}</link>
       <description>${escapeXml(post.content)}</description>
-      <pubDate>${pubDate}</pubDate>
-      <guid isPermaLink="true">${postUrl}</guid>
+${pubDate ? `      <pubDate>${pubDate}</pubDate>\n` : ''}      <guid isPermaLink="true">${postUrl}</guid>
     </item>`;
   });
 

@@ -7,6 +7,7 @@ import { sanitizeCmsContent } from '../lib/sanitize';
 import { formatDate } from '../lib/format';
 import PostPage from '../components/PostPage.astro';
 import { feedDiscoveryUrl } from '../lib/feeds';
+import { postDateIso } from '../lib/dates';
 
 const turnstileSiteKey = env.TURNSTILE_SITE_KEY ?? '';
 const resolved = await resolvePublicationForPage(Astro.locals, Astro.request, env.DAL, env.DEV_PUBLICATION_SLUG);
@@ -78,8 +79,8 @@ const jsonLd: Record<string, unknown> = {
     '@type': 'Person',
     name: post.author,
   },
-  datePublished: post.publishedAt ?? post.createdAt,
-  dateModified: post.updatedAt,
+  datePublished: postDateIso(post.publishedAt, post.createdAt),
+  dateModified: postDateIso(post.updatedAt),
   url: postUrl,
   ...(description ? { description } : {}),
   ...(ogImage ? { image: ogImage } : {}),
@@ -149,8 +150,8 @@ function extractTwitterHandle(url: string): string | undefined {
   ogType="article"
   {jsonLd}
   rssUrl={feedDiscoveryUrl(`https://${publication.slug}.hotmetalapp.com`, publication)}
-  articlePublishedTime={post.publishedAt}
-  articleModifiedTime={post.updatedAt}
+  articlePublishedTime={postDateIso(post.publishedAt)}
+  articleModifiedTime={postDateIso(post.updatedAt)}
   articleAuthor={post.author}
   articleTags={allLabels.length > 0 ? allLabels : undefined}
   {articleSection}
