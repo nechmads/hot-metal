@@ -55,6 +55,7 @@ export function IdeaBox({ idSuffix = '', formId, className, style, onGo }: IdeaB
       <textarea
         ref={fieldRef}
         id={fieldId}
+        className="ph-no-capture"
         rows={2}
         maxLength={IDEA_MAX_LENGTH}
         placeholder="What will you write about?"

@@ -82,7 +82,7 @@ export function SignupSheet({ idea, onClose }: SignupSheetProps) {
       <h2 className="su-h" id="su-h">You’re two clicks from your first story.</h2>
       {text ? (
         <div className="su-idea" id="su-d">
-          <p className="su-q">“{text}”</p>
+          <p className="su-q ph-no-capture">“{text}”</p>
           <span className="su-keep">We’ll keep it for your first story.</span>
         </div>
       ) : null}

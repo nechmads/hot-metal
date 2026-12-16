@@ -36,10 +36,10 @@ The approved design ("One Box", December 2026) is kept as static prototypes in `
 
 Submitting the home page's box (or pressing Talk) opens a sign-up sheet that quotes the idea back.
 
-1. "Create your free account" saves the idea with `savePendingIdea` (`src/lib/pending-idea.ts`, localStorage key `hotmetal:pending-idea`) and goes to `/sign-up`.
-2. A signed-in visitor skips the sheet and goes straight to `/dashboard`.
-3. The dashboard composer (`src/v2/pages/Composer.tsx`) calls `takePendingIdea()` once on mount and fills the box with the idea. Nothing is sent until the writer sends it.
-4. Ideas older than a day are dropped.
+1. "Create your free account" saves the idea in the current tab's first-party session storage and goes to `/sign-up`. The entry survives a Google redirect back through `/sign-up/sso-callback` in that tab and expires after 30 minutes.
+2. A signed-in visitor skips the sheet and goes straight to `/dashboard` with the same hand-off.
+3. The dashboard composer (`src/v2/pages/Composer.tsx`) removes the entry when it prefills the editable topic. Selecting "Start writing" starts the writing session with that topic. An empty prompt clears any pending idea.
+4. The hand-off keeps prompt text out of URLs and analytics payloads. The home textarea, signup quote, and dashboard textarea are excluded from PostHog replay.
 
 ## Pre-rendering and SEO
 
