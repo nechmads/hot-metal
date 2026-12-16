@@ -47,12 +47,17 @@ export async function autoWriteTopIdea(
 
 async function checkCadence(env: ScoutEnv, publication: Publication): Promise<boolean> {
 	const weekStart = getWeekStartTimestamp()
-	const count = await env.DAL.countCompletedSessionsForWeek(publication.id, weekStart)
+	const [count, waitingDrafts] = await Promise.all([
+		env.DAL.countCompletedSessionsForWeek(publication.id, weekStart),
+		env.DAL.countUnpublishedIdeaDraftsForWeek(publication.id, weekStart),
+	])
 
-	// Check user-configured cadence
-	if (count >= publication.cadencePostsPerWeek) return false
+	// The cadence is how many stories a week the blog gets. Drafts written this
+	// week that still wait for review count too; otherwise "write a draft for
+	// my review" would write a new draft on every run.
+	if (count + waitingDrafts >= publication.cadencePostsPerWeek) return false
 
-	// Also enforce tier hard limit
+	// The plan's hard limit counts published stories only.
 	const user = await env.DAL.getUserById(publication.userId)
 	if (user) {
 		const limits = getTierLimits(user.tier)

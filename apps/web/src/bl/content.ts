@@ -14,6 +14,7 @@ import {
   isValidTemplateId,
 } from '@hotmetal/content-core'
 import {
+  getTierDisplayName,
   getTierLimits,
   isUnlimited,
   validateSchedule,
@@ -910,11 +911,7 @@ export async function updatePost(
   return post
 }
 
-function publicationInput(
-  body: PublicationCommand,
-  tier: string,
-  enforceScheduleTier: boolean,
-): void {
+function publicationInput(body: PublicationCommand, tier: string): void {
   for (const key of [
     'name',
     'slug',
@@ -924,12 +921,7 @@ function publicationInput(
   ] as const)
     if (body[key] !== undefined && typeof body[key] !== 'string')
       throw new BusinessValidationError(`${key} must be a string`)
-  for (const key of [
-    'description',
-    'writingTone',
-    'cmsPublicationId',
-    'styleId',
-  ] as const)
+  for (const key of ['description', 'writingTone', 'styleId'] as const)
     if (
       body[key] !== undefined &&
       body[key] !== null &&
@@ -1000,13 +992,12 @@ function publicationInput(
     throw new BusinessValidationError('Invalid timezone')
   const limits = getTierLimits(tier)
   if (
-    enforceScheduleTier &&
     body.scoutSchedule?.type === 'times_per_day' &&
     !limits.timesPerDayScheduleAllowed
   )
     throw new BusinessOperationError(
       'QUOTA_EXCEEDED',
-      `${tier === 'creator' ? 'Creator' : tier} plan does not support multiple scout runs per day. Upgrade to Growth for this feature.`,
+      `${getTierDisplayName(tier)} plan does not support multiple scout runs per day. Upgrade to Growth for this feature.`,
       { tier },
     )
   if (
@@ -1016,7 +1007,7 @@ function publicationInput(
   )
     throw new BusinessOperationError(
       'QUOTA_EXCEEDED',
-      `Free plan allows up to ${limits.postsPerWeekPerPublication} posts per week`,
+      `${getTierDisplayName(tier)} plan allows up to ${limits.postsPerWeekPerPublication} posts per week`,
       {
         limit: limits.postsPerWeekPerPublication,
         current: body.cadencePostsPerWeek,
@@ -1148,7 +1139,7 @@ export async function updatePublication(
         'MCP cannot change automation, publication lifecycle, CMS linkage or administrative settings',
       )
   }
-  publicationInput(body, user.tier, caller.credentialKind !== 'api-key')
+  publicationInput(body, user.tier)
   if (body.styleId) {
     const styles = await deps.styles.listByUser(caller.userId)
     if (!styles.some((style) => style.id === body.styleId))
@@ -1175,7 +1166,10 @@ export async function updatePublication(
     'writingTone',
     'autoPublishMode',
     'cadencePostsPerWeek',
-    'cmsPublicationId',
+    // cmsPublicationId is deliberately absent: post listing and ownership
+    // checks trust it, so a caller who could point it at another account's
+    // SonicJS publication could read and edit that account's posts. Only
+    // server-side provisioning sets it; a client-sent value is ignored.
     'scoutSchedule',
     'timezone',
     'scoutEnabled',
@@ -1202,6 +1196,14 @@ export async function updatePublication(
     .catch((error: unknown) => rethrowSlugConflict(error, fields.slug))
   return result ? publicationView(caller, result) : null
 }
+/** The account's name, used as a new blog's author when none is given. */
+async function accountName(
+  userId: string,
+  deps: ContentDependencies,
+): Promise<string | undefined> {
+  const user = await deps.users.getById(userId)
+  return user?.name?.trim() || undefined
+}
 export async function createPublication(
   caller: AuthenticatedCaller,
   input: PublicationCommand,
@@ -1216,7 +1218,7 @@ export async function createPublication(
     if (current >= limits.publicationsPerUser)
       throw new BusinessOperationError(
         'QUOTA_EXCEEDED',
-        `Free plan allows up to ${limits.publicationsPerUser} publications`,
+        `${getTierDisplayName(user.tier)} plan allows up to ${limits.publicationsPerUser} publications`,
         {
           limit: limits.publicationsPerUser,
           current,
@@ -1232,7 +1234,7 @@ export async function createPublication(
     throw new BusinessValidationError('slug is required')
   const name = body.name.trim(),
     slug = body.slug.trim()
-  publicationInput(body, user.tier, caller.credentialKind !== 'api-key')
+  publicationInput(body, user.tier)
   await requireAvailableSlug(slug, deps)
   const cmsProvider =
     body.cmsProvider ??
@@ -1250,7 +1252,7 @@ export async function createPublication(
       slug,
       description: body.description?.trim(),
       writingTone: body.writingTone?.trim(),
-      defaultAuthor: body.defaultAuthor?.trim(),
+      defaultAuthor: body.defaultAuthor?.trim() || (await accountName(user.id, deps)),
       autoPublishMode: body.autoPublishMode,
       cadencePostsPerWeek: body.cadencePostsPerWeek,
       scoutSchedule: body.scoutSchedule,

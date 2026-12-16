@@ -324,6 +324,57 @@ describe('shared content BL', () => {
     ).rejects.toBeInstanceOf(BusinessForbiddenError)
     expect(deps.publications.update).not.toHaveBeenCalled()
   })
+  it('never lets a caller repoint a publication at another CMS publication', async () => {
+    const { deps } = fixture()
+    await updatePublication(
+      owner,
+      { publicationId: 'pub', name: 'Renamed', cmsPublicationId: 'foreign' },
+      deps,
+    )
+    const [, fields] = deps.publications.update.mock.calls[0] as unknown as [
+      string,
+      Record<string, unknown>,
+    ]
+    expect(fields).toMatchObject({ name: 'Renamed' })
+    expect(fields).not.toHaveProperty('cmsPublicationId')
+  })
+  it('holds API keys to the plan for several-times-a-day schedules', async () => {
+    const { deps } = fixture()
+    await expect(
+      updatePublication(
+        owner,
+        {
+          publicationId: 'pub',
+          scoutSchedule: { type: 'times_per_day', count: 3 },
+        },
+        deps,
+      ),
+    ).rejects.toMatchObject({
+      code: 'QUOTA_EXCEEDED',
+      message: expect.stringContaining('Creator plan'),
+    })
+    expect(deps.publications.update).not.toHaveBeenCalled()
+  })
+  it('names the plan, not "Free", when a weekly cadence is too high', async () => {
+    const { deps } = fixture()
+    await expect(
+      updatePublication(
+        owner,
+        { publicationId: 'pub', cadencePostsPerWeek: 7 },
+        deps,
+      ),
+    ).rejects.toMatchObject({
+      code: 'QUOTA_EXCEEDED',
+      message: 'Creator plan allows up to 3 posts per week',
+    })
+  })
+  it("uses the account's name as a new blog's author when none is given", async () => {
+    const { deps } = fixture()
+    await createPublication(owner, { name: 'Name', slug: 'name' }, deps)
+    expect(deps.publications.create).toHaveBeenCalledWith(
+      expect.objectContaining({ defaultAuthor: 'Ada' }),
+    )
+  })
   it('reschedules paused publications without inadvertently arming them', async () => {
     const { deps } = fixture()
     deps.publications.getById.mockResolvedValue({

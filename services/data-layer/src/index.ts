@@ -109,6 +109,7 @@ export interface DataLayerApi {
 	listSessions(filters?: ListSessionsFilters): Promise<Session[]>
 	updateSession(id: string, data: UpdateSessionInput): Promise<Session | null>
 	countCompletedSessionsForWeek(pubId: string, weekStart: number): Promise<number>
+	countUnpublishedIdeaDraftsForWeek(pubId: string, weekStart: number): Promise<number>
 
 	// Publications
 	createPublication(data: CreatePublicationInput): Promise<Publication>
@@ -251,6 +252,7 @@ export class DataLayer extends WorkerEntrypoint<Env> {
 	listSessions(filters?: ListSessionsFilters) { return sessions.listSessions(this.env.DB, filters) }
 	updateSession(id: string, data: UpdateSessionInput) { return sessions.updateSession(this.env.DB, id, data) }
 	countCompletedSessionsForWeek(pubId: string, weekStart: number) { return sessions.countCompletedForWeek(this.env.DB, pubId, weekStart) }
+	countUnpublishedIdeaDraftsForWeek(pubId: string, weekStart: number) { return sessions.countUnpublishedIdeaDraftsForWeek(this.env.DB, pubId, weekStart) }
 
 	// ─── Publications ──────────────────────────────────────────────────
 	createPublication(data: CreatePublicationInput) { return publications.createPublication(this.env.DB, data, this.env.TOKEN_ENCRYPTION_KEY) }

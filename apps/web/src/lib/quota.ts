@@ -2,7 +2,8 @@ import type { Context } from 'hono'
 import type { AppEnv } from '../server'
 import { getTierLimits, getTierDisplayName, isUnlimited, UPGRADE_EMAIL } from '@hotmetal/shared'
 
-function getWeekStartTimestamp(): number {
+/** Start of the current quota week: Monday 00:00 UTC, in epoch seconds. */
+export function getWeekStartTimestamp(): number {
   const now = new Date()
   const day = now.getUTCDay()
   const diff = day === 0 ? 6 : day - 1

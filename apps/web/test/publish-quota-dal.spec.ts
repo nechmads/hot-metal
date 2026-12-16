@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { reserveMcpGenerationJob } from '../../../services/data-layer/src/domains/mcp-jobs'
-import { countCompletedForWeek, createSession, getSessionById, updateSession } from '../../../services/data-layer/src/domains/sessions'
+import { countCompletedForWeek, countUnpublishedIdeaDraftsForWeek, createSession, getSessionById, updateSession } from '../../../services/data-layer/src/domains/sessions'
 import { createSqliteD1 } from './helpers/sqlite-d1'
 
 const migrations = resolve(import.meta.dirname, '../../../services/data-layer/migrations')
@@ -139,5 +139,45 @@ describe('weekly publish quota counts first publishes (migration 0026)', () => {
     // Live stories count exactly as before; a session marked done with no post was never a publish.
     expect(legacy.count).toBe(2)
     expect(await count()).toBe(1)
+  })
+})
+
+describe("Autopilot's waiting drafts (cadence, not quota)", () => {
+  let f: ReturnType<typeof createSqliteD1>
+  beforeEach(() => {
+    f = createSqliteD1()
+    migrate(f, () => true)
+    f.sql.exec(`
+      INSERT INTO users(id,email,name) VALUES ('owner','owner@example.test','Owner');
+      INSERT INTO publications(id,user_id,name,slug) VALUES ('pub','owner','Pub','pub');
+      INSERT INTO ideas(id,publication_id,title,angle,summary) VALUES ('idea','pub','Idea','Angle','Summary');
+    `)
+  })
+  afterEach(() => f.sql.close())
+  const fromIdea = async (id: string) => {
+    await createSession(f.db, { id, userId: 'owner', publicationId: 'pub', title: id, ideaId: 'idea' })
+    await updateSession(f.db, id, { currentDraftVersion: 1 })
+  }
+  const waiting = () => countUnpublishedIdeaDraftsForWeek(f.db, 'pub', weekStart)
+
+  it('counts drafts written from an idea this week until they are published or deleted', async () => {
+    await fromIdea('a')
+    await fromIdea('b')
+    await fromIdea('c')
+    expect(await waiting()).toBe(3)
+    await updateSession(f.db, 'a', { status: 'completed', cmsPostId: 'post-a' })
+    await updateSession(f.db, 'b', { status: 'archived' })
+    expect(await waiting()).toBe(1)
+    // The published one moved to the quota count instead.
+    expect(await countCompletedForWeek(f.db, 'pub', weekStart)).toBe(1)
+  })
+
+  it('ignores stories without a draft, stories not from an idea, and earlier weeks', async () => {
+    await createSession(f.db, { id: 'empty', userId: 'owner', publicationId: 'pub', title: 'empty', ideaId: 'idea' })
+    await createSession(f.db, { id: 'mine', userId: 'owner', publicationId: 'pub', title: 'mine' })
+    await updateSession(f.db, 'mine', { currentDraftVersion: 2 })
+    await fromIdea('old')
+    f.sql.exec(`UPDATE sessions SET created_at = ${weekStart - 86_400} WHERE id = 'old'`)
+    expect(await waiting()).toBe(0)
   })
 })

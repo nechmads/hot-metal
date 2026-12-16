@@ -218,6 +218,31 @@ export async function updateSession(
 }
 
 /**
+ * Drafts written from an idea since `weekStart` that are not published yet and
+ * not deleted: what Autopilot has written that is still waiting for review.
+ * Autopilot's weekly cadence counts these alongside published stories, so the
+ * "write a draft for my review" mode doesn't write a new draft on every run.
+ * The plan's publish quota does not use this; only publishing uses a slot.
+ */
+export async function countUnpublishedIdeaDraftsForWeek(
+	db: D1Database,
+	publicationId: string,
+	weekStart: number
+): Promise<number> {
+	const row = await db
+		.prepare(
+			`SELECT COUNT(*) as count FROM sessions
+			 WHERE publication_id = ? AND created_at >= ?
+			   AND idea_id IS NOT NULL AND published_at IS NULL
+			   AND current_draft_version > 0 AND status != 'archived'`
+		)
+		.bind(publicationId, weekStart)
+		.first<{ count: number }>()
+
+	return row?.count ?? 0
+}
+
+/**
  * Stories this blog first published at or after `weekStart`: the weekly
  * publish quota. Counted by `published_at`, so editing a live post doesn't use
  * a slot and deleting (archiving) one doesn't free it. The name predates that
