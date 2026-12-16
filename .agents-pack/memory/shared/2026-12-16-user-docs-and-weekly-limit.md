@@ -53,6 +53,19 @@ sidebar and old-URL redirects are in `apps/docs/README.md`.
   worktree's `apps/web/node_modules/.v2-harness/` can be copied in; add mocks
   for any new `@/lib/api` calls (see `2026-12-04-dashboard-v2-checks.md`).
 - The docs layout already renders the page title as an H1; don't repeat it.
+- **Deploying web, content-scout, docs or publications-web needs
+  `CLOUDFLARE_ACCOUNT_ID=2174498561748c927a0b968e44a56754`**: the wrangler login
+  sees two accounts, and only data-layer/provisioner/dispatch pin `account_id`.
+  Without it wrangler stops before uploading ("More than one account").
+- **Legacy (SonicJS) `/atom` and `/sitemap.xml` return an empty 404** when any
+  post's `publishedAt`/`updatedAt` text isn't a valid date: `toISOString()`
+  throws and Astro turns the throw into an empty 404. RSS uses `toUTCString()`
+  and prints "Invalid Date" instead. Seen on `looking-ahead` and `catalyzed`
+  2026-12-16; it predates the feed-switch change. Check `wrangler tail` logs.
+- **EmDash fleet** is on release `emdash-1.7.0-hotmetal.df2851eb9575` since
+  2026-12-16 (full-post feeds + feed switches): 8 ready tenants, workingdraft
+  canary first, same migration set so no backups were needed. Blogs with both
+  feeds off (`burnout`, `nature-as-teacher`) now answer 404 on every feed.
 
 ## Evidence
 
