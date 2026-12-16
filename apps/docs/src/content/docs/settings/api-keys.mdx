@@ -1,57 +1,41 @@
 ---
 title: "API Keys"
-description: "Create and manage API keys for programmatic access."
+description: "Create keys so scripts and your own apps can use the Agents API."
 section: "Settings & Billing"
-order: 4
+order: 3
 ---
 
-# API Keys
+An API key lets a script or another app use your Hot Metal account through the [Agents API](/api/overview). Each key works as a bearer token.
 
-API keys let external tools, AI agents, and custom integrations access your Hot Metal account programmatically. Each key acts as a Bearer token for the Hot Metal API.
+Connecting Claude, ChatGPT or another assistant? You don't need a key: assistants sign in instead. See [Connect an assistant](/assistants/connect).
 
-## Creating a key
+## Create a key
 
-1. Go to **Settings** and scroll down to the **API Keys** section.
-2. Click **Create new API key**.
-3. Optionally, give the key a descriptive label (for example, "My AI agent" or "CI/CD pipeline"). This helps you remember what each key is used for.
-4. Click **Create key**.
+1. Go to **Settings** and find **API keys**.
+2. Choose **New key**.
+3. Name it after what will use it, like "My publishing script" (up to 100 characters).
+4. Create it, then **copy your key**. It starts with `hm_`.
 
-Your new key will appear in a highlighted banner at the top of the section. It starts with `hm_` followed by a random string.
+The full key shows only once. Keep it somewhere safe, like a password manager. Afterwards Hot Metal shows only its last characters.
 
-**Copy the key immediately.** For security reasons, the full key is only shown once. After you dismiss the banner or navigate away, you will only see a masked version (e.g., `hm_****abcd`).
+You can have up to 10 keys.
 
-## Using a key
+## Use a key
 
-Include your API key as a Bearer token in the `Authorization` header of your HTTP requests:
+Send it in the `Authorization` header:
 
 ```
 Authorization: Bearer hm_your_key_here
 ```
 
-See the [API Reference](/api) docs for the full list of available endpoints.
+See the [API Overview](/api/overview) and the [Endpoint Reference](/api/reference).
 
-## Viewing your keys
+## Revoke a key
 
-The API Keys section lists all of your active keys. For each key, you can see:
+Choose **Revoke** next to the key and confirm. Anything using it stops working right away. This can't be undone, but you can always create a new key.
 
-- **Label** -- The name you gave it (or "Untitled key" if you did not set one).
-- **Masked key** -- The last four characters of the key, so you can identify it.
-- **Created date** -- When the key was generated.
-- **Last used** -- When the key was last used to make an API call (or "Never used" if it has not been used yet).
+## Good habits
 
-## Revoking a key
-
-If you no longer need a key, or if you suspect it has been compromised:
-
-1. Find the key in the list and click **Revoke**.
-2. A confirmation modal will appear, showing the key label and last four characters so you can verify you are revoking the right one.
-3. Click **Revoke key** to confirm.
-
-Revocation is permanent and takes effect immediately. Any agent or integration using that key will lose access as soon as the key is revoked. You can always create a new key if needed.
-
-## Best practices
-
-- **Use one key per integration.** If you have multiple tools accessing your account, create a separate key for each one. That way you can revoke a single key without disrupting everything else.
-- **Label your keys clearly.** A good label makes it easy to audit which keys are in use and what they are for.
-- **Revoke unused keys.** If a key shows "Never used" and you do not remember creating it, it is safe to revoke.
-- **Never share keys in public repositories or logs.** Treat API keys like passwords.
+- Use one key per script or app, so you can revoke one without breaking the others.
+- Give keys clear names.
+- Never put a key in a public repository, a web page or logs. Treat it like a password.

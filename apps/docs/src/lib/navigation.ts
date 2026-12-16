@@ -13,56 +13,61 @@ export const navigation: NavSection[] = [
     title: 'Getting Started',
     items: [
       { title: 'Quick Start', slug: 'getting-started/quick-start' },
-      { title: 'Dashboard', slug: 'getting-started/dashboard' },
-      { title: 'Onboarding Checklist', slug: 'getting-started/onboarding-checklist' },
-    ],
-  },
-  {
-    title: 'Publications',
-    items: [
-      { title: 'Creating a Publication', slug: 'publications/creating-a-publication' },
-      { title: 'Publication Settings', slug: 'publications/settings' },
-      { title: 'Topics', slug: 'publications/topics' },
-      { title: 'Scout Scheduling', slug: 'publications/scout-scheduling' },
-      { title: 'Comments', slug: 'publications/comments' },
-      { title: 'RSS & Atom Feeds', slug: 'publications/rss-feeds' },
-      { title: 'Custom Domains', slug: 'publications/custom-domains' },
-    ],
-  },
-  {
-    title: 'Content Scout',
-    items: [
-      { title: 'How It Works', slug: 'content-scout/how-it-works' },
-      { title: 'Browsing Ideas', slug: 'content-scout/browsing-ideas' },
-      { title: 'Idea Actions', slug: 'content-scout/idea-actions' },
+      { title: 'Home', slug: 'getting-started/home' },
     ],
   },
   {
     title: 'Writing',
     items: [
-      { title: 'Writing Sessions', slug: 'writing/sessions' },
-      { title: 'The Workspace', slug: 'writing/workspace' },
-      { title: 'Chat Panel', slug: 'writing/chat-panel' },
-      { title: 'Draft Editor', slug: 'writing/draft-editor' },
+      { title: 'Writing a Story', slug: 'writing/writing-a-story' },
+      { title: 'Talk', slug: 'writing/talk' },
+      { title: 'Editing and Feedback', slug: 'writing/editing-and-feedback' },
       { title: 'Images', slug: 'writing/images' },
-      { title: 'Writing Styles', slug: 'writing/writing-styles' },
+      { title: 'Stories', slug: 'writing/stories' },
+    ],
+  },
+  {
+    title: 'Ideas & Autopilot',
+    items: [
+      { title: 'Ideas', slug: 'ideas/ideas' },
+      { title: 'Autopilot', slug: 'ideas/autopilot' },
+    ],
+  },
+  {
+    title: 'Voice',
+    items: [{ title: 'Voice', slug: 'voice/voice' }],
+  },
+  {
+    title: 'Blogs',
+    items: [
+      { title: 'Starting a Blog', slug: 'blogs/starting-a-blog' },
+      { title: 'Your Blog Page', slug: 'blogs/your-blog' },
+      { title: 'Blog Settings', slug: 'blogs/settings' },
+      { title: 'Custom Domains', slug: 'blogs/custom-domains' },
+      { title: 'Comments', slug: 'blogs/comments' },
+      { title: 'RSS & Atom Feeds', slug: 'blogs/feeds' },
     ],
   },
   {
     title: 'Publishing',
     items: [
-      { title: 'Publish to Blog', slug: 'publishing/publish-to-blog' },
-      { title: 'LinkedIn', slug: 'publishing/social-linkedin' },
-      { title: 'X (Twitter)', slug: 'publishing/social-twitter' },
-      { title: 'Editing Published Posts', slug: 'publishing/editing-posts' },
+      { title: 'Publishing a Story', slug: 'publishing/publish' },
+      { title: 'Updating a Live Post', slug: 'publishing/update-live-post' },
+      { title: 'LinkedIn & X', slug: 'publishing/linkedin-and-x' },
+    ],
+  },
+  {
+    title: 'Assistants (MCP)',
+    items: [
+      { title: 'Connect an Assistant', slug: 'assistants/connect' },
+      { title: 'What Assistants Can Do', slug: 'assistants/what-assistants-can-do' },
     ],
   },
   {
     title: 'Settings & Billing',
     items: [
       { title: 'Plans & Billing', slug: 'settings/billing' },
-      { title: 'Social Connections', slug: 'settings/social-connections' },
-      { title: 'Notifications', slug: 'settings/notifications' },
+      { title: 'Email Notifications', slug: 'settings/emails' },
       { title: 'API Keys', slug: 'settings/api-keys' },
     ],
   },

@@ -1,0 +1,106 @@
+---
+title: "Connect an Assistant"
+description: "Use Hot Metal from Claude, ChatGPT or any MCP assistant: add the connector, sign in, and choose what it can do."
+section: "Assistants (MCP)"
+order: 1
+---
+
+import Callout from '../../../components/Callout.astro';
+
+You can use Hot Metal from Claude, ChatGPT or another AI assistant that supports MCP connectors. Once connected, you can ask it things like "Start a story in Hot Metal about why tool fatigue keeps getting worse" or "What ideas did Hot Metal find for my blog this week?". The assistant works with Hot Metal's own writing partner, so stories come out the same way they do in the dashboard, in your voice, and show up in **Stories**.
+
+You choose which blogs the assistant can reach and whether it may write, publish or share. You can take access away any time.
+
+## What you need
+
+- A Hot Metal account. [Sign up free](https://hotmetalapp.com/sign-up) if you don't have one.
+- An assistant that supports remote MCP connectors.
+- The connector address:
+
+```
+https://hotmetalapp.com/mcp
+```
+
+You'll find it, with a copy button, in Hot Metal under **Settings > Assistants**. You never paste a password, API key or token into the assistant: you sign in to Hot Metal in your browser instead.
+
+## The quick way: let the assistant set itself up
+
+1. In Hot Metal, open **Settings > Assistants** and choose **Or let the assistant set itself up**.
+2. Choose **Copy prompt** and paste it into a new chat with your assistant.
+3. The assistant adds the connector if it can, or walks you through adding it in its own settings. Then you sign in to Hot Metal and choose its access (see [Sign in and choose access](#sign-in-and-choose-access)).
+4. It reads the [Hot Metal skill](https://hotmetalapp.com/skills/use-hotmetal/SKILL.md) to learn how Hot Metal works, checks it can see your account and blogs, and tells you what it found. It doesn't write or publish anything during setup.
+
+If your assistant can't add connectors itself, use the steps for your assistant below.
+
+## Add the connector yourself
+
+### Claude (claude.ai, desktop and mobile apps)
+
+1. Open **Settings > Connectors**.
+2. Choose **Add custom connector**.
+3. Name it `Hot Metal` and paste `https://hotmetalapp.com/mcp` as the URL. Leave the advanced settings empty.
+4. Choose **Add**, then **Connect**, and [sign in to Hot Metal](#sign-in-and-choose-access).
+5. In a chat, turn on Hot Metal from the tools menu if it isn't on already.
+
+On Claude Team and Enterprise plans, an owner adds the connector once in the organization's settings, and then each person connects with their own Hot Metal account. Free Claude plans allow one custom connector. Claude's menus change from time to time; see Anthropic's guide to [custom connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) if yours look different.
+
+### Claude Code
+
+Run:
+
+```bash
+claude mcp add --transport http hotmetal https://hotmetalapp.com/mcp
+```
+
+Then type `/mcp` in Claude Code, choose `hotmetal`, and sign in to Hot Metal in the browser window that opens.
+
+### ChatGPT
+
+ChatGPT can connect to custom MCP servers, but where you add one, and which plans allow it, depends on your ChatGPT plan and workspace settings. Add a custom MCP server or connector with the URL `https://hotmetalapp.com/mcp` and OAuth sign-in, then [sign in to Hot Metal](#sign-in-and-choose-access). OpenAI's [help article on custom MCP connections](https://help.openai.com/en/articles/12584461) has the current steps for your plan.
+
+### Other assistants
+
+Hot Metal works with any assistant that supports remote MCP servers over **Streamable HTTP** with **OAuth**. Add a remote server with the URL `https://hotmetalapp.com/mcp`; the assistant discovers how to sign in on its own. No client ID or secret is needed.
+
+## Sign in and choose access
+
+When the assistant connects, a Hot Metal page opens in your browser. Sign in if you're asked to, then:
+
+1. **Check who's asking.** The page names the assistant, shows whether Hot Metal verified its domain, and where you'll go back to afterwards. If you don't recognise it, choose **Cancel**.
+2. **Choose permissions.**
+   - **Read content** (always on): see your blogs, topics, ideas and posts, and the stories it works on.
+   - **Write content**: work with Hot Metal's writing partner, create and revise drafts, and manage topics. Your plan's limits still apply.
+   - **Publish content**: publish posts and update posts on your blogs.
+   - With Publish on, you can also allow **Share to LinkedIn** and **Share to X**, using the accounts you connected in [Settings](/publishing/linkedin-and-x).
+3. **Choose blogs.** Pick **Only publications I select** and tick the blogs, or **All current and future publications**, which includes blogs you start later. ("Publications" are your blogs.)
+4. Choose **Allow connection**.
+
+You go back to the assistant, and it's ready.
+
+<Callout type="note">
+Finish signing in within 10 minutes and in the same browser the page opened in. If the page says the request expired or is missing, start the connection again from the assistant.
+</Callout>
+
+No blogs yet? You can still connect: choose **All current and future publications**, or cancel, start a blog, and connect again. With Write allowed, an assistant can write stories that don't belong to any blog.
+
+## Check that it works
+
+Ask your assistant: "Which Hot Metal blogs can you see?" It should list the blogs you allowed. If it can't find any Hot Metal tools, make sure the connector is turned on for the chat, or connect it again.
+
+## Manage connected assistants
+
+Every connected assistant is listed under **Settings > Assistants**, with what it can do, which blogs it reaches, and when it was last used.
+
+- **Change** takes access away: remove Write or Publish, stop sharing, or drop blogs. To give an assistant *more* access, connect it again from the assistant.
+- **Disconnect** removes its access straight away. The assistant may show Hot Metal as connected for a little while, but it can't reach your account. To use it again, connect again from the assistant.
+
+Each connection is separate. Connecting the same assistant twice gives two entries, and you can change or disconnect each one on its own.
+
+## Good to know
+
+- Stories an assistant writes appear in **Stories**, where you can keep working on them in the writing room.
+- A story an assistant starts without a blog is visible to you and to that one connection only, not to your other assistants.
+- Your writing partner never publishes on its own when an assistant is driving. Publishing is a separate step, and needs the Publish permission. One exception: if a blog's Autopilot is set to **write and publish them**, an assistant with Publish that runs Autopilot will publish. See [Running Autopilot from an assistant](/assistants/what-assistants-can-do#running-autopilot-from-an-assistant).
+- Assistants can't create or delete blogs, change Autopilot's schedule, or see your email address, API keys or billing.
+
+Next: [What assistants can do](/assistants/what-assistants-can-do).

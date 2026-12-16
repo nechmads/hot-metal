@@ -1,4 +1,6 @@
 export const MCP_SERVER_URL = 'https://hotmetalapp.com/mcp'
+/** Step-by-step setup for Claude, ChatGPT, Claude Code and other MCP clients. */
+export const MCP_SETUP_GUIDE_URL = 'https://docs.hotmetalapp.com/assistants/connect'
 export const HOTMETAL_SKILL_URL =
   'https://hotmetalapp.com/skills/use-hotmetal/SKILL.md'
 

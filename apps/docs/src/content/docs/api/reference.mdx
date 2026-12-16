@@ -5,9 +5,34 @@ section: "API Reference"
 order: 2
 ---
 
-# Endpoint Reference
+This page documents every endpoint in the Hot Metal API. All paths are relative to the base URL `https://hotmetalapp.com/agents-api/v1`, and every request needs your API key in the `Authorization: Bearer hm_...` header.
 
-This page documents every endpoint in the Hot Metal API. All paths are relative to the base URL `https://hotmetalapp.com/agents-api/v1`.
+A machine-readable OpenAPI description of the same endpoints is available, without authentication, at `https://hotmetalapp.com/agents-api/v1/openapi.json`.
+
+A few conventions apply throughout:
+
+- Timestamps on publications, topics, ideas, styles, sessions and drafts are Unix timestamps in seconds. Posts (from the `/posts` endpoints) use strings instead; see [GET /publications/:id/posts](#get-publicationsidposts).
+- Error responses have an `error` message and a `code`. Build your logic on `code`; the message is meant for people and can change.
+
+---
+
+## Plan limits
+
+Some endpoints are limited by your plan. When you reach a limit, the API responds with `403` and the code `QUOTA_EXCEEDED`, plus `limit` (the most your plan allows), `current` (what you have now) and `upgradeEmail`.
+
+| Limit | Creator | Growth | Enterprise |
+|-------|---------|--------|------------|
+| Publications per account | 2 | 5 | Unlimited |
+| Active topics per publication | 3 | Unlimited | Unlimited |
+| Posts per week per publication | 3 | 10 | Unlimited |
+
+**How the weekly post limit works**
+
+- It counts every story first published this week on a publication, whether it was written in the dashboard, by Autopilot, by an assistant or through this API. Weeks start on Monday at 00:00 UTC.
+- Asynchronous draft requests (with a `webhookUrl`) that are still running, or finished but not yet published, also hold a place until they are published or fail. These places only limit further asynchronous requests; a synchronous request or a publish checks published stories alone.
+- Updating a post that is already live never uses a place, and deleting a post does not give its place back.
+- Posts you write yourself and store with [POST /publications/:id/posts](#post-publicationsidposts) do not count.
+- `cadencePostsPerWeek` on a publication cannot be set higher than your plan's weekly limit.
 
 ---
 
@@ -15,7 +40,7 @@ This page documents every endpoint in the Hot Metal API. All paths are relative 
 
 ### GET /me
 
-Returns the authenticated user's profile based on the API key.
+Returns the profile of the account the API key belongs to.
 
 **Response**
 
@@ -23,8 +48,8 @@ Returns the authenticated user's profile based on the API key.
 |-------|------|-------------|
 | `id` | string | User ID |
 | `email` | string | Email address |
-| `name` | string | Display name |
-| `tier` | string | Subscription tier (e.g., `free`, `pro`) |
+| `name` | string or null | Display name |
+| `tier` | string | Your plan: `creator`, `growth`, or `enterprise` |
 
 **Example request**
 
@@ -41,7 +66,7 @@ curl https://hotmetalapp.com/agents-api/v1/me \
     "id": "user_abc123",
     "email": "you@example.com",
     "name": "Jane Smith",
-    "tier": "pro"
+    "tier": "creator"
   }
 }
 ```
@@ -50,13 +75,41 @@ curl https://hotmetalapp.com/agents-api/v1/me \
 
 ## Publications
 
+A publication is a blog. Its `slug` is also its address: a publication with the slug `looking-ahead` lives at `https://looking-ahead.hotmetalapp.com`.
+
 ### GET /publications
 
-Returns all publications owned by the authenticated user.
+Returns all publications you own, newest first.
 
 **Response**
 
-Returns an array of publication objects in `data`.
+Returns an array of publication objects in `data`. The main fields are:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | string | Publication ID (UUID) |
+| `name` | string | Display name |
+| `slug` | string | Blog address (`<slug>.hotmetalapp.com`) |
+| `description` | string or null | What the publication is about |
+| `writingTone` | string or null | Tone guidance for the AI writer |
+| `defaultAuthor` | string | Author name used on published posts |
+| `autoPublishMode` | string | `ideas-only`, `draft`, or `full-auto` (see [POST /publications](#post-publications)) |
+| `cadencePostsPerWeek` | integer | Target posts per week |
+| `scoutSchedule` | object | When the Content Scout runs |
+| `timezone` | string | IANA timezone used for the scout schedule |
+| `scoutEnabled` | boolean | `false` when scheduled scouting is paused |
+| `nextScoutAt` | integer or null | Next scheduled scout run; `null` when paused |
+| `styleId` | string or null | Writing style the AI writer uses |
+| `templateId` | string | Blog design |
+| `tagline` | string or null | Short line shown under the blog name |
+| `feedFullEnabled`, `feedPartialEnabled` | boolean | RSS feeds on or off |
+| `commentsEnabled` | boolean | Comments on or off |
+| `commentsModeration` | string | `auto-approve` or `pre-approve` |
+| `writerImagesEnabled` | boolean | Whether the AI writer may make images for stories |
+| `customDomain` | string or null | Connected custom domain, if any |
+| `createdAt`, `updatedAt` | integer | Unix timestamps |
+
+Publications include a few more fields that describe the blog's look and hosting (for example `logoUrl`, `accentColor`, and `cmsPublicationId`). You can ignore them.
 
 **Example request**
 
@@ -75,9 +128,23 @@ curl https://hotmetalapp.com/agents-api/v1/publications \
       "name": "Looking Ahead",
       "slug": "looking-ahead",
       "description": "A blog about AI and the future of technology.",
+      "writingTone": null,
+      "defaultAuthor": "Jane Smith",
       "autoPublishMode": "draft",
       "cadencePostsPerWeek": 3,
+      "scoutSchedule": { "type": "daily", "hour": 9 },
       "timezone": "America/New_York",
+      "scoutEnabled": true,
+      "nextScoutAt": 1710421200,
+      "styleId": null,
+      "templateId": "starter",
+      "tagline": null,
+      "feedFullEnabled": true,
+      "feedPartialEnabled": true,
+      "commentsEnabled": true,
+      "commentsModeration": "auto-approve",
+      "writerImagesEnabled": false,
+      "customDomain": null,
       "createdAt": 1710345600,
       "updatedAt": 1710345600
     }
@@ -87,7 +154,7 @@ curl https://hotmetalapp.com/agents-api/v1/publications \
 
 ### GET /publications/:id
 
-Returns a single publication along with its topics array.
+Returns a single publication along with its `topics` array.
 
 **Path parameters**
 
@@ -102,7 +169,7 @@ curl https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7f8a-9b0c-
   -H "Authorization: Bearer hm_your_api_key"
 ```
 
-**Example response**
+**Example response** (shortened)
 
 ```json
 {
@@ -132,31 +199,37 @@ curl https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7f8a-9b0c-
 }
 ```
 
+Returns `404 NOT_FOUND` if the publication does not exist or is not yours.
+
 ### POST /publications
 
-Creates a new publication. Subject to tier limits on publication count.
+Creates a new publication. Limited by the number of publications your plan allows.
 
 **Request body**
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `name` | string | Yes | Publication display name |
-| `slug` | string | Yes | URL slug (lowercase letters, numbers, and hyphens only) |
+| `slug` | string | Yes | Blog address. Lowercase letters and numbers, with single hyphens between words; at most 63 characters. It must not already be in use by any Hot Metal blog, and a few names (such as `www`, `api`, `app`, `blog`, `docs`) are reserved. |
 | `description` | string | No | Brief summary of the publication's focus |
-| `writingTone` | string | No | Default writing tone description |
-| `defaultAuthor` | string | No | Default author name for published posts |
-| `autoPublishMode` | string | No | One of: `ideas-only`, `draft`, `full-auto` |
-| `cadencePostsPerWeek` | integer | No | Target posts per week (subject to tier limits) |
-| `scoutSchedule` | object | No | Content scout schedule configuration |
-| `timezone` | string | No | IANA timezone (e.g., `America/New_York`) |
+| `writingTone` | string | No | Tone guidance for the AI writer |
+| `defaultAuthor` | string | No | Author name for published posts. Send it: if you leave it out, posts get a placeholder name until you set one with PATCH. |
+| `autoPublishMode` | string | No | What scheduled scout runs do. One of `ideas-only` (find ideas only), `draft` (also write drafts for you to review), or `full-auto` (also publish them). Defaults to `draft`. |
+| `cadencePostsPerWeek` | integer | No | Target posts per week, at least 1 and at most your plan's weekly post limit. Defaults to `3`. |
+| `scoutSchedule` | object | No | When the Content Scout runs. Defaults to daily at 08:00. |
+| `timezone` | string | No | IANA timezone (e.g., `America/New_York`) for the scout schedule. Defaults to `UTC`. |
+| `templateId` | string | No | Blog design. One of `starter`, `editorial`, `bold`, `press-machine`, `one-signal`, `cover-stock`, `horizon`, `poster`. Defaults to `starter`. |
+| `tagline` | string | No | Short line shown under the blog name (at most 160 characters) |
 
 **Scout schedule formats**
 
-The `scoutSchedule` field accepts one of three formats:
+The `scoutSchedule` field accepts one of three formats. Hours are 0–23 in the publication's `timezone`.
 
 - Daily at a specific hour: `{ "type": "daily", "hour": 9 }`
-- Multiple times per day: `{ "type": "times_per_day", "count": 3 }`
-- Every N days: `{ "type": "every_n_days", "days": 2, "hour": 14 }`
+- Several times a day, evenly spaced (2 to 6): `{ "type": "times_per_day", "count": 3 }`
+- Every N days (2 to 7) at a specific hour: `{ "type": "every_n_days", "days": 2, "hour": 14 }`
+
+A new publication starts with scheduled scouting turned on. To pause it, send `"scoutEnabled": false` with [PATCH /publications/:id](#patch-publicationsid).
 
 **Example request**
 
@@ -174,7 +247,9 @@ curl -X POST https://hotmetalapp.com/agents-api/v1/publications \
   }'
 ```
 
-**Example response** (HTTP 201)
+**Example response** (HTTP 201, shortened)
+
+Returns the new publication.
 
 ```json
 {
@@ -185,17 +260,27 @@ curl -X POST https://hotmetalapp.com/agents-api/v1/publications \
     "description": "A blog about AI and the future of technology.",
     "autoPublishMode": "draft",
     "cadencePostsPerWeek": 3,
+    "scoutSchedule": { "type": "daily", "hour": 8 },
     "timezone": "America/New_York",
-    "cmsPublicationId": "f0a1b2c3-4d5e-6f7a-8b9c-0d1e2f3a4b5c",
+    "scoutEnabled": true,
+    "templateId": "starter",
     "createdAt": 1710345600,
     "updatedAt": 1710345600
   }
 }
 ```
 
+**Errors**
+
+| Status | Code | When |
+|--------|------|------|
+| 400 | `VALIDATION_ERROR` | A missing `name` or `slug`, a badly formed slug, an unknown `templateId` or `autoPublishMode`, an invalid schedule or timezone |
+| 403 | `QUOTA_EXCEEDED` | You already have as many publications as your plan allows, or `cadencePostsPerWeek` is above your plan's weekly post limit |
+| 409 | `CONFLICT` | The slug is already taken or reserved |
+
 ### PATCH /publications/:id
 
-Updates a publication's settings. All fields are optional -- only include the fields you want to change.
+Updates a publication's settings. All fields are optional; only include the fields you want to change. Returns the full updated publication.
 
 **Path parameters**
 
@@ -208,20 +293,23 @@ Updates a publication's settings. All fields are optional -- only include the fi
 | Field | Type | Description |
 |-------|------|-------------|
 | `name` | string | Publication display name |
-| `slug` | string | URL slug (lowercase letters, numbers, and hyphens only) |
-| `description` | string or null | Publication description (set to `null` to clear) |
-| `writingTone` | string or null | Writing tone description (set to `null` to clear) |
+| `slug` | string | Blog address, with the same rules as when creating. Changing it moves the blog to the new address. |
+| `description` | string or null | Publication description (`null` clears it) |
+| `writingTone` | string or null | Writing tone guidance (`null` clears it) |
 | `defaultAuthor` | string | Default author name |
 | `autoPublishMode` | string | One of: `ideas-only`, `draft`, `full-auto` |
-| `cadencePostsPerWeek` | integer | Target posts per week |
-| `scoutSchedule` | object | Scout schedule configuration |
+| `cadencePostsPerWeek` | integer | Target posts per week (at least 1, at most your plan's weekly post limit) |
+| `scoutSchedule` | object | Scout schedule (see [formats](#post-publications)) |
 | `timezone` | string | IANA timezone |
-| `styleId` | string or null | Writing style ID (set to `null` to use default) |
-| `templateId` | string | Site template: `starter`, `editorial`, or `bold` |
-| `feedFullEnabled` | boolean | Enable full-content RSS feed |
-| `feedPartialEnabled` | boolean | Enable excerpt RSS feed |
+| `scoutEnabled` | boolean | `false` pauses scheduled scouting; the saved schedule is kept and resumes when you set it back to `true` |
+| `styleId` | string or null | Writing style ID from [GET /styles](#get-styles) (`null` uses the default) |
+| `templateId` | string | Blog design: `starter`, `editorial`, `bold`, `press-machine`, `one-signal`, `cover-stock`, `horizon`, or `poster` |
+| `tagline` | string or null | Short line under the blog name, at most 160 characters (`null` or an empty string clears it) |
+| `feedFullEnabled` | boolean | Enable the full-content RSS feed |
+| `feedPartialEnabled` | boolean | Enable the excerpt RSS feed |
 | `commentsEnabled` | boolean | Enable comments on published posts |
 | `commentsModeration` | string | `auto-approve` or `pre-approve` |
+| `writerImagesEnabled` | boolean | Whether the AI writer may make images (diagrams, charts, pictures) for stories |
 
 **Example request**
 
@@ -230,12 +318,12 @@ curl -X PATCH https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7
   -H "Authorization: Bearer hm_your_api_key" \
   -H "Content-Type: application/json" \
   -d '{
-    "cadencePostsPerWeek": 5,
+    "cadencePostsPerWeek": 2,
     "autoPublishMode": "full-auto"
   }'
 ```
 
-**Example response**
+**Example response** (shortened)
 
 ```json
 {
@@ -244,15 +332,24 @@ curl -X PATCH https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7
     "name": "Looking Ahead",
     "slug": "looking-ahead",
     "autoPublishMode": "full-auto",
-    "cadencePostsPerWeek": 5,
+    "cadencePostsPerWeek": 2,
     "updatedAt": 1710432000
   }
 }
 ```
 
+**Errors**
+
+| Status | Code | When |
+|--------|------|------|
+| 400 | `VALIDATION_ERROR` | A field has the wrong type or value, or `styleId` is not one of your styles |
+| 403 | `QUOTA_EXCEEDED` | `cadencePostsPerWeek` is above your plan's weekly post limit |
+| 404 | `NOT_FOUND` | The publication does not exist or is not yours |
+| 409 | `CONFLICT` | The new slug is already taken or reserved |
+
 ### DELETE /publications/:id
 
-Deletes a publication and all its associated data.
+Deletes a publication together with its topics and ideas. Writing sessions are kept. If the publication has a custom domain, the domain is released so you can connect it to another publication.
 
 **Path parameters**
 
@@ -277,9 +374,11 @@ curl -X DELETE https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-
 }
 ```
 
+Some blogs created in the dashboard run on their own hosting, which has to be taken down first. If that fails, nothing is deleted and the API returns `502` with a differently shaped body, `{ "error": { "message": "...", "code": "deprovision_failed" } }`. Try the request again.
+
 ### GET /publications/:id/posts
 
-Returns up to 50 published posts for a publication from the CMS. Returns an empty array if the publication has no CMS link.
+Returns the publication's published posts, newest first. Use `limit` and `offset` to page through a whole archive. Returns an empty array if the publication's blog is not set up yet.
 
 **Path parameters**
 
@@ -287,10 +386,35 @@ Returns up to 50 published posts for a publication from the CMS. Returns an empt
 |-----------|------|-------------|
 | `id` | string | Publication ID (UUID) |
 
+**Query parameters**
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `limit` | integer | Posts per page, 1 to 100. Defaults to `50`. |
+| `offset` | integer | Number of posts to skip. Defaults to `0`. |
+
+**Response**
+
+`data` is an array of posts, and `meta` echoes the `limit` and `offset` used. When a page has fewer posts than `limit`, you have reached the end.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | string | Post ID. Use it with [PATCH /publications/:id/posts/:postId](#patch-publicationsidpostspostid). |
+| `title` | string | Title |
+| `slug` | string | Post address. The post lives at `https://<publication slug>.hotmetalapp.com/<post slug>` (or on your custom domain). |
+| `status` | string | `published` for posts returned here |
+| `content` | string | Body as HTML |
+| `markdown` | string | Body as Markdown, when available |
+| `author` | string | Author name |
+| `publishedAt` | string | ISO 8601 publish date, when set |
+| `createdAt`, `updatedAt` | string | When the post record was created and last changed. Depending on how the blog is hosted, this is either Unix seconds as a string or an ISO 8601 date, so prefer `publishedAt` for dates. |
+
+Posts can also include `subtitle`, `hook`, `excerpt`, `tags`, `topics`, `featuredImage`, `seoTitle`, `seoDescription`, `canonicalUrl`, `ogImage`, and `citations` when they are set.
+
 **Example request**
 
 ```bash
-curl https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7f8a-9b0c-1d2e3f4a5b6c/posts \
+curl "https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7f8a-9b0c-1d2e3f4a5b6c/posts?limit=20&offset=0" \
   -H "Authorization: Bearer hm_your_api_key"
 ```
 
@@ -300,24 +424,170 @@ curl https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7f8a-9b0c-
 {
   "data": [
     {
-      "id": "post_001",
+      "id": "8c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f",
       "title": "The Rise of AI Code Review",
       "slug": "rise-of-ai-code-review",
       "status": "published",
-      "createdAt": 1710345600,
-      "updatedAt": 1710345600
+      "content": "<h2>Why now</h2><p>AI-powered code review...</p>",
+      "markdown": "## Why now\n\nAI-powered code review...",
+      "author": "Jane Smith",
+      "tags": "ai, code-review",
+      "publishedAt": "2026-03-13T15:30:00.000Z",
+      "createdAt": "1710344000",
+      "updatedAt": "1710344000"
     }
-  ]
+  ],
+  "meta": {
+    "limit": 20,
+    "offset": 0
+  }
 }
 ```
+
+### POST /publications/:id/posts
+
+Stores a post you wrote yourself, exactly as you give it. Use this when you already have the text; use [POST /publications/:id/drafts/generate](#post-publicationsiddraftsgenerate) when you want the AI writer to research and write something new. Posts stored this way do not count toward your weekly post limit.
+
+Set `publishedAt` to keep a post's original date. This is how you import an existing archive without every post landing on today's date.
+
+**Path parameters**
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `id` | string | Publication ID (UUID) |
+
+**Request body**
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `title` | string | Yes | Post title (at most 500 characters) |
+| `markdown` | string | Yes | Post body in Markdown (at most 500,000 characters). Hot Metal turns it into HTML for the blog. |
+| `slug` | string | No | Post address. Lowercase letters and numbers with single hyphens between words. Defaults to a slug made from the title. |
+| `status` | string | No | `published` or `draft`. Defaults to `published`. |
+| `publishedAt` | string | No | ISO 8601 date (e.g., `2026-02-14T09:00:00Z`). Defaults to now for a published post; ignored for a draft. |
+| `author` | string | No | Defaults to the publication's default author |
+| `subtitle`, `hook`, `excerpt` | string | No | Extra text shown with the post |
+| `tags`, `topics` | string | No | Comma-separated lists |
+| `featuredImage`, `ogImage` | string | No | Absolute image URLs. Images are linked, not copied. |
+| `seoTitle`, `seoDescription`, `canonicalUrl` | string | No | Search and sharing details |
+| `citations` | array | No | Up to 200 sources. Each needs `url` and `title`, and can add `publisher`, `accessedAt`, and `excerpt`. |
+
+Text fields other than `title` and `markdown` are limited to 5,000 characters each.
+
+**Example request**
+
+```bash
+curl -X POST https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7f8a-9b0c-1d2e3f4a5b6c/posts \
+  -H "Authorization: Bearer hm_your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "What I learned shipping a CMS migration",
+    "markdown": "## The setup\n\nWe had two systems and one weekend...",
+    "slug": "shipping-a-cms-migration",
+    "status": "published",
+    "publishedAt": "2026-02-14T09:00:00Z",
+    "excerpt": "Two systems, one weekend, and a lesson about publish dates.",
+    "tags": "engineering, migrations"
+  }'
+```
+
+**Example response** (HTTP 201)
+
+Returns the created post, in the same shape as [GET /publications/:id/posts](#get-publicationsidposts).
+
+```json
+{
+  "data": {
+    "id": "5e6f7a8b-9c0d-1e2f-3a4b-5c6d7e8f9a0b",
+    "title": "What I learned shipping a CMS migration",
+    "slug": "shipping-a-cms-migration",
+    "status": "published",
+    "content": "<h2>The setup</h2>\n<p>We had two systems and one weekend...</p>",
+    "markdown": "## The setup\n\nWe had two systems and one weekend...",
+    "author": "Jane Smith",
+    "excerpt": "Two systems, one weekend, and a lesson about publish dates.",
+    "tags": "engineering, migrations",
+    "publishedAt": "2026-02-14T09:00:00.000Z",
+    "createdAt": "1710345600",
+    "updatedAt": "1710345600"
+  }
+}
+```
+
+**Errors**
+
+| Status | Code | When |
+|--------|------|------|
+| 400 | `VALIDATION_ERROR` | A missing or empty `title` or `markdown`, a badly formed `slug` or `publishedAt`, a `status` other than `draft` or `published`, a malformed citation, or a field over its length limit |
+| 404 | `NOT_FOUND` | The publication does not exist or is not yours |
+| 409 | `CONFLICT` | A post with that slug already exists in this publication. Choose another slug, or update the existing post with `PATCH`. |
+| 409 | `CMS_NOT_READY` | The publication's blog is still being set up. Try again in a few minutes. |
+| 502 | `CMS_UNAVAILABLE` or `CMS_ERROR` | The blog could not be reached. Try again shortly. |
+
+**Importing an archive**
+
+1. Read the source posts, for example with `GET /publications/:source/posts?limit=100&offset=0`, adding 100 to `offset` until a page comes back with fewer than 100 posts.
+2. Sort them oldest first.
+3. Call `POST /publications/:target/posts` for each one, passing its original `slug` and `publishedAt`.
+4. If the import stops partway, run it again: posts that were already imported return `409 CONFLICT`, so you can skip them and continue.
+
+### PATCH /publications/:id/posts/:postId
+
+Updates a post. Every field is optional and only what you send changes, but you must send at least one field.
+
+**Path parameters**
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `id` | string | Publication ID (UUID) |
+| `postId` | string | Post ID, as returned by the `/posts` endpoints |
+
+**Request body**
+
+Accepts the same fields as [POST /publications/:id/posts](#post-publicationsidposts), all optional, with the same limits.
+
+Good to know:
+
+- Sending `markdown` replaces the body and rebuilds its HTML.
+- Changing a post from `draft` to `published` sets `publishedAt` to now, unless you send `publishedAt` or the post already has one.
+- Changing `slug` changes the post's address. Links to the old address stop working; no redirect is added.
+- Sending `null` or an empty string for a field leaves it unchanged. There is currently no way to clear a field once it is set.
+
+**Example request**
+
+```bash
+curl -X PATCH https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7f8a-9b0c-1d2e3f4a5b6c/posts/5e6f7a8b-9c0d-1e2f-3a4b-5c6d7e8f9a0b \
+  -H "Authorization: Bearer hm_your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "markdown": "## The setup\n\nA corrected version...",
+    "tags": "engineering, migrations, lessons"
+  }'
+```
+
+**Example response**
+
+Returns the updated post, in the same shape as [GET /publications/:id/posts](#get-publicationsidposts).
+
+**Errors**
+
+| Status | Code | When |
+|--------|------|------|
+| 400 | `VALIDATION_ERROR` | No updatable fields were sent, or a field is invalid |
+| 404 | `NOT_FOUND` | The publication or the post does not exist, or is not yours |
+| 409 | `CONFLICT` | The new slug is already used by another post in this publication |
+| 409 | `CMS_NOT_READY` | The publication's blog is still being set up |
+| 502 | `CMS_UNAVAILABLE` or `CMS_ERROR` | The blog could not be reached. Try again shortly. |
 
 ---
 
 ## Topics
 
+Topics tell the Content Scout what to look for. Each has a priority: `1` (normal), `2` (high), or `3` (urgent). The scout gives more weight to higher priorities.
+
 ### GET /publications/:pubId/topics
 
-Returns all topics for a publication.
+Returns all topics for a publication, active and inactive, with the highest priority first.
 
 **Path parameters**
 
@@ -353,7 +623,7 @@ curl https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7f8a-9b0c-
 
 ### POST /publications/:pubId/topics
 
-Creates a new topic under a publication. Subject to tier limits on topic count.
+Creates a new, active topic under a publication. Limited by the number of active topics per publication your plan allows.
 
 **Path parameters**
 
@@ -365,9 +635,9 @@ Creates a new topic under a publication. Subject to tier limits on topic count.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `name` | string | Yes | Topic name |
+| `name` | string | Yes | Topic name (cannot be blank) |
 | `description` | string | No | Description to guide the Content Scout's focus |
-| `priority` | integer | No | `1` (highest), `2`, or `3` (lowest). Defaults to `1`. |
+| `priority` | integer | No | `1` (normal), `2` (high), or `3` (urgent). Defaults to `1`. |
 
 **Example request**
 
@@ -399,9 +669,17 @@ curl -X POST https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7f
 }
 ```
 
+**Errors**
+
+| Status | Code | When |
+|--------|------|------|
+| 400 | `VALIDATION_ERROR` | `name` is missing or blank, a field has the wrong type, or `priority` is not 1, 2, or 3 |
+| 403 | `QUOTA_EXCEEDED` | The publication already has as many active topics as your plan allows |
+| 404 | `NOT_FOUND` | The publication does not exist or is not yours |
+
 ### PATCH /topics/:id
 
-Updates an existing topic. Ownership is verified through the topic's parent publication.
+Updates an existing topic. Only the fields you send change; an empty object `{}` changes nothing.
 
 **Path parameters**
 
@@ -414,9 +692,9 @@ Updates an existing topic. Ownership is verified through the topic's parent publ
 | Field | Type | Description |
 |-------|------|-------------|
 | `name` | string | Topic name |
-| `description` | string or null | Description (set to `null` to clear) |
-| `priority` | integer | `1`, `2`, or `3` |
-| `isActive` | boolean | Whether the topic is active for scouting |
+| `description` | string or null | Description (`null` clears it) |
+| `priority` | integer | `1` (normal), `2` (high), or `3` (urgent) |
+| `isActive` | boolean | Whether the scout uses this topic |
 
 **Example request**
 
@@ -447,9 +725,11 @@ curl -X PATCH https://hotmetalapp.com/agents-api/v1/topics/d4e5f6a7-8b9c-0d1e-2f
 }
 ```
 
+Returns `404 NOT_FOUND` if the topic or its publication does not exist or is not yours.
+
 ### DELETE /topics/:id
 
-Deletes a topic. Ownership is verified through the topic's parent publication.
+Deletes a topic.
 
 **Path parameters**
 
@@ -478,9 +758,11 @@ curl -X DELETE https://hotmetalapp.com/agents-api/v1/topics/d4e5f6a7-8b9c-0d1e-2
 
 ## Ideas
 
+Ideas are post suggestions the Content Scout found for a publication.
+
 ### GET /publications/:pubId/ideas
 
-Returns ideas for a publication, optionally filtered by status.
+Returns ideas for a publication, newest first, optionally filtered by status.
 
 **Path parameters**
 
@@ -492,7 +774,7 @@ Returns ideas for a publication, optionally filtered by status.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `status` | string | Filter by status: `new`, `reviewed`, `promoted`, or `dismissed` |
+| `status` | string | Filter by status: `new`, `reviewed`, `promoted`, or `dismissed`. Any other value returns `400 VALIDATION_ERROR`. |
 
 **Example request**
 
@@ -522,6 +804,7 @@ curl "https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7f8a-9b0c
         }
       ],
       "status": "new",
+      "sessionId": null,
       "relevanceScore": 0.92,
       "createdAt": 1710345600,
       "updatedAt": 1710345600
@@ -581,7 +864,7 @@ curl https://hotmetalapp.com/agents-api/v1/ideas/a1b2c3d4-5e6f-7a8b-9c0d-1e2f3a4
 
 ### GET /styles
 
-Returns all writing styles available to you, including your custom styles and prebuilt system styles.
+Returns all writing styles available to you: Hot Metal's prebuilt styles first, then the custom styles you created.
 
 **Example request**
 
@@ -590,7 +873,9 @@ curl https://hotmetalapp.com/agents-api/v1/styles \
   -H "Authorization: Bearer hm_your_api_key"
 ```
 
-**Example response**
+**Example response** (shortened)
+
+Styles also include more detailed voice settings that the AI writer uses.
 
 ```json
 {
@@ -621,27 +906,20 @@ curl https://hotmetalapp.com/agents-api/v1/styles \
 
 ---
 
-## Conversational writer (MCP)
-
-These are OAuth MCP tools at `https://hotmetalapp.com/mcp`, not paths relative to the API-key REST base below. They reuse Hot Metal's AI writer, its conversation and saved drafts. The new conversation extension's hosted model/client verification is tracked separately from earlier OAuth startup checks.
-
-1. Call `createWritingSession({"title":"Architecture article"})`, optionally adding an actual `publicationId`, `seedContext` or allowed `styleId`. The result includes `sessionId`. Unassigned sessions permit prebuilt styles and are private to the origin MCP connection (with owner UI access); assigned sessions follow current publication grants and may also use their publication's configured style.
-2. Call `sendWriterMessage({"sessionId":"returned-id","message":"Suggest an angle and outline; ask questions before drafting.","idempotencyKey":"outline-turn-1"})`. The durable receipt contains turnId/sessionId, status, nullable error and timestamps.
-3. Poll `getWriterConversation({"sessionId":"returned-id","turnId":"returned-turn-id","limit":50})`. It returns messages `{id,role,text,truncated?}`, receipts and nextCursor. Follow returned cursors; turnId filters receipts independently of message pagination. Statuses are queued/running/completed/failed/cancelled/interrupted.
-4. After the reply, send a drafting request with a new key in the same session. Call `listDrafts({"sessionId":"returned-id"})` for `{data:[{version,title,wordCount,isFinal,createdAt}]}`; fetch full content with `getDraftVersion` using a returned version. Request later revisions through another writer message, then inspect the new version. A completed turn need not create a draft.
-
-Reuse identical session/key/message to recover submission, rather than starting a replacement conversation. Conflicting input fails; interrupted turns never automatically replay. Read replies and saved drafts before recovering failed/interrupted work. The actor's installed durable queue/history handles turns; no new Workflow is added. Raw publishing tools are excluded from delegated turns; publication uses explicit publishDraft with its normal permission/outlet checks. Unassigned publication requires selecting an authorized publicationId; assigned sessions cannot move publications.
-
-The existing Clerk dashboard routes remain POST `/api/sessions` (optional title/publicationId/ideaId/seedContext/styleId; unwrapped 201 Session) and POST `/api/sessions/{id}/chat` (`{message}` → `{text,finishReason,usage}`). They now share BL/the persisted writer engine. No new public REST conversation/history endpoint is added.
-
 ## Draft Generation
+
+A draft request creates a **session**: the AI writer's workspace for one post. The session keeps every draft version, and you publish from it.
+
+If you would rather work with the AI writer in a conversation (ask questions, request revisions), connect an assistant over MCP instead. See the [API Overview](/api/overview).
 
 ### POST /publications/:id/drafts/generate
 
-Instructs the AI writer agent to generate a draft for the publication. This endpoint supports two modes:
+Asks the AI writer to research and write a draft for the publication. This endpoint has two modes:
 
-- **Synchronous** (default): The request blocks until the draft is ready and returns the result directly.
-- **Asynchronous**: If you provide a `webhookUrl`, the request returns `202 Accepted` immediately and delivers the result to your webhook when generation completes.
+- **Synchronous** (default): the request waits until the draft is ready and returns it. This usually takes a few minutes, so give your HTTP client a long timeout.
+- **Asynchronous**: if you include a `webhookUrl`, the request returns `202 Accepted` right away, and Hot Metal sends the result to your webhook when the draft is finished.
+
+Before it starts, the request checks your weekly post limit for the publication. Once this week's posts are used up, it returns `403 QUOTA_EXCEEDED`. See [Plan limits](#plan-limits).
 
 **Path parameters**
 
@@ -653,12 +931,12 @@ Instructs the AI writer agent to generate a draft for the publication. This endp
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `title` | string | Yes | Working title for the draft |
-| `instructions` | string | Yes | Detailed writing instructions for the AI agent |
-| `styleId` | string | No | Writing style ID (from `GET /styles`) |
-| `autoPublish` | boolean | No | If `true`, publish to CMS automatically after generation. Defaults to `false`. |
-| `webhookUrl` | string | No | Public HTTPS URL to receive the result asynchronously through a durable Workflow |
-| `idempotencyKey` | string | No | 1–200 characters; with webhook mode, reuse with identical input to recover the same session. Different input returns409. Omission creates a new request key. |
+| `title` | string | Yes | Working title for the draft (at most 500 characters) |
+| `instructions` | string | Yes | Detailed writing instructions for the AI writer |
+| `styleId` | string | No | Writing style ID from [GET /styles](#get-styles): a prebuilt style or one of your own |
+| `autoPublish` | boolean | No | If `true`, publish the post to the blog as soon as the draft is ready. The post's slug is made from the title, and it uses the publication's default author. Defaults to `false`. |
+| `webhookUrl` | string | No | HTTPS URL that receives the result. Makes the request asynchronous. See [Webhooks](/api/overview#webhooks) for the rules. |
+| `idempotencyKey` | string | No | 1 to 200 characters. Only used with `webhookUrl`. See [Retrying safely](#retrying-safely). |
 
 **Example request (synchronous)**
 
@@ -675,6 +953,8 @@ curl -X POST https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7f
 
 **Example response (synchronous, HTTP 200)**
 
+The draft `content` is Markdown. `status` is `draft_ready`, or `published` when you set `autoPublish`.
+
 ```json
 {
   "data": {
@@ -682,7 +962,7 @@ curl -X POST https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7f
     "draft": {
       "version": 1,
       "title": "The Rise of AI Code Review",
-      "content": "<h1>The Rise of AI Code Review</h1><p>In 2026, AI-powered code review...</p>",
+      "content": "# The Rise of AI Code Review\n\nIn 2026, AI-powered code review...",
       "wordCount": 1842
     },
     "status": "draft_ready"
@@ -699,7 +979,8 @@ curl -X POST https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7f
   -d '{
     "title": "The Rise of AI Code Review",
     "instructions": "Write a comprehensive post about how AI is transforming code review.",
-    "webhookUrl": "https://your-server.com/webhooks/hotmetal"
+    "webhookUrl": "https://your-server.com/webhooks/hotmetal",
+    "idempotencyKey": "ai-code-review-2026-03-13"
   }'
 ```
 
@@ -714,7 +995,7 @@ curl -X POST https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7f
 }
 ```
 
-When generation completes, your webhook receives a payload like:
+When the draft is ready, your webhook receives a `draft.ready` event (or `draft.published` if you set `autoPublish`):
 
 ```json
 {
@@ -725,7 +1006,7 @@ When generation completes, your webhook receives a payload like:
     "draft": {
       "version": 1,
       "title": "The Rise of AI Code Review",
-      "content": "<h1>The Rise of AI Code Review</h1>...",
+      "content": "# The Rise of AI Code Review\n\n...",
       "wordCount": 1842
     },
     "status": "draft_ready"
@@ -734,9 +1015,45 @@ When generation completes, your webhook receives a payload like:
 }
 ```
 
+If the draft could not be written, or an automatic publish may not have gone through, your webhook receives `draft.failed` with an `error` message instead of `data`:
+
+```json
+{
+  "event": "draft.failed",
+  "sessionId": "e7f8a9b0-c1d2-3e4f-5a6b-7c8d9e0f1a2b",
+  "publicationId": "b3f1a2c4-5d6e-7f8a-9b0c-1d2e3f4a5b6c",
+  "error": "Generation failed. Reauthorize if access changed, or submit a new request.",
+  "timestamp": "2026-03-13T15:30:00.000Z"
+}
+```
+
+You can also check on an asynchronous draft at any time with [GET /sessions/:id](#get-sessionsid), using the `sessionId` from the `202` response. If the publication is deleted before the draft is finished, no webhook is sent.
+
+#### Retrying safely
+
+Network errors happen. To retry an asynchronous request without starting a second draft, send an `idempotencyKey`:
+
+- Repeating the request with the same key and the same body returns the original `sessionId` instead of starting a new draft. The response always says `"status": "generating"`; check [GET /sessions/:id](#get-sessionsid) for actual progress.
+- Reusing a key with a different body returns `409 CONFLICT`.
+- Without a key, every request starts a new draft.
+
+Synchronous requests ignore `idempotencyKey`, so retrying one starts a new draft.
+
+If an asynchronous request with `autoPublish` ends with `draft.failed` and an error saying the publishing outcome is unclear, check the blog (for example with [GET /publications/:id/posts](#get-publicationsidposts)) before you try again, so you do not publish the same post twice.
+
+**Errors**
+
+| Status | Code | When |
+|--------|------|------|
+| 400 | `VALIDATION_ERROR` | `title` or `instructions` is missing, a field has the wrong type, or the `webhookUrl` is not allowed |
+| 403 | `QUOTA_EXCEEDED` | The publication has used this week's posts |
+| 404 | `NOT_FOUND` | The publication or the writing style does not exist or is not yours |
+| 409 | `CONFLICT` | The `idempotencyKey` was already used with a different body, or (with `autoPublish`) the blog is still being set up |
+| 500 | `GENERATION_FAILED` | The AI writer did not produce a draft. The response includes the `sessionId`. |
+
 ### GET /sessions/:id
 
-Returns the status of a writing session and a summary of the current draft.
+Returns the status of a writing session and a summary of its latest draft.
 
 **Path parameters**
 
@@ -750,13 +1067,26 @@ Returns the status of a writing session and a summary of the current draft.
 |-------|------|-------------|
 | `id` | string | Session ID |
 | `title` | string or null | Session title |
-| `status` | string | `active`, `completed`, or `archived` |
+| `status` | string | `active` (being written or waiting to be published), `completed` (published), or `archived` (deleted) |
 | `publicationId` | string or null | Associated publication ID |
-| `cmsPostId` | string or null | CMS post ID (set after publishing) |
-| `currentDraftVersion` | integer | Latest draft version number |
-| `currentDraft` | object or null | Summary of the latest draft |
+| `cmsPostId` | string or null | ID of the published post, once the session has been published |
+| `currentDraftVersion` | integer | Latest draft version number (`0` before the first draft exists) |
+| `currentDraft` | object or null | Summary of the latest draft, or `null` if there is none yet |
 | `createdAt` | integer | Unix timestamp |
 | `updatedAt` | integer | Unix timestamp |
+
+The `currentDraft` summary uses these field names:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | string | Draft ID |
+| `version` | integer | Draft version number |
+| `title` | string or null | Draft title |
+| `word_count` | integer | Word count |
+| `is_final` | integer | `1` if this is the version that was published, otherwise `0` |
+| `created_at` | integer | Unix timestamp |
+
+To wait for an asynchronous draft without a webhook, poll this endpoint until `currentDraft` is no longer `null`.
 
 **Example request**
 
@@ -777,11 +1107,12 @@ curl https://hotmetalapp.com/agents-api/v1/sessions/e7f8a9b0-c1d2-3e4f-5a6b-7c8d
     "cmsPostId": null,
     "currentDraftVersion": 1,
     "currentDraft": {
-      "id": "draft_001",
+      "id": "0a9b8c7d-6e5f-4a3b-2c1d-0e9f8a7b6c5d",
       "version": 1,
       "title": "The Rise of AI Code Review",
-      "wordCount": 1842,
-      "createdAt": 1710345600
+      "word_count": 1842,
+      "is_final": 0,
+      "created_at": 1710345600
     },
     "createdAt": 1710345600,
     "updatedAt": 1710345600
@@ -806,10 +1137,12 @@ Returns the full content of a specific draft version.
 |-------|------|-------------|
 | `version` | integer | Draft version number |
 | `title` | string or null | Draft title |
-| `content` | string | Full HTML content of the draft |
+| `content` | string | Full draft text, in Markdown |
 | `wordCount` | integer | Word count |
-| `isFinal` | boolean | Whether this version is marked as final |
+| `isFinal` | boolean | Whether this is the version that was published |
 | `createdAt` | integer | Unix timestamp |
+
+Returns `404 NOT_FOUND` if the version does not exist, and `400 VALIDATION_ERROR` if `version` is not a positive whole number. Version numbers can have gaps after publishing; see [POST /sessions/:id/publish](#post-sessionsidpublish).
 
 **Example request**
 
@@ -825,9 +1158,9 @@ curl https://hotmetalapp.com/agents-api/v1/sessions/e7f8a9b0-c1d2-3e4f-5a6b-7c8d
   "data": {
     "version": 1,
     "title": "The Rise of AI Code Review",
-    "content": "<h1>The Rise of AI Code Review</h1><p>In 2026, AI-powered code review tools have become...</p>",
+    "content": "# The Rise of AI Code Review\n\nIn 2026, AI-powered code review tools have become...",
     "wordCount": 1842,
-    "isFinal": true,
+    "isFinal": false,
     "createdAt": 1710345600
   }
 }
@@ -839,7 +1172,11 @@ curl https://hotmetalapp.com/agents-api/v1/sessions/e7f8a9b0-c1d2-3e4f-5a6b-7c8d
 
 ### POST /sessions/:id/publish
 
-Publishes a session's draft to the CMS and optionally shares it to LinkedIn and/or X (Twitter). Subject to weekly post quota limits.
+Publishes a session's draft to the blog, and can also share it to LinkedIn and/or X (Twitter). Publishing a session for the first time uses one of the publication's weekly posts; see [Plan limits](#plan-limits).
+
+Calling this again for a session that is already published updates the live post (its text, title and slug) instead of creating a new one, and does not use another weekly post.
+
+After publishing, Hot Metal keeps the first draft and the published version of the session. Versions in between, and any versions newer than the one you published, are removed.
 
 **Path parameters**
 
@@ -849,19 +1186,21 @@ Publishes a session's draft to the CMS and optionally shares it to LinkedIn and/
 
 **Request body**
 
-All fields are optional.
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `slug` | string | URL slug for the published post |
-| `author` | string | Author name (overrides publication default) |
-| `tags` | string | Comma-separated tags |
-| `excerpt` | string | Custom excerpt or meta description |
-| `draftVersion` | integer | Specific draft version to publish (defaults to latest) |
-| `publishToLinkedIn` | boolean | Share to LinkedIn after publishing. Defaults to `false`. |
-| `publishToTwitter` | boolean | Share to X (Twitter) after publishing. Defaults to `false`. |
-| `tweetText` | string | Custom tweet text (max ~256 characters to leave room for the appended link) |
-| `linkedInText` | string | Custom LinkedIn post text (max 3000 characters) |
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `slug` | string | Yes | Post address. Lowercase letters and numbers with single hyphens between words. Not needed with `socialOnly`. |
+| `author` | string | No | Author name (overrides the publication default) |
+| `tags` | string | No | Comma-separated tags |
+| `excerpt` | string | No | Custom excerpt or meta description |
+| `hook` | string | No | Short opening line shown with the post |
+| `draftVersion` | integer | No | Draft version to publish. Defaults to the latest. |
+| `publicationId` | string | No | Publish to a different one of your publications. Defaults to the session's publication. |
+| `publishToLinkedIn` | boolean | No | Share to LinkedIn after publishing. Defaults to `false`. Needs a connected LinkedIn account. |
+| `publishToTwitter` | boolean | No | Share to X (Twitter) after publishing. Defaults to `false`. Needs a connected X account. |
+| `linkedInText` | string | No | Custom LinkedIn post text (at most 3,000 characters) |
+| `linkedInPostType` | string | No | `link` (default) shares the post as a link; `text` posts your text only |
+| `tweetText` | string | No | Custom tweet text, at most 256 characters, which leaves room for the link that is added |
+| `socialOnly` | boolean | No | Share an already published session to LinkedIn and/or X without publishing again. Needs `publishToLinkedIn` or `publishToTwitter`. |
 
 **Example request**
 
@@ -880,12 +1219,13 @@ curl -X POST https://hotmetalapp.com/agents-api/v1/sessions/e7f8a9b0-c1d2-3e4f-5
 
 **Example response**
 
+`social` is included only when you asked to share. The post's public address is `https://<publication slug>.hotmetalapp.com/<post slug>` (or the same path on your custom domain).
+
 ```json
 {
   "data": {
-    "postId": "post_abc123",
+    "postId": "8c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f",
     "slug": "rise-of-ai-code-review",
-    "url": "https://looking-ahead.hotmetalapp.com/rise-of-ai-code-review",
     "social": {
       "linkedin": {
         "success": true
@@ -895,21 +1235,33 @@ curl -X POST https://hotmetalapp.com/agents-api/v1/sessions/e7f8a9b0-c1d2-3e4f-5
 }
 ```
 
-If social sharing partially fails, the post is still published and the response includes error details:
+If sharing fails, the post is still published and the response says which share failed:
 
 ```json
 {
   "data": {
-    "postId": "post_abc123",
+    "postId": "8c1d2e3f-4a5b-6c7d-8e9f-0a1b2c3d4e5f",
     "slug": "rise-of-ai-code-review",
-    "url": "https://looking-ahead.hotmetalapp.com/rise-of-ai-code-review",
     "social": {
       "linkedin": { "success": true },
-      "twitter": { "success": false, "error": "Failed to post on X" }
+      "twitter": { "success": false, "error": "Failed to share on X" }
     }
   }
 }
 ```
+
+**Errors**
+
+| Status | Code | When |
+|--------|------|------|
+| 400 | `VALIDATION_ERROR` | `slug` is missing or badly formed, the draft version does not exist, or social text is too long |
+| 403 | `QUOTA_EXCEEDED` | The publication has used this week's posts (first publish only) |
+| 404 | `NOT_FOUND` | The session or publication does not exist or is not yours |
+| 409 | `CONFLICT` | The session was deleted, or the blog is still being set up |
+| 429 | `RATE_LIMITED` | This session is already being published. Wait a moment and check the session before trying again. |
+| 500 | `PUBLISH_FAILED` | Publishing failed. The response includes the `sessionId`. |
+| 502 | `BAD_GATEWAY` | The blog could not be reached. |
+| 502 | `PUBLISH_UNKNOWN` | The post may have been published, but Hot Metal could not confirm it. Check the blog before trying again. |
 
 ---
 
@@ -917,7 +1269,12 @@ If social sharing partially fails, the post is still published and the response 
 
 ### POST /publications/:id/scout/run
 
-Triggers the Content Scout to find new content ideas for a publication based on its topics. The scout runs asynchronously -- this endpoint queues the job and returns immediately.
+Starts the Content Scout now, to find new ideas for the publication based on its topics. The scout runs in the background: this endpoint queues the run and returns immediately. New ideas appear in [GET /publications/:pubId/ideas](#get-publicationspubidideas) when the run finishes, usually within a few minutes.
+
+A manual run follows the publication's settings, like a scheduled one:
+
+- With `autoPublishMode` set to `draft` or `full-auto`, the run can also write a draft (and with `full-auto`, publish it), within the publication's cadence and your weekly post limit.
+- If scheduled scouting is paused (`scoutEnabled` is `false`), the run is accepted but does nothing.
 
 **Path parameters**
 
@@ -927,19 +1284,13 @@ Triggers the Content Scout to find new content ideas for a publication based on 
 
 **Request body**
 
-The request body is optional. You can send an empty body or omit it entirely.
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `webhookUrl` | string | No | Legacy accepted/validated field; scout completion callbacks are unsupported. Omit it. |
+None. You can send an empty body, `{}`, or no body at all. There is no completion webhook for scout runs: if you send a `webhookUrl`, it must be a valid HTTPS URL, but nothing is sent to it.
 
 **Example request**
 
 ```bash
 curl -X POST https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7f8a-9b0c-1d2e3f4a5b6c/scout/run \
-  -H "Authorization: Bearer hm_your_api_key" \
-  -H "Content-Type: application/json" \
-  -d '{}'
+  -H "Authorization: Bearer hm_your_api_key"
 ```
 
 **Example response**
@@ -952,9 +1303,10 @@ curl -X POST https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7f
 }
 ```
 
-You can also trigger a scout run without a webhook. New ideas will appear in `GET /publications/:id/ideas` once the run finishes:
+**Errors**
 
-```bash
-curl -X POST https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7f8a-9b0c-1d2e3f4a5b6c/scout/run \
-  -H "Authorization: Bearer hm_your_api_key"
-```
+| Status | Code | When |
+|--------|------|------|
+| 404 | `NOT_FOUND` | The publication does not exist or is not yours |
+| 502 | `BAD_GATEWAY` | The scout could not start the run. Try again later. |
+| 503 | `SERVICE_UNAVAILABLE` | The scout is temporarily unavailable |

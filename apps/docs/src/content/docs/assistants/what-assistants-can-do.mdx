@@ -1,0 +1,54 @@
+---
+title: "What Assistants Can Do"
+description: "What a connected assistant can do in Hot Metal with each permission, and how writing through an assistant works."
+section: "Assistants (MCP)"
+order: 2
+---
+
+A connected assistant works inside your Hot Metal account, on the blogs you allowed, with the permissions you chose when you [connected it](/assistants/connect). Hot Metal checks those permissions on every request, so a change you make in **Settings > Assistants** applies straight away.
+
+## With each permission
+
+| Permission | The assistant can |
+|---|---|
+| **Read** (always on) | See your blogs and their topics, published posts and ideas; the stories and drafts it started, or ones you point it to; and the ready-made voices plus the voices your allowed blogs use. |
+| **Write** | Start stories and talk them through with Hot Metal's writing partner, edit drafts, bring in posts you already wrote as drafts, change a blog's name, description, author, tone and look, add and change topics, and run a blog's Autopilot now (when Autopilot is on). |
+| **Publish** | Publish a story to a blog, and update posts that are already live. |
+| **Share to LinkedIn / X** | Share a post it publishes, using the account you connected in Settings. Needs Publish. |
+
+An assistant can't create or delete blogs, change Autopilot's schedule or mode, see your email address, or reach billing, API keys or other connected assistants.
+
+## Writing a story through an assistant
+
+When you ask an assistant to write, it doesn't write the story itself. It talks to Hot Metal's writing partner on your behalf, the same partner you use in the writing room:
+
+1. The assistant starts a story, on one of your blogs or on none.
+2. It passes your goals and questions to the writing partner, and relays the partner's questions back to you.
+3. The partner researches and saves drafts in your voice. Each draft is a version, as in the dashboard.
+4. You ask for changes through the assistant, or open the story in **Stories** and carry on in the writing room.
+5. Publishing is a separate step the assistant takes only with the Publish permission. For a story without a blog, it picks one of the blogs you allowed.
+
+The writing partner never publishes on its own during this. A story that goes live this way counts toward your weekly posts like any other.
+
+## Running Autopilot from an assistant
+
+An assistant can run a blog's [Autopilot](/ideas/autopilot) right away, as **Look now** does. It does whatever that blog's Autopilot is set to do: find ideas, write a draft for your review, or, in **write and publish them** mode, write and publish a story. Publishing this way needs the Publish permission. If a blog is set to write and publish, think twice before giving an assistant Publish on it.
+
+## Asking for a whole draft in one go
+
+An assistant can also ask Hot Metal for a finished draft from a title and instructions, without a conversation, for a blog you allowed. It checks back until the draft is ready. This counts toward the blog's weekly limit, like Autopilot's drafts. It publishes automatically only if you allowed Publish and the assistant asks for it.
+
+## Things to ask
+
+- "Which Hot Metal blogs can you see, and what topics does each one have?"
+- "Show me the new ideas for my blog and pick the three strongest."
+- "Start a story in Hot Metal about what I learned shipping my first AI agent. Ask me questions before drafting."
+- "Ask the Hot Metal writer to make the second draft shorter and punchier."
+- "Bring this post I wrote last year into my blog as a draft." (paste the text)
+- "Publish the latest draft to Field Notes and share it on LinkedIn."
+
+## For developers
+
+The connector follows the Model Context Protocol (Streamable HTTP, OAuth 2.1 with dynamic client registration). Assistants discover its tools when they connect. The public [Hot Metal skill](https://hotmetalapp.com/skills/use-hotmetal/SKILL.md) explains the tools and the writing flow for agents that read skills.
+
+To build your own integration with an API key instead of OAuth, use the [Agents API](/api/overview).

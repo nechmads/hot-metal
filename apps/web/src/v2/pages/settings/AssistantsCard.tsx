@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import type { McpAction } from '@hotmetal/content-core'
 import { fetchMcpConnections, narrowMcpConnection, revokeMcpConnection, type McpConnectionInfo } from '@/lib/api'
-import { HOTMETAL_SETUP_PROMPT, HOTMETAL_SKILL_URL, MCP_SERVER_URL } from '@/lib/mcp-onboarding'
+import { HOTMETAL_SETUP_PROMPT, HOTMETAL_SKILL_URL, MCP_SERVER_URL, MCP_SETUP_GUIDE_URL } from '@/lib/mcp-onboarding'
 import { Icon } from '../../icons'
 import { useCopy } from '../../lib/copy'
 import { errorText } from '../../lib/errors'
@@ -270,6 +270,9 @@ export function AssistantsCard() {
             <button type="button" className="linkbtn" aria-expanded={showPrompt} aria-controls={promptId} onClick={() => setShowPrompt((s) => !s)}>
               {showPrompt ? 'Hide the setup prompt' : 'Or let the assistant set itself up'}
             </button>
+            <a className="linkbtn" href={MCP_SETUP_GUIDE_URL} target="_blank" rel="noreferrer">
+              Step-by-step guide <Icon name="ext" small />
+            </a>
             <a className="linkbtn" href={HOTMETAL_SKILL_URL} target="_blank" rel="noreferrer">
               Agent skill <Icon name="ext" small />
             </a>

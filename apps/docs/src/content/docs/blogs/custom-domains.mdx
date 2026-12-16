@@ -1,0 +1,121 @@
+---
+title: "Custom Domains"
+description: "Serve your blog from a domain you own."
+section: "Blogs"
+order: 4
+---
+
+Every blog lives at `your-blog.hotmetalapp.com`. You can also serve it from a domain you own, like `blog.example.com`. Readers see your domain, and links point to it. Custom domains are included on every plan.
+
+Hot Metal sets up HTTPS for your domain and renews it for you.
+
+## Before you start
+
+- A domain you own.
+- Access to its DNS settings, where you'll add a CNAME record.
+- A Hot Metal blog to connect it to.
+
+## Connect your domain
+
+1. Open the blog's **Settings** and go to **Address**.
+2. Under **Your own domain**, type the domain, for example `blog.example.com`, and choose **Connect**. You can paste a full link; Hot Metal keeps just the domain.
+3. Hot Metal shows the record to add. At your DNS provider, add a CNAME record:
+
+   | Field | Value |
+   |---|---|
+   | Type | `CNAME` |
+   | Name | Your domain (for example `blog`, or `blog.example.com`) |
+   | Target | `custom.hotmetalapp.com` |
+
+   Some providers want just the subdomain part (`blog`) as the name, others the full domain. Each value in Hot Metal has a copy button.
+4. If Hot Metal also shows a record named `_acme-challenge.…`, add it too. It's optional, and lets HTTPS renew by itself without you doing anything later.
+5. Wait. Hot Metal checks every 10 seconds for a few minutes, and you can choose **Check now** any time. The status moves from **Waiting for DNS** to **Setting up HTTPS** to **Live, with HTTPS**. This usually takes a few minutes, but DNS changes can take up to a day.
+
+Once it's live, `your-blog.hotmetalapp.com` still works and sends readers to your domain, so existing links don't break.
+
+## DNS provider tips
+
+Quick pointers for some popular DNS providers (their menus change from time to time):
+
+### Cloudflare DNS
+
+**Important**: When adding the CNAME record in Cloudflare, you **must** set the proxy status to **"DNS only"** (gray cloud icon). Do **not** use "Proxied" (orange cloud). Cloudflare's proxy intercepts traffic in a way that prevents Hot Metal from issuing and serving your SSL certificate. If you see SSL errors after setup, this is almost always the cause.
+
+### GoDaddy
+
+Go to **DNS Management** for your domain, click **Add Record**, select **CNAME** as the type, and fill in the host and target values.
+
+### Namecheap
+
+Go to **Advanced DNS** for your domain, click **Add New Record**, select **CNAME Record**, and enter the host and value.
+
+### Amazon Route 53
+
+Go to **Hosted Zones**, select your domain, click **Create Record**, choose **CNAME** as the record type, and enter the record name and value.
+
+### Squarespace Domains
+
+Go to **DNS Settings** for your domain, scroll to **Custom Records**, click **Add**, select **CNAME** as the type, and fill in the host and data fields.
+
+## Apex domains
+
+An **apex domain** (also called a root domain or naked domain) is a domain without a subdomain prefix -- for example, `example.com` rather than `blog.example.com`.
+
+Standard DNS does not allow CNAME records on apex domains because a CNAME must be the only record at a name, and apex domains typically need other records (like MX for email). However, some DNS providers support **CNAME flattening** (Cloudflare calls this "CNAME at the apex"), which resolves the CNAME to an A record behind the scenes.
+
+If your DNS provider supports CNAME flattening, you can use your apex domain. Hot Metal reminds you of this when you type one. Otherwise, the safest option is to use a **`www` subdomain** (e.g., `www.example.com`) or another subdomain like `blog.example.com`.
+
+**Recommended approach**: Use a subdomain like `blog.example.com` or `www.example.com`. This works with every DNS provider and avoids compatibility issues.
+
+## Troubleshooting
+
+### Still waiting for DNS after 30 minutes
+
+- **Check the CNAME target**: Make sure it points to exactly `custom.hotmetalapp.com` with no typos.
+- **Check the CNAME name**: Verify the record name matches your domain. Some providers want just the subdomain part, others want the full hostname.
+- **Check TTL**: If you set a high TTL on a previous record for the same name, the old value may be cached. Lower the TTL or wait for the old cache to expire.
+- **Check for conflicting records**: If an A record or another CNAME already exists for the same name, remove it before adding the new CNAME.
+
+### HTTPS isn't set up, or the status says Didn't connect
+
+Hot Metal lists what went wrong under the domain. Check that the domain has a CNAME to `custom.hotmetalapp.com`, no A or AAAA records, and (on Cloudflare) the proxy turned off, then choose **Try again**.
+
+
+- **Check for CAA records**: If your domain has CAA (Certificate Authority Authorization) DNS records, make sure they allow certificates from the issuers Hot Metal uses. The easiest fix is to add a CAA record permitting `letsencrypt.org` and `pki.goog`, or remove overly restrictive CAA records.
+- **Check the optional record**: If Hot Metal showed an `_acme-challenge` record and you skipped it, add it and wait a few minutes.
+
+### ERR_SSL_VERSION_OR_CIPHER_MISMATCH
+
+This error means your browser is trying to connect over HTTPS but the SSL certificate has not been provisioned yet. Wait a few minutes and try again. If the error persists after 30 minutes, check the troubleshooting steps above.
+
+### Cloudflare DNS users seeing SSL errors
+
+If you're using Cloudflare DNS and seeing SSL errors, the most common cause is having the proxy status set to **"Proxied"** (orange cloud) instead of **"DNS only"** (gray cloud). Switch the CNAME record to DNS only, wait a few minutes, and try again.
+
+## Removing a custom domain
+
+In the blog's settings, under **Address**, choose **Remove** and confirm. The blog goes back to `your-blog.hotmetalapp.com`, and links to your domain stop working. You can then delete the CNAME (and `_acme-challenge`) records at your DNS provider.
+
+Deleting a blog also releases its domain, so you can connect the domain to another blog.
+
+## FAQ
+
+### Can I use a subdomain like blog.example.com?
+
+Yes. Subdomains are the recommended setup. Enter the full subdomain (for example `blog.example.com`) when you connect it.
+
+### Can I use my apex domain (example.com)?
+
+It depends on your DNS provider. If your provider supports CNAME flattening (Cloudflare does, and some others), then yes. Otherwise, use a subdomain. See the [Apex domains](#apex-domains) section above for details.
+
+### How long until my domain is active?
+
+Usually a few minutes after you add the DNS record. DNS changes can occasionally take up to a day to spread.
+
+### Will my old subdomain URL still work?
+
+Yes. Your `your-blog.hotmetalapp.com` address continues to work and automatically redirects visitors to your custom domain. Existing links and bookmarks won't break.
+
+### Do I need to configure SSL manually?
+
+No. Hot Metal sets up and renews HTTPS for your domain. If Hot Metal shows the optional `_acme-challenge` record, adding it makes renewals fully automatic.
