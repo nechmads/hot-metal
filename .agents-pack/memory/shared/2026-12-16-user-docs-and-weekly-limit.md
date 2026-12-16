@@ -57,11 +57,13 @@ sidebar and old-URL redirects are in `apps/docs/README.md`.
   `CLOUDFLARE_ACCOUNT_ID=2174498561748c927a0b968e44a56754`**: the wrangler login
   sees two accounts, and only data-layer/provisioner/dispatch pin `account_id`.
   Without it wrangler stops before uploading ("More than one account").
-- **Legacy (SonicJS) `/atom` and `/sitemap.xml` return an empty 404** when any
-  post's `publishedAt`/`updatedAt` text isn't a valid date: `toISOString()`
-  throws and Astro turns the throw into an empty 404. RSS uses `toUTCString()`
-  and prints "Invalid Date" instead. Seen on `looking-ahead` and `catalyzed`
-  2026-12-16; it predates the feed-switch change. Check `wrangler tail` logs.
+- **SonicJS post dates are mixed**: cms-admin returns `createdAt`/`updatedAt` as
+  Unix seconds in a digit string (`String(row.created_at)`), `publishedAt` as
+  ISO. `new Date("1771791408")` is invalid, and a throwing `toISOString()` in
+  an Astro endpoint shows up as an *empty* 404 (find it with `wrangler tail`).
+  publications-web reads every post date through `src/lib/dates.ts`
+  (`parsePostDate`/`firstPostDate`/`postDateIso`); use it for any new date code.
+  This broke legacy `/atom` and `/sitemap.xml` until 2026-12-16.
 - **EmDash fleet** is on release `emdash-1.7.0-hotmetal.df2851eb9575` since
   2026-12-16 (full-post feeds + feed switches): 8 ready tenants, workingdraft
   canary first, same migration set so no backups were needed. Blogs with both
