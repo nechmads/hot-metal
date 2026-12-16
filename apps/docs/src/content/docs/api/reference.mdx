@@ -995,7 +995,7 @@ curl -X POST https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7f
 }
 ```
 
-When the draft is ready, your webhook receives a `draft.ready` event (or `draft.published` if you set `autoPublish`):
+When the draft is ready, your webhook receives a `draft.ready` event (or `draft.published` if you set `autoPublish`). Each delivery is signed so you can check it came from Hot Metal; see [Webhook security](/api/overview#webhook-security).
 
 ```json
 {

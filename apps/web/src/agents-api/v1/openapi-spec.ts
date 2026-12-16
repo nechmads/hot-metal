@@ -1472,7 +1472,7 @@ export const openapiSpec = {
 			WebhookPayload: {
 				type: 'object',
 				description:
-					'Payload delivered to webhook URLs. Signed with HMAC-SHA256 (X-HotMetal-Signature header).',
+					"Payload delivered to webhook URLs. The X-HotMetal-Signature header is the HMAC-SHA256 of the raw body (lowercase hex), keyed with the account's webhook signing secret (whsec_..., shown and rotated in Settings > API keys).",
 				properties: {
 					event: {
 						type: 'string',

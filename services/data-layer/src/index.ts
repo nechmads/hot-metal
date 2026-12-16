@@ -2,6 +2,7 @@ import { WorkerEntrypoint } from 'cloudflare:workers'
 import type { Env } from './env'
 
 import * as users from './domains/users'
+import * as webhookSecrets from './domains/webhook-secrets'
 import * as sessions from './domains/sessions'
 import * as publications from './domains/publications'
 import * as topics from './domains/topics'
@@ -102,6 +103,10 @@ export interface DataLayerApi {
 	createUser(data: CreateUserInput): Promise<User>
 	updateUser(id: string, data: UpdateUserInput): Promise<User | null>
 	listUsers(): Promise<User[]>
+	/** The account's webhook signing secret (plaintext), made on first use; null for an unknown user. */
+	getOrCreateWebhookSecret(userId: string): Promise<string | null>
+	/** Replace the account's webhook signing secret and return the new one; null for an unknown user. */
+	rotateWebhookSecret(userId: string): Promise<string | null>
 
 	// Sessions
 	createSession(data: CreateSessionInput): Promise<Session>
@@ -245,6 +250,8 @@ export class DataLayer extends WorkerEntrypoint<Env> {
 	createUser(data: CreateUserInput) { return users.createUser(this.env.DB, data) }
 	updateUser(id: string, data: UpdateUserInput) { return users.updateUser(this.env.DB, id, data) }
 	listUsers() { return users.listUsers(this.env.DB) }
+	getOrCreateWebhookSecret(userId: string) { return webhookSecrets.getOrCreateWebhookSecret(this.env.DB, userId, this.env.TOKEN_ENCRYPTION_KEY) }
+	rotateWebhookSecret(userId: string) { return webhookSecrets.rotateWebhookSecret(this.env.DB, userId, this.env.TOKEN_ENCRYPTION_KEY) }
 
 	// ─── Sessions ──────────────────────────────────────────────────────
 	createSession(data: CreateSessionInput) { return sessions.createSession(this.env.DB, data) }

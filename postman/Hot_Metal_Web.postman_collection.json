@@ -355,6 +355,121 @@
               "body": "{\n  \"error\": \"newComment must be a boolean\"\n}"
             }
           ]
+        },
+        {
+          "name": "Get Webhook Signing Secret",
+          "description": "The signed-in account's webhook signing secret. The first call makes one if the account has none.\n\nThe secret is the HMAC-SHA256 key for the `X-HotMetal-Signature` header on every generation webhook (`draft.ready`, `draft.published`, `draft.failed`): the header is the lowercase hex HMAC of the raw JSON body. It belongs to the account, so it covers every API key. Stored encrypted; responses carry `Cache-Control: no-store`.\n\n### Response\n\n| Field | Type | Description |\n|-------|------|-------------|\n| `secret` | string | `whsec_` followed by 64 hex characters. |\n\n### Errors\n\n| Status | Body | When |\n|--------|------|------|\n| 401 | `{\"error\":\"Missing authentication token\"}` or `{\"error\":\"Invalid or expired token\"}` | No valid Clerk session. |\n| 404 | `{\"error\":\"User not found\"}` | The account row is missing. |\n\nDashboard-only Clerk auth.",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLERK_JWT_TOKEN}}",
+                "description": "Required Clerk JWT for the signed-in user. API keys cannot reach these routes."
+              }
+            ],
+            "url": {
+              "raw": "{{WEB_BASE_URL}}/api/webhook-secret",
+              "host": [
+                "{{WEB_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "webhook-secret"
+              ]
+            },
+            "description": "The signed-in account's webhook signing secret. The first call makes one if the account has none.\n\nThe secret is the HMAC-SHA256 key for the `X-HotMetal-Signature` header on every generation webhook (`draft.ready`, `draft.published`, `draft.failed`): the header is the lowercase hex HMAC of the raw JSON body. It belongs to the account, so it covers every API key. Stored encrypted; responses carry `Cache-Control: no-store`.\n\n### Response\n\n| Field | Type | Description |\n|-------|------|-------------|\n| `secret` | string | `whsec_` followed by 64 hex characters. |\n\n### Errors\n\n| Status | Body | When |\n|--------|------|------|\n| 401 | `{\"error\":\"Missing authentication token\"}` or `{\"error\":\"Invalid or expired token\"}` | No valid Clerk session. |\n| 404 | `{\"error\":\"User not found\"}` | The account row is missing. |\n\nDashboard-only Clerk auth."
+          },
+          "response": [
+            {
+              "name": "200 \u2014 Secret",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"secret\": \"whsec_3f9c0a6b1d2e4f5a7b8c9d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c\"\n}",
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "404 \u2014 User not found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"User not found\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Rotate Webhook Signing Secret",
+          "description": "Replace the account's webhook signing secret and return the new one. No body. Webhooks sent afterwards are signed with the new secret only, so the receiver must switch at once. A delivery already mid-send may arrive up to two more times with the old signature.\n\nThe secret is the HMAC-SHA256 key for the `X-HotMetal-Signature` header on every generation webhook (`draft.ready`, `draft.published`, `draft.failed`): the header is the lowercase hex HMAC of the raw JSON body. It belongs to the account, so it covers every API key. Stored encrypted; responses carry `Cache-Control: no-store`.\n\n### Response\n\n| Field | Type | Description |\n|-------|------|-------------|\n| `secret` | string | `whsec_` followed by 64 hex characters. |\n\n### Errors\n\n| Status | Body | When |\n|--------|------|------|\n| 401 | `{\"error\":\"Missing authentication token\"}` or `{\"error\":\"Invalid or expired token\"}` | No valid Clerk session. |\n| 404 | `{\"error\":\"User not found\"}` | The account row is missing. |\n\nDashboard-only Clerk auth.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLERK_JWT_TOKEN}}",
+                "description": "Required Clerk JWT for the signed-in user. API keys cannot reach these routes."
+              }
+            ],
+            "url": {
+              "raw": "{{WEB_BASE_URL}}/api/webhook-secret/rotate",
+              "host": [
+                "{{WEB_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "webhook-secret",
+                "rotate"
+              ]
+            },
+            "description": "Replace the account's webhook signing secret and return the new one. No body. Webhooks sent afterwards are signed with the new secret only, so the receiver must switch at once. A delivery already mid-send may arrive up to two more times with the old signature.\n\nThe secret is the HMAC-SHA256 key for the `X-HotMetal-Signature` header on every generation webhook (`draft.ready`, `draft.published`, `draft.failed`): the header is the lowercase hex HMAC of the raw JSON body. It belongs to the account, so it covers every API key. Stored encrypted; responses carry `Cache-Control: no-store`.\n\n### Response\n\n| Field | Type | Description |\n|-------|------|-------------|\n| `secret` | string | `whsec_` followed by 64 hex characters. |\n\n### Errors\n\n| Status | Body | When |\n|--------|------|------|\n| 401 | `{\"error\":\"Missing authentication token\"}` or `{\"error\":\"Invalid or expired token\"}` | No valid Clerk session. |\n| 404 | `{\"error\":\"User not found\"}` | The account row is missing. |\n\nDashboard-only Clerk auth."
+          },
+          "response": [
+            {
+              "name": "200 \u2014 Secret",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"secret\": \"whsec_81d2e7f3a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f5\"\n}",
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "404 \u2014 User not found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"User not found\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
         }
       ]
     },

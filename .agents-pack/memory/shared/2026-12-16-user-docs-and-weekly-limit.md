@@ -10,6 +10,7 @@ applies_to:
   - "services/content-scout/src/steps/auto-write.ts"
   - "apps/emdash-blog/src/lib/feeds.ts"
   - "apps/publications-web/src/lib/feeds.ts"
+  - "services/data-layer/src/domains/webhook-secrets.ts"
 tags:
   - "docs"
   - "quota"
@@ -43,12 +44,20 @@ sidebar and old-URL redirects are in `apps/docs/README.md`.
   `feedDiscoveryUrl`. With both off, template "RSS" links still 404 (known gap).
 - **`cmsPublicationId` must never be client-writable**: post listing and
   ownership checks trust it. `updatePublication` ignores it.
-- Webhooks are signed with the server's `INTERNAL_API_KEY`, so users can't
-  verify them (open as of 2026-12-16).
+- **Webhooks are signed per account** (since 2026-12-16): `users.webhook_secret`
+  (migration 0028, encrypted with `TOKEN_ENCRYPTION_KEY`), made on first use,
+  shown/rotated in Settings > API keys. Delivery fetches it by the job's
+  `userId` on every callback step. **Deploy order: migration 0028 remotely,
+  then data-layer, then web**; web first makes every webhook delivery fail.
+- To see the v2 dashboard without signing in, the mock harness in another
+  worktree's `apps/web/node_modules/.v2-harness/` can be copied in; add mocks
+  for any new `@/lib/api` calls (see `2026-12-04-dashboard-v2-checks.md`).
 - The docs layout already renders the page title as an H1; don't repeat it.
 
 ## Evidence
 
 - Docs rewrite PR #90; bug-fix branch `claude/fix-docs-audit-bugs`
   (commits `20cfaa3`, `c1ccee6`) with tests in `cms-publish-tool.spec.ts`,
-  `content-bl.spec.ts`, `publish-quota-dal.spec.ts`.
+  `content-bl.spec.ts`, `publish-quota-dal.spec.ts`; webhook secrets in
+  `webhook-secrets-dal.spec.ts`, `webhook-secret-http.spec.ts`,
+  `generation-infrastructure.spec.ts`.

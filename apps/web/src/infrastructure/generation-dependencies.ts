@@ -227,13 +227,15 @@ export function createGenerationDependencies(
         }
       : undefined,
     callback: {
-      deliver: (url, payload) =>
-        deliverWebhook(
-          url,
-          payload as unknown as WebhookPayload,
-          env.INTERNAL_API_KEY,
-          { throwOnExhaustion: true },
-        ),
+      deliver: async (url, payload, userId) => {
+        // Each account has its own secret (Settings > API keys), so receivers
+        // can check a webhook really came from Hot Metal.
+        const secret = await env.DAL.getOrCreateWebhookSecret(userId)
+        if (!secret) throw new Error('Webhook owner not found')
+        await deliverWebhook(url, payload as unknown as WebhookPayload, secret, {
+          throwOnExhaustion: true,
+        })
+      },
     },
     newId: () => crypto.randomUUID(),
     now: () => Math.floor(Date.now() / 1000),

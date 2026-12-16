@@ -6,11 +6,26 @@ import { deliverWebhook } from '@hotmetal/shared'
 
 const agent = vi.hoisted(() => ({ fetch: vi.fn() }))
 vi.mock('agents', () => ({ getAgentByName: vi.fn(async () => agent) }))
+const getOrCreateWebhookSecret = vi.fn(async (userId: string) =>
+  userId === 'user' ? 'whsec_account' : null,
+)
 const env = {
   WRITER_AGENT: {},
-  DAL: {},
-  INTERNAL_API_KEY: 'signing-secret',
+  DAL: { getOrCreateWebhookSecret },
+  INTERNAL_API_KEY: 'internal-key',
 } as unknown as Parameters<typeof createGenerationDependencies>[0]
+
+async function hmacHex(body: string, secret: string) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  )
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(body))
+  return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, '0')).join('')
+}
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -62,6 +77,7 @@ describe('generation runtime adapter contracts', () => {
     const callback = createGenerationDependencies(env).callback!.deliver(
       'https://callback.example.com',
       { event: 'draft.ready', timestamp: '2026-10-29' },
+      'user',
     )
     const assertion = expect(callback).rejects.toThrow(
       'Webhook delivery exhausted all attempts',
@@ -70,6 +86,34 @@ describe('generation runtime adapter contracts', () => {
     await vi.runAllTimersAsync()
     await assertion
     expect(fetch).toHaveBeenCalledTimes(3)
+  })
+  it("signs a webhook with the requesting account's secret, never the internal key", async () => {
+    const fetch = vi.fn(
+      async (_url: string, _init: RequestInit) => new Response('ok'),
+    )
+    vi.stubGlobal('fetch', fetch)
+    await createGenerationDependencies(env).callback!.deliver(
+      'https://callback.example.com',
+      { event: 'draft.ready', timestamp: '2026-12-16' },
+      'user',
+    )
+    expect(getOrCreateWebhookSecret).toHaveBeenCalledWith('user')
+    const init = fetch.mock.calls[0][1]
+    const signature = (init.headers as Record<string, string>)['X-HotMetal-Signature']
+    expect(signature).toBe(await hmacHex(init.body as string, 'whsec_account'))
+    expect(signature).not.toBe(await hmacHex(init.body as string, 'internal-key'))
+  })
+  it('does not send a webhook for an account that no longer exists', async () => {
+    const fetch = vi.fn(async () => new Response('ok'))
+    vi.stubGlobal('fetch', fetch)
+    await expect(
+      createGenerationDependencies(env).callback!.deliver(
+        'https://callback.example.com',
+        { event: 'draft.ready', timestamp: '2026-12-16' },
+        'gone',
+      ),
+    ).rejects.toThrow('Webhook owner not found')
+    expect(fetch).not.toHaveBeenCalled()
   })
   it('preserves best-effort delivery for existing webhook callers', async () => {
     vi.useFakeTimers()

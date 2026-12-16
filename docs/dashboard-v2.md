@@ -715,6 +715,10 @@ can be linked with a hash: `destinations.settings('sharing' | 'emails' |
 - **API keys** (`ApiKeysCard.tsx`): list, create (named, at most 100
   characters; the key shows once, in the dialog), revoke. The server allows
   10 keys; New key says so at 10.
+- **Webhook signing secret** (`WebhookSecretCard.tsx`), below the keys: Show
+  fetches the secret only when asked (Hide drops it), with Copy; Rotate asks
+  first, then shows the new one. Rotate waits while Show is loading, so an
+  older answer can't replace the new secret.
 
 **LinkedIn and X return to this page.** The publisher redirects to
 `${WEB_APP_URL}/dashboard/settings?connected=…#sharing` (or `?error=…`).

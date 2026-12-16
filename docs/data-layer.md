@@ -35,6 +35,7 @@ services/data-layer/src/
     audit-logs.ts       # Write audit log entries
     oauth-state.ts      # Store/validate OAuth CSRF state
     social-connections.ts   # Social connection CRUD + AES-GCM encryption
+    webhook-secrets.ts      # Per-account webhook signing secret (encrypted)
     publication-outlets.ts  # Publication outlet mapping CRUD
     publication-tokens.ts   # Content API token CRUD + SHA-256 validation
 ```
@@ -120,7 +121,7 @@ The DAL owns the consolidated D1 database `hotmetal-writer-db` with these tables
 | publication_outlets | new (multi-user) | Publication-to-connection mapping |
 | publication_tokens | new (multi-user) | Content API auth tokens |
 
-Migrations live in `services/data-layer/migrations/` (0001-0026). Apply them
+Migrations live in `services/data-layer/migrations/` (0001-0028). Apply them
 (`pnpm dal:migrate:remote`) before deploying code that reads new columns.
 
 ### Dashboard v2 additions (migration 0025)
@@ -172,10 +173,29 @@ Tests: `apps/web/test/publish-quota-dal.spec.ts` (migrations on real SQLite,
 including the backfill) and the quota cases in `generation-bl.spec.ts` /
 `generation-jobs-dal.spec.ts`.
 
+### Webhook signing secret (migration 0028)
+
+- `users.webhook_secret` (TEXT, nullable): the account's secret for signing
+  Agents API webhooks (`X-HotMetal-Signature`, HMAC-SHA256 of the raw body).
+  Stored AES-GCM encrypted with `TOKEN_ENCRYPTION_KEY` (`src/crypto.ts`,
+  `ivHex:ciphertextHex`); the plaintext is `whsec_` + 64 hex characters.
+- `getOrCreateWebhookSecret(userId)` makes it on first use (the Settings card's
+  Show or the first webhook). Two first uses at once agree: the write only
+  lands `WHERE webhook_secret IS NULL`, and both read back what was stored.
+  `rotateWebhookSecret(userId)` overwrites it. Both return null for an unknown
+  user.
+- `users.ts` `mapRow` lists its fields, so `getUserById` and friends never
+  return the secret. Only the Clerk routes `GET /api/webhook-secret` and
+  `POST /api/webhook-secret/rotate` and webhook delivery read it.
+- Deploy order: apply the migration remotely, then deploy the data layer, then
+  web. Web first would make every webhook delivery fail (missing RPC).
+
+Tests: `apps/web/test/webhook-secrets-dal.spec.ts`.
+
 ## Secrets
 
 Set via `wrangler secret put`:
-- `TOKEN_ENCRYPTION_KEY` — 64-character hex string (256-bit AES-GCM key) for encrypting OAuth tokens in `social_connections`
+- `TOKEN_ENCRYPTION_KEY` — 64-character hex string (256-bit AES-GCM key) for encrypting OAuth tokens in `social_connections`, CMS tokens on publications, and `users.webhook_secret`
 
 ## Local Development
 

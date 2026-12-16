@@ -8,6 +8,7 @@ import { AssistantsCard } from './AssistantsCard'
 import { EmailsCard } from './EmailsCard'
 import { PlanCard } from './PlanCard'
 import { SharingCard } from './SharingCard'
+import { WebhookSecretCard } from './WebhookSecretCard'
 
 /** Account settings: plan, sharing, emails, assistants, API keys. A blog's own settings live with the blog. */
 export function SettingsPage() {
@@ -73,6 +74,7 @@ export function SettingsPage() {
               <h2 id="set-keys">API keys</h2>
             </div>
             <ApiKeysCard />
+            <WebhookSecretCard />
           </section>
         </div>
       </div>
