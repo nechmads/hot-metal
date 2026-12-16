@@ -495,12 +495,12 @@ export const openapiSpec = {
 					403: {
 						...quotaErrorResponse,
 						description:
-							'Active-topic creation quota exceeded. Returns error, code QUOTA_EXCEEDED, limit, current, and upgradeEmail. Legacy public wording says Free plan for the Creator tier.',
+							'Active-topic creation quota exceeded. Returns error, code QUOTA_EXCEEDED, limit, current, and upgradeEmail.',
 						content: {
 							'application/json': {
 								schema: { $ref: '#/components/schemas/QuotaErrorResponse' },
 								example: {
-									error: 'Free plan allows up to 3 topics per publication',
+									error: 'Creator plan allows up to 3 topics per publication',
 									code: 'QUOTA_EXCEEDED',
 									limit: 3,
 									current: 3,
@@ -1472,7 +1472,7 @@ export const openapiSpec = {
 			WebhookPayload: {
 				type: 'object',
 				description:
-					'Payload delivered to webhook URLs. Signed with HMAC-SHA256 (X-HotMetal-Signature header).',
+					"Payload delivered to webhook URLs. The X-HotMetal-Signature header is the HMAC-SHA256 of the raw body (lowercase hex), keyed with the account's webhook signing secret (whsec_..., shown and rotated in Settings > API keys).",
 				properties: {
 					event: {
 						type: 'string',
@@ -1480,7 +1480,6 @@ export const openapiSpec = {
 							'draft.ready',
 							'draft.published',
 							'draft.failed',
-							'scout.completed',
 						],
 					},
 					sessionId: { type: 'string', format: 'uuid' },

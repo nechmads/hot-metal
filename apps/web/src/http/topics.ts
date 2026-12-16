@@ -41,8 +41,7 @@ export function topicBusinessErrorResponse(
 ): Response | undefined {
   if (!(error instanceof BusinessError)) return undefined
   if (error instanceof TopicQuotaExceededError) {
-    const tierName =
-      surface === 'agents' ? 'Free' : getTierDisplayName(error.tier)
+    const tierName = getTierDisplayName(error.tier)
     return c.json(
       {
         error: `${tierName} plan allows up to ${error.limit} topics per publication`,

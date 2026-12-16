@@ -6,6 +6,7 @@ import { getPostBySlug } from '../dl/posts';
 import { sanitizeCmsContent } from '../lib/sanitize';
 import { formatDate } from '../lib/format';
 import PostPage from '../components/PostPage.astro';
+import { feedDiscoveryUrl } from '../lib/feeds';
 
 const turnstileSiteKey = env.TURNSTILE_SITE_KEY ?? '';
 const resolved = await resolvePublicationForPage(Astro.locals, Astro.request, env.DAL, env.DEV_PUBLICATION_SLUG);
@@ -147,7 +148,7 @@ function extractTwitterHandle(url: string): string | undefined {
   {canonicalUrl}
   ogType="article"
   {jsonLd}
-  rssUrl={`https://${publication.slug}.hotmetalapp.com/rss`}
+  rssUrl={feedDiscoveryUrl(`https://${publication.slug}.hotmetalapp.com`, publication)}
   articlePublishedTime={post.publishedAt}
   articleModifiedTime={post.updatedAt}
   articleAuthor={post.author}

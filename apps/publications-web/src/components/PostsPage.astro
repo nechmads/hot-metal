@@ -52,6 +52,7 @@ import BoldBaseLayout from '../templates/bold/layouts/BaseLayout.astro';
 import BoldHeader from '../templates/bold/components/Header.astro';
 import BoldPostList from '../templates/bold/components/PostList.astro';
 import BoldFooter from '../templates/bold/components/Footer.astro';
+import { feedDiscoveryUrl } from '../lib/feeds';
 
 interface Props {
   templateId: string;
@@ -69,7 +70,7 @@ const layoutProps = {
   ogImage: branding.headerImageUrl ?? undefined,
   canonicalUrl: `${baseUrl}/posts`,
   accentColor: branding.accentColor,
-  rssUrl: `${baseUrl}/rss`,
+  rssUrl: feedDiscoveryUrl(baseUrl, branding),
 };
 ---
 

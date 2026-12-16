@@ -313,7 +313,7 @@ describe.each(surfaces)('$name topic HTTP contract', (surface) => {
     )
     expect(response.status).toBe(403)
     expect(await response.json()).toEqual({
-      error: `${surface.wrapped ? 'Free' : 'Creator'} plan allows up to 3 topics per publication`,
+      error: 'Creator plan allows up to 3 topics per publication',
       code: 'QUOTA_EXCEEDED',
       limit: 3,
       current: 3,

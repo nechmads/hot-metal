@@ -14,7 +14,7 @@ other tenants.
 | `/posts` | `posts`, path | Same |
 | `/tag/<tag>` | `posts`, path | Same. Tags live on the post, so any post edit purges `posts` and refreshes every tag page |
 | `/<slug>` | the entry's ULID, path | Comments load in the browser, so new comments show at once |
-| `/rss`, `/atom` | `posts`, path | Same fallback rule as `/` |
+| `/rss`, `/atom`, `/rss/full`, `/atom/full` | `posts`, path | Same fallback rule as `/`. A feed switched off in the blog's settings is never cached: the full-post feed answers 404, and an excerpt feed redirects to the full-post one (or 404s when both are off). Switching a feed changes the publication's `updatedAt`, so the site-version key moves and no cached copy outlives the change. |
 | `/sitemap.xml` | `posts`, path | Not cached when the post read failed |
 | `/robots.txt` | path | |
 

@@ -458,6 +458,11 @@ describe('generation business layer', () => {
     await deliverGenerationCallback('job', d)
     await deliverGenerationCallback('job', d)
     expect(d.callback.deliver).toHaveBeenCalledTimes(2)
+    expect(d.callback.deliver).toHaveBeenCalledWith(
+      'https://callbacks.example.com/ready',
+      expect.objectContaining({ event: 'draft.ready' }),
+      'user',
+    )
     expect(d.writer.autoWrite).toHaveBeenCalledTimes(1)
   })
   it('does not deliver content after the originating grant is revoked', async () => {

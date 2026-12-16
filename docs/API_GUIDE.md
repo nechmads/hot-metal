@@ -240,12 +240,12 @@ Topic failure contracts:
   dashboard `Topic not found`. Public failures include `code: "NOT_FOUND"`;
   dashboard failures contain only `error`. A guessed ID does not grant access.
 - **403 on create:** quota checks use the current user's tier and active-topic
-  count. Creator permits 3; Growth/Enterprise have no topic-count cap. Existing
-  public wording says `Free plan`; dashboard wording says `Creator plan`.
+  count. Creator permits 3; Growth/Enterprise have no topic-count cap. Both
+  surfaces name the plan (`Creator plan …`); match on `code`, not the text.
 
 ```json
 {
-  "error": "Free plan allows up to 3 topics per publication",
+  "error": "Creator plan allows up to 3 topics per publication",
   "code": "QUOTA_EXCEEDED",
   "limit": 3,
   "current": 3,
@@ -519,6 +519,56 @@ curl -X POST "https://hotmetalapp.com/agents-api/v1/publications/$PUB_ID/drafts/
 ```
 
 Interrupted generation is observable as a failed job; ambiguous publication becomes `publish_unknown` and is never automatically repeated. Inspect saved drafts and the actual CMS before submitting new publication work. Blog success/social failure remains a partial outcome. Shared writer errors retain validation400, missingdraft404, oversizedbody413 and busy 429 semantics. Invalid draft-version path values are rejected rather than partially parsed. For states and recovery see [MCP generation](mcp.md#durable-generation-and-recovery).
+
+## Webhook signing secret (`GET /api/webhook-secret`, `POST /api/webhook-secret/rotate`)
+
+Every generation webhook (`draft.ready`, `draft.published`, `draft.failed`) carries
+`X-HotMetal-Signature`: the HMAC-SHA256 of the raw JSON body, lowercase hex, keyed
+with the **account's** webhook signing secret. The secret belongs to the user who
+made the request (the job's `userId`), not to the API key, so one secret covers
+every key. Users see and rotate it in Settings > API keys. Verification steps for
+receivers are in the public docs (`apps/docs` → `api/overview#webhook-security`).
+
+Storage: `users.webhook_secret` (migration `0028`), AES-GCM encrypted with the
+data layer's `TOKEN_ENCRYPTION_KEY` (`services/data-layer/src/crypto.ts`). It is
+`NULL` until first needed and is made on the first `GET` or the first webhook,
+whichever comes first. `getUserById` never returns it. Delivery
+(`apps/web/src/infrastructure/generation-dependencies.ts`) reads it through
+`DAL.getOrCreateWebhookSecret(userId)` each time the durable callback step runs, so a
+rotation applies to later workflow retries. `deliverWebhook`'s own quick retries
+(3 attempts, ~34 s) reuse the signature they started with. If the user no longer exists the delivery throws and is not sent.
+
+Both routes are dashboard routes under Clerk auth (`/api/*`); an API key cannot
+read or rotate the secret. Responses carry `Cache-Control: no-store`.
+
+### `GET /api/webhook-secret`
+
+Returns the secret, making it first if the account has none.
+
+```bash
+curl https://hotmetalapp.com/api/webhook-secret -H "Authorization: Bearer $CLERK_SESSION_JWT"
+```
+
+```json
+{ "secret": "whsec_3f9c0a…64 hex characters" }
+```
+
+### `POST /api/webhook-secret/rotate`
+
+Replaces the secret and returns the new one. No body. Webhooks sent afterwards are
+signed with the new secret only; a delivery already mid-send may arrive up to two more
+times with the old signature.
+
+```bash
+curl -X POST https://hotmetalapp.com/api/webhook-secret/rotate -H "Authorization: Bearer $CLERK_SESSION_JWT"
+```
+
+```json
+{ "secret": "whsec_81d2e7…64 hex characters" }
+```
+
+Errors: `401` without a valid session; `404 {"error":"User not found"}` if the
+account row is missing.
 
 ## Assistant connection management (Clerk)
 

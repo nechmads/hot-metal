@@ -12,24 +12,25 @@ import { PADDLE_PRICE_IDS } from "@/lib/paddle-config";
 /* ------------------------------------------------------------------ */
 
 const CREATOR_FEATURES = [
-  "2 publications",
-  "3 topics per publication",
-  "3 auto-published posts/week",
-  "Built-in writing styles",
-  "Unlimited AI writing sessions",
-  "Unlimited social publishing",
-  "AI image generation",
+  "2 blogs",
+  "3 topics per blog",
+  "3 stories published a week, per blog",
+  "Ready-made voices",
+  "Unlimited writing with your AI partner",
+  "Share to LinkedIn and X",
+  "AI images (40 a day)",
   "All templates",
-  "RSS/Atom feeds",
+  "RSS and Atom feeds",
   "Reader comments",
 ];
 
 const GROWTH_FEATURES = [
-  "5 publications",
+  "5 blogs",
   "Unlimited topics",
-  "10 auto-published posts/week",
-  "All scout schedules (including multiple times/day)",
-  "Up to 5 custom writing styles",
+  "10 stories published a week, per blog",
+  "Autopilot up to several times a day",
+  "Up to 5 voices learned from your writing",
+  "AI images (120 a day)",
   "Priority support",
 ];
 
@@ -39,9 +40,9 @@ interface EnterpriseFeature {
 }
 
 const ENTERPRISE_FEATURES: EnterpriseFeature[] = [
-  { label: "Unlimited publications" },
-  { label: "Unlimited posts/week" },
-  { label: "Unlimited writing styles" },
+  { label: "Unlimited blogs" },
+  { label: "Unlimited stories a week" },
+  { label: "Unlimited voices" },
   { label: "Team collaboration", planned: true },
   { label: "Custom templates", planned: true },
   { label: "SSO", planned: true },
@@ -330,7 +331,7 @@ export function PricingPage() {
             <div className="qa">
               <FaqItem
                 question="Can I try before I pay?"
-                answer="Yes! The Creator tier is completely free forever. You get full access to the core writing workflow, AI sessions, social publishing, and more. No credit card required to sign up."
+                answer="Yes! The Creator tier is completely free forever. You get full access to writing with your AI partner, publishing to your blog, sharing to LinkedIn and X, and more. No credit card required to sign up."
               />
               <FaqItem
                 question="How does billing work?"

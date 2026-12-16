@@ -55,4 +55,25 @@ apiKeys.delete('/api-keys/:id', async (c) => {
 	return c.json({ success: true })
 })
 
+/**
+ * The account's webhook signing secret, made on first request. Webhooks the
+ * Agents API sends carry `X-HotMetal-Signature`: HMAC-SHA256 of the raw body
+ * with this secret. Signed-in users only (this router sits under Clerk auth),
+ * so an API key can't read or rotate it.
+ */
+apiKeys.get('/webhook-secret', async (c) => {
+	const secret = await c.env.DAL.getOrCreateWebhookSecret(c.get('userId'))
+	if (!secret) return c.json({ error: 'User not found' }, 404)
+	c.header('Cache-Control', 'no-store')
+	return c.json({ secret })
+})
+
+/** Replace the webhook signing secret. Webhooks sent after this use the new one only. */
+apiKeys.post('/webhook-secret/rotate', async (c) => {
+	const secret = await c.env.DAL.rotateWebhookSecret(c.get('userId'))
+	if (!secret) return c.json({ error: 'User not found' }, 404)
+	c.header('Cache-Control', 'no-store')
+	return c.json({ secret })
+})
+
 export default apiKeys

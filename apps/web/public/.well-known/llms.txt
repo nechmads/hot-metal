@@ -119,7 +119,7 @@ The Agents API is a REST API that gives AI agents full programmatic access to th
 
 ### Webhooks
 Draft generation with a `webhookUrl` delivers its result by webhook:
-- Payloads are signed with HMAC-SHA256 (`X-HotMetal-Signature` header)
+- Payloads are signed with HMAC-SHA256 of the raw body, hex, in the `X-HotMetal-Signature` header. The key is the account's webhook signing secret (`whsec_...`), shown and rotated in Settings > API keys
 - Webhook URLs must use HTTPS and cannot point to private/internal addresses
 - Retries: up to 3 attempts with exponential backoff
 

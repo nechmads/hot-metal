@@ -20,6 +20,10 @@ export async function GET(context: APIContext): Promise<Response> {
   }
 
   const { publication, canonicalBase: baseUrl } = resolved;
+  // Off when "Feed with full posts" is switched off in the blog's settings.
+  if (!publication.feedFullEnabled) {
+    return new Response('Not Found', { status: 404 });
+  }
   if (!publication.cmsPublicationId) {
     return new Response('Publication not found', { status: 404 });
   }

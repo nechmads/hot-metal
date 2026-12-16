@@ -10,7 +10,7 @@ Hot Metal has two ways in for software:
 - **Assistants (MCP).** Claude, ChatGPT and other MCP assistants connect at `https://hotmetalapp.com/mcp` and sign in with OAuth. You choose which blogs they reach and whether they may write, publish or share. No API key is involved. See [Connect an assistant](/assistants/connect) and [What assistants can do](/assistants/what-assistants-can-do).
 - **The Agents API.** A REST API for your own scripts and apps, authenticated with an API key. It can manage blogs and topics, find ideas, generate and publish drafts, and bring in posts you already wrote. The rest of this page covers it.
 
-Both use the same rules underneath: the same plan limits (with one exception: API keys can set the several-times-a-day Autopilot schedule on any plan), and the same checks on what belongs to you.
+Both use the same rules underneath: the same plan limits and the same checks on what belongs to you.
 
 The full machine-readable contract is the [OpenAPI spec](https://hotmetalapp.com/agents-api/v1/openapi.json). In the API, a blog is called a **publication** and a story a **session**.
 
@@ -79,7 +79,7 @@ Quota errors include additional fields to help you understand usage limits. Buil
 
 ```json
 {
-  "error": "Free plan allows up to 2 publications",
+  "error": "Creator plan allows up to 2 publications",
   "code": "QUOTA_EXCEEDED",
   "limit": 2,
   "current": 2,
@@ -159,10 +159,29 @@ Possible event types:
 
 ### Webhook security
 
-Deliveries carry an `X-HotMetal-Signature` header (HMAC-SHA256 of the body, hex), but the key it's signed with isn't available to you yet, so you can't verify it. Until it is:
+Every delivery carries an `X-HotMetal-Signature` header, so you can check it really came from Hot Metal. The signature is the HMAC-SHA256 of the raw request body, written as lowercase hex, using your account's **webhook signing secret** as the key.
 
-- Use a hard-to-guess webhook URL, for example with a long random token in the path, and reject requests without it.
-- Treat the payload as a hint, and confirm the result with `GET /sessions/:id` before acting on it.
+To find the secret, go to **Settings > API keys** in the dashboard and click **Show** next to **Webhook signing secret**. It starts with `whsec_`. One secret covers every webhook your account receives, whichever API key made the request. Keep it on your server, like an API key.
+
+To check a delivery:
+
+1. Read the request body as raw text, before parsing it as JSON.
+2. Compute the HMAC-SHA256 of that text with your secret, as hex.
+3. Compare it with the `X-HotMetal-Signature` header using a constant-time comparison. If they differ, reject the request.
+
+```js
+import { createHmac, timingSafeEqual } from 'node:crypto'
+
+function isFromHotMetal(rawBody, signature, secret) {
+  const expected = createHmac('sha256', secret).update(rawBody).digest()
+  const received = Buffer.from(typeof signature === 'string' ? signature : '', 'hex')
+  return received.length === expected.length && timingSafeEqual(received, expected)
+}
+```
+
+The signature covers the `timestamp` field inside the body, so you can also reject deliveries that are much older than you expect.
+
+To replace the secret, click **Rotate** in the same place. From then on, webhooks are signed with the new secret only, so update your receiver at the same time. A delivery that was already being sent may still arrive up to two more times with the old signature, within about 35 seconds.
 
 Requests come from the `HotMetal-Webhook/1.0` user agent. Each attempt times out after 10 seconds. A non-2xx response or a timeout is retried, up to 9 attempts over about two minutes, so your endpoint may receive the same event more than once: deduplicate on `sessionId` and `event`.
 

@@ -34,6 +34,16 @@ See the [API Overview](/api/overview) and the [Endpoint Reference](/api/referenc
 
 Choose **Revoke** next to the key and confirm. Anything using it stops working right away. This can't be undone, but you can always create a new key.
 
+## Webhook signing secret
+
+If your app asks for drafts with a `webhookUrl`, Hot Metal signs each webhook it sends, so your app can check it really came from Hot Metal. The key for that check is your **webhook signing secret**, in the same part of Settings, below your keys.
+
+- Choose **Show** to see it, then **Copy**. It starts with `whsec_`.
+- One secret covers your whole account, whichever key made the request.
+- Choose **Rotate** to replace it, for example if it leaked. Webhooks sent after that use the new secret only, so update your app at the same time.
+
+How your app checks a webhook is in [Webhook security](/api/overview#webhook-security).
+
 ## Good habits
 
 - Use one key per script or app, so you can revoke one without breaking the others.

@@ -1,9 +1,10 @@
 import { tool } from 'ai'
 import { z } from 'zod'
 import { marked } from 'marked'
-import { getCmsClient, logger } from '@hotmetal/shared'
+import { getCmsClient, getTierDisplayName, getTierLimits, isUnlimited, logger } from '@hotmetal/shared'
 import type { Citation } from '@hotmetal/content-core'
 import type { WriterAgent } from '../agent/writer-agent'
+import { getWeekStartTimestamp } from '../lib/quota'
 
 export const LIVE_STORY_ERROR =
   'This story is already published, so publishing it again would create a second post. ' +
@@ -15,7 +16,7 @@ export function createPublishTools(agent: WriterAgent) {
       'Publish the accepted draft to the CMS as a blog post. Only use this when the user explicitly confirms they want to publish. This creates a new post in the CMS with the final draft content. It cannot update a story that is already published: the writer updates a live post with the "Update post" button in the writing room.',
     inputSchema: z.object({
       slug: z.string().describe('URL-friendly slug for the post (e.g., "my-first-post")'),
-      author: z.string().default('Shahar').describe('Author name'),
+      author: z.string().optional().describe("Author name. Leave it out to use the blog's default author."),
       tags: z.string().optional().describe('Comma-separated tags'),
       excerpt: z.string().optional().describe('Short excerpt for SEO and previews'),
     }),
@@ -71,6 +72,23 @@ export function createPublishTools(agent: WriterAgent) {
           ? await env.DAL.getPublicationById(agent.state.publicationId)
           : null
         const cmsApi = await getCmsClient(pub, env.DAL, env)
+        const user = await env.DAL.getUserById(agent.state.userId)
+
+        // The weekly limit counts every first publish, as the room's Publish
+        // and the API do; publishing from the chat must not get around it.
+        if (pub && user) {
+          const limit = getTierLimits(user.tier).postsPerWeekPerPublication
+          if (!isUnlimited(limit)) {
+            const current = await env.DAL.countCompletedSessionsForWeek(pub.id, getWeekStartTimestamp())
+            if (current >= limit) {
+              agent.setWritingPhase(phaseBefore)
+              return {
+                success: false,
+                error: `${getTierDisplayName(user.tier)} plan allows up to ${limit} posts per week on each blog, and this blog has reached it. It can publish again next week (weeks start Monday, UTC).`,
+              }
+            }
+          }
+        }
 
         // Resolve CMS publication ID from the writer-agent publication
         let cmsPublicationId: string | undefined
@@ -96,7 +114,7 @@ export function createPublishTools(agent: WriterAgent) {
           // markdown→Portable Text on write, and edit sessions read it back lossless.
           markdown: draft.content,
           status: 'published',
-          author,
+          author: author?.trim() || pub?.defaultAuthor || user?.name || undefined,
           tags,
           excerpt,
           hook,

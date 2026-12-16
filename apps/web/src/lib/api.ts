@@ -654,6 +654,16 @@ export async function revokeApiKey(id: string): Promise<void> {
   await request(`/api/api-keys/${id}`, { method: 'DELETE' })
 }
 
+/** The account's webhook signing secret (`whsec_…`), made on first request. */
+export async function fetchWebhookSecret(): Promise<string> {
+  return (await request<{ secret: string }>('/api/webhook-secret')).secret
+}
+
+/** Replace the webhook signing secret; returns the new one. */
+export async function rotateWebhookSecret(): Promise<string> {
+  return (await request<{ secret: string }>('/api/webhook-secret/rotate', { method: 'POST' })).secret
+}
+
 // --- Comments ---
 
 export async function fetchComments(pubId: string, status?: CommentStatus): Promise<AdminComment[]> {

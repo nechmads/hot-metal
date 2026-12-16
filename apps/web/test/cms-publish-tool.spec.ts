@@ -5,7 +5,8 @@ const cms = {
   updatePost: vi.fn(),
   createPublication: vi.fn(),
 }
-vi.mock('@hotmetal/shared', () => ({
+vi.mock('@hotmetal/shared', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@hotmetal/shared')>()),
   getCmsClient: vi.fn(async () => cms),
   logger: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn() }),
 }))
@@ -23,11 +24,12 @@ type Draft = { version: number; title: string; content: string; citations: strin
  * its post id, and saving a new version (saveDraft) moves it back to
  * "revising" while the post id stays.
  */
-function fakeAgent() {
+function fakeAgent(options: { publishedThisWeek?: number; defaultAuthor?: string } = {}) {
   const drafts: Draft[] = []
   const updateSession = vi.fn(async () => undefined)
   const agent = {
     state: {
+      userId: 'user-1',
       sessionId: 'session-1',
       publicationId: 'pub-1',
       writingPhase: 'idle' as WritingPhase,
@@ -36,7 +38,15 @@ function fakeAgent() {
     getCurrentDraft: () => drafts[drafts.length - 1] ?? null,
     getEnv: () => ({
       DAL: {
-        getPublicationById: vi.fn(async () => ({ id: 'pub-1', name: 'Blog', slug: 'blog', cmsPublicationId: 'cms-pub-1' })),
+        getPublicationById: vi.fn(async () => ({
+          id: 'pub-1',
+          name: 'Blog',
+          slug: 'blog',
+          cmsPublicationId: 'cms-pub-1',
+          defaultAuthor: options.defaultAuthor ?? 'Blog Author',
+        })),
+        getUserById: vi.fn(async () => ({ id: 'user-1', name: 'Account Name', tier: 'creator' })),
+        countCompletedSessionsForWeek: vi.fn(async () => options.publishedThisWeek ?? 0),
         updatePublication: vi.fn(),
         updateSession,
       },
@@ -55,13 +65,16 @@ function fakeAgent() {
   return { agent, updateSession }
 }
 
-function publish(agent: ReturnType<typeof fakeAgent>['agent']) {
+function publish(
+  agent: ReturnType<typeof fakeAgent>['agent'],
+  input: Record<string, unknown> = { slug: 'my-story', author: 'Writer' },
+) {
   const { publish_to_cms } = createPublishTools(agent as unknown as WriterAgent)
   const execute = publish_to_cms.execute as unknown as (
     input: unknown,
     options: { toolCallId: string; messages: [] },
   ) => Promise<{ success: true; postId: string } | { success: false; error: string }>
-  return execute({ slug: 'my-story', author: 'Writer' }, { toolCallId: 'call-1', messages: [] })
+  return execute(input, { toolCallId: 'call-1', messages: [] })
 }
 
 describe('publish_to_cms', () => {
@@ -146,6 +159,26 @@ describe('publish_to_cms', () => {
 
     await expect(publish(agent)).resolves.toMatchObject({ success: false })
     expect(cms.createPost).not.toHaveBeenCalled()
+  })
+
+  it("credits the blog's default author when the writer names none", async () => {
+    const { agent } = fakeAgent({ defaultAuthor: 'Jane Smith' })
+    agent.saveDraft('My story', 'The first version.')
+
+    await expect(publish(agent, { slug: 'my-story' })).resolves.toMatchObject({ success: true })
+    expect(cms.createPost).toHaveBeenCalledWith(expect.objectContaining({ author: 'Jane Smith' }))
+  })
+
+  it('refuses once the blog has used its weekly posts, and leaves the story as it was', async () => {
+    const { agent, updateSession } = fakeAgent({ publishedThisWeek: 3 })
+    agent.saveDraft('My story', 'The first version.')
+
+    const result = await publish(agent)
+    expect(result).toMatchObject({ success: false })
+    expect(result.success === false && result.error).toContain('Creator plan allows up to 3 posts per week')
+    expect(cms.createPost).not.toHaveBeenCalled()
+    expect(updateSession).not.toHaveBeenCalled()
+    expect(agent.state.writingPhase).toBe('revising')
   })
 })
 

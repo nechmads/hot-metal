@@ -109,7 +109,7 @@ Returns an array of publication objects in `data`. The main fields are:
 | `customDomain` | string or null | Connected custom domain, if any |
 | `createdAt`, `updatedAt` | integer | Unix timestamps |
 
-Publications include a few more fields that describe the blog's look and hosting (for example `logoUrl`, `accentColor`, and `cmsPublicationId`). You can ignore them.
+Publications include a few more fields that describe the blog's look and hosting (for example `logoUrl`, `accentColor`, and `cmsPublicationId`). You can ignore them. Hot Metal manages `cmsPublicationId` itself: a value you send is ignored.
 
 **Example request**
 
@@ -213,7 +213,7 @@ Creates a new publication. Limited by the number of publications your plan allow
 | `slug` | string | Yes | Blog address. Lowercase letters and numbers, with single hyphens between words; at most 63 characters. It must not already be in use by any Hot Metal blog, and a few names (such as `www`, `api`, `app`, `blog`, `docs`) are reserved. |
 | `description` | string | No | Brief summary of the publication's focus |
 | `writingTone` | string | No | Tone guidance for the AI writer |
-| `defaultAuthor` | string | No | Author name for published posts. Send it: if you leave it out, posts get a placeholder name until you set one with PATCH. |
+| `defaultAuthor` | string | No | Author name for published posts. Defaults to your account's name. |
 | `autoPublishMode` | string | No | What scheduled scout runs do. One of `ideas-only` (find ideas only), `draft` (also write drafts for you to review), or `full-auto` (also publish them). Defaults to `draft`. |
 | `cadencePostsPerWeek` | integer | No | Target posts per week, at least 1 and at most your plan's weekly post limit. Defaults to `3`. |
 | `scoutSchedule` | object | No | When the Content Scout runs. Defaults to daily at 08:00. |
@@ -226,7 +226,7 @@ Creates a new publication. Limited by the number of publications your plan allow
 The `scoutSchedule` field accepts one of three formats. Hours are 0–23 in the publication's `timezone`.
 
 - Daily at a specific hour: `{ "type": "daily", "hour": 9 }`
-- Several times a day, evenly spaced (2 to 6): `{ "type": "times_per_day", "count": 3 }`
+- Several times a day, evenly spaced (2 to 6): `{ "type": "times_per_day", "count": 3 }`. Needs the Growth plan or above; on Creator it returns `403` with `QUOTA_EXCEEDED`.
 - Every N days (2 to 7) at a specific hour: `{ "type": "every_n_days", "days": 2, "hour": 14 }`
 
 A new publication starts with scheduled scouting turned on. To pause it, send `"scoutEnabled": false` with [PATCH /publications/:id](#patch-publicationsid).
@@ -995,7 +995,7 @@ curl -X POST https://hotmetalapp.com/agents-api/v1/publications/b3f1a2c4-5d6e-7f
 }
 ```
 
-When the draft is ready, your webhook receives a `draft.ready` event (or `draft.published` if you set `autoPublish`):
+When the draft is ready, your webhook receives a `draft.ready` event (or `draft.published` if you set `autoPublish`). Each delivery is signed so you can check it came from Hot Metal; see [Webhook security](/api/overview#webhook-security).
 
 ```json
 {

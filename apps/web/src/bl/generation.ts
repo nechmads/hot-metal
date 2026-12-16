@@ -1,4 +1,5 @@
 import {
+  getTierDisplayName,
   getTierLimits,
   isUnlimited,
   validateWebhookUrl,
@@ -217,7 +218,12 @@ export interface GenerationDependencies extends AuthorizationDependencies {
     executionState?(id: string): Promise<'running' | 'failed' | 'complete'>
   }
   callback?: {
-    deliver(url: string, payload: Record<string, unknown>): Promise<void>
+    /** Send a webhook, signed with the secret of the account (`userId`) that asked for it. */
+    deliver(
+      url: string,
+      payload: Record<string, unknown>,
+      userId: string,
+    ): Promise<void>
   }
   newId(): string
   now(): number
@@ -231,7 +237,7 @@ export class GenerationQuotaError extends BusinessError {
     public readonly tier = 'creator',
   ) {
     super(
-      `Free plan allows up to ${limit} posts per week per publication`,
+      `${getTierDisplayName(tier)} plan allows up to ${limit} posts per week per publication`,
       'QUOTA_EXCEEDED',
     )
   }
@@ -1129,6 +1135,6 @@ export async function deliverGenerationCallback(
       timestamp: new Date(job.updatedAt * 1000).toISOString(),
     }
   }
-  await d.callback.deliver(input.webhookUrl, payload)
+  await d.callback.deliver(input.webhookUrl, payload, job.userId)
   return { callback: 'attempted' }
 }
