@@ -5,6 +5,9 @@ declare namespace Cloudflare {
     MCP_PUBLIC_URL?: string;
     MCP_ISSUER?: string;
     MCP_CONSENT_SECRET?: string;
+    VISION_SIGNUP: DurableObjectNamespace<import('./src/agent/vision-signup').VisionSignup>;
+    VISION_WEBHOOK_URL?: string;
+    VISION_WEBHOOK_SECRET?: string;
     OAUTH_KV: KVNamespace;
     MCP_RATE_LIMITER: { limit(options: { key: string }): Promise<{ success: boolean }> };
     IMAGE_RATE_LIMITER: { limit(options: { key: string }): Promise<{ success: boolean }> };

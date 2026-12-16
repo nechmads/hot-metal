@@ -123,7 +123,7 @@ The `request()` helper automatically injects the Bearer token on every API call.
 
 - **Primary**: On first authenticated API call, if JWT is valid but user not in D1, create them
 - **Profile updates**: On subsequent requests, if email/name changed in Clerk, update D1
-- **Future**: Clerk `user.created` webhook for proactive sync (not implemented yet)
+- Clerk `user.created` can notify Vision of new accounts; it does not sync user profiles. See the Clerk webhook receiver in [API_GUIDE.md](API_GUIDE.md).
 - **Data model**: User ID is Clerk's `sub` claim (e.g., `user_2x...`)
 
 ## Dev Seed Script
