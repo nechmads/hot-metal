@@ -7,7 +7,7 @@
  * Setup:
  * 1. Go to Clerk Dashboard > Webhooks > Add Endpoint
  * 2. URL: https://hotmetalapp.com/webhooks/clerk
- * 3. Subscribe to: waitlist_entry.created
+ * 3. Subscribe to: waitlist_entry.created and user.created
  * 4. Copy the Signing Secret → `wrangler secret put CLERK_WEBHOOK_SECRET`
  * 5. Set RESEND_API_KEY via `wrangler secret put RESEND_API_KEY`
  * 6. Set NOTIFICATION_EMAIL in wrangler.jsonc vars (not a secret)
@@ -61,6 +61,25 @@ webhooks.post("/clerk", async (c) => {
       error: err instanceof Error ? err.message : String(err),
     });
     return c.json({ error: "Invalid signature" }, 400);
+  }
+
+  if (payload.type === "user.created") {
+    const user = z.object({
+      id: z.string().regex(/^user_[A-Za-z0-9]+$/).max(128),
+      created_at: z.number().int().positive().max(8_640_000_000_000_000),
+    }).safeParse(payload.data);
+    if (!user.success) return c.json({ error: "Invalid user.created event" }, 400);
+    try {
+      await c.env.VISION_SIGNUP.getByName(user.data.id).deliver(
+        user.data.id,
+        new Date(user.data.created_at).toISOString(),
+      );
+    } catch {
+      // This is asynchronous to Clerk signup; ask Clerk to retry the webhook.
+      logger("web").warn("Vision signup delivery failed", { component: "webhooks" });
+      return c.json({ error: "Signup delivery unavailable" }, 503);
+    }
+    return c.json({ received: true });
   }
 
   if (payload.type === "waitlistEntry.created") {

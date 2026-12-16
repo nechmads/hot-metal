@@ -483,8 +483,8 @@ reserialize the body after signing.
 ```
 
 `type` must be a string and `data` an object. The handled waitlist event accepts
-optional `data.email_address` or `data.emailAddress`; other event types are
-acknowledged without triggering a notification. Svix 2 verifies the raw payload
+optional `data.email_address` or `data.emailAddress`. Events other than
+`waitlistEntry.created` and `user.created` are acknowledged without processing. Svix 2 verifies the raw payload
 and returns no parsed value; the handler parses and validates JSON only after
 verification.
 
@@ -493,6 +493,18 @@ Responses: `200 {"received":true}`; missing signature headers return
 bodies return `400 {"error":"Invalid signature"}`; missing server configuration
 returns `500 {"error":"Webhook not configured"}`. Notification delivery failure
 is logged and acknowledged with 200 to preserve the existing retry contract.
+
+For FAR-68, subscribe the same Clerk endpoint to `user.created`. A signed
+event with an opaque `data.id` and millisecond `data.created_at` produces one
+`hot_metal/sign_up` event with that ID and an ISO timestamp. No profile fields or
+untrusted metadata are forwarded. Configure `VISION_WEBHOOK_URL` (approved HTTPS
+destination only) and `VISION_WEBHOOK_SECRET` in the Worker environment.
+A `503` on downstream failure asks Clerk to retry independently of account
+creation. Successful delivery is stored durably by user ID. For an ambiguous
+delivery (receiver accepted the request but the response was lost), the
+receiver must deduplicate by `(product,event,id)` or the stable
+`Idempotency-Key` header. Confirm this before enabling the Clerk subscription.
+No backfill is performed.
 
 ## Generation durability and idempotency
 

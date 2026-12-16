@@ -57,6 +57,7 @@ import { openapiSpec } from './agents-api/v1/openapi-spec'
 // Re-export the WriterAgent DO class for wrangler registration
 export { WriterAgent } from './agent/writer-agent'
 export { GenerationWorkflow } from './jobs/generation'
+export { VisionSignup } from './agent/vision-signup'
 export { ImageQuota, TalkQuota } from './agent/image-quota'
 
 export type AppEnv = {
