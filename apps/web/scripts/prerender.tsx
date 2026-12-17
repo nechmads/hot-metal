@@ -26,7 +26,7 @@ import { TermsPage } from "../src/pages/TermsPage";
 import { BlogContent } from "../src/pages/BlogPage";
 import { PricingContent } from "../src/pages/PricingPage";
 import { AnalyzePage } from "../src/pages/AnalyzePage";
-import { BLOG_POSTS_ASSET, BLOG_POSTS_DATA_ID } from "../src/lib/blog-posts";
+import { BLOG_POSTS_ASSET, BLOG_POSTS_DATA_ID, escapeBlogPostsJson } from "../src/lib/blog-posts";
 import { loadBlogPosts } from "./blog-feed";
 
 import {
@@ -249,7 +249,7 @@ function buildHtmlDocument(page: PageConfig, bodyHtml: string, jsonLd: string): 
   </head>
   <body>
     <div id="app">${bodyHtml}</div>
-    ${page.path === "/blog" ? `<script id="${BLOG_POSTS_DATA_ID}" type="application/json">${blogPostsJson.replace(/</g, "\\u003c")}</script>` : ""}
+    ${page.path === "/blog" ? `<script id="${BLOG_POSTS_DATA_ID}" type="application/json">${escapeBlogPostsJson(blogPostsJson)}</script>` : ""}
   </body>
 </html>`;
 }
