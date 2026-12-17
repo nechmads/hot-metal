@@ -58,6 +58,10 @@ Submitting the home page's box (or pressing Talk) opens a sign-up sheet that quo
 
 **What it writes:** `dist/client/sitemap.xml`, from the same page list.
 
+**The blog index:** Each marketing build fetches `https://hot-metal-story.hotmetalapp.com/rss` and puts the published titles, dates, and links in the initial `/blog` HTML. The build accepts HTTPS post links on that story host and falls back to the checked-in RSS snapshot if the feed is unavailable or unusable. To build reproducibly without network access to the feed, run `HOTMETAL_BLOG_OFFLINE=1 pnpm --filter @hotmetal/web build`. A marketing rebuild refreshes the index after new posts are published.
+
+**Story post signup:** The legacy publication renderer shows the campaign signup link on article pages only when the request hostname and resolved publication slug match Hot Metal Story. The CTA is rendered separately from the article body and RSS. The story subdomain publishes its own sitemap and advertises it in `robots.txt`.
+
 **URLs without a trailing slash:** `wrangler.jsonc` sets `assets.html_handling` to `drop-trailing-slash`. Each pre-rendered `<page>/index.html` is therefore served at `/page`, and `/page/` redirects there. This matches the canonical tags, the sitemap and every link. With the default (`auto-trailing-slash`), each canonical would point at a 307.
 
 **The SPA fallback:** a path with no file of its own (`/sign-in`, `/dashboard`, unknown URLs) is served the pre-rendered home page's HTML. `src/client.tsx` removes that page's canonical link and JSON-LD whenever the canonical doesn't match the current path, so crawlers are never told such a page is the home page.

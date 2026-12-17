@@ -7,6 +7,7 @@
 import type { Post } from '@hotmetal/content-core';
 import type { PublicationBranding } from '../dl/publication';
 import CommentSection from './comments/CommentSection';
+import StorySignup from './StorySignup.astro';
 
 // Starter template
 import StarterBaseLayout from '../templates/starter/layouts/BaseLayout.astro';
@@ -81,6 +82,7 @@ interface Props {
   commentsEnabled: boolean;
   publicationSlug: string;
   turnstileSiteKey: string;
+  showStorySignup: boolean;
 }
 
 const {
@@ -109,6 +111,7 @@ const {
   commentsEnabled,
   publicationSlug,
   turnstileSiteKey,
+  showStorySignup,
 } = Astro.props;
 
 const layoutProps = {
@@ -155,6 +158,7 @@ const contentProps = {
         />
       )}
     </CoverStockPostContent>
+    {showStorySignup && <StorySignup />}
     <CoverStockFooter
       publicationName={branding.name}
       publicationSlug={branding.slug}
@@ -176,6 +180,7 @@ const contentProps = {
         />
       )}
     </HorizonPostContent>
+    {showStorySignup && <StorySignup />}
     <HorizonFooter
       publicationName={branding.name}
       publicationSlug={branding.slug}
@@ -197,6 +202,7 @@ const contentProps = {
         />
       )}
     </PosterPostContent>
+    {showStorySignup && <StorySignup />}
     <PosterFooter
       publicationName={branding.name}
       publicationSlug={branding.slug}
@@ -218,6 +224,7 @@ const contentProps = {
         />
       )}
     </PressPostContent>
+    {showStorySignup && <StorySignup />}
     <PressFooter
       publicationName={branding.name}
       publicationSlug={branding.slug}
@@ -239,6 +246,7 @@ const contentProps = {
         />
       )}
     </SignalPostContent>
+    {showStorySignup && <StorySignup />}
     <SignalFooter
       publicationName={branding.name}
       publicationSlug={branding.slug}
@@ -260,6 +268,7 @@ const contentProps = {
         />
       )}
     </EditorialPostContent>
+    {showStorySignup && <StorySignup />}
     <EditorialFooter
       publicationName={branding.name}
       publicationSlug={branding.slug}
@@ -281,6 +290,7 @@ const contentProps = {
         />
       )}
     </BoldPostContent>
+    {showStorySignup && <StorySignup />}
     <BoldFooter
       publicationName={branding.name}
       publicationSlug={branding.slug}
@@ -302,6 +312,7 @@ const contentProps = {
         />
       )}
     </StarterPostContent>
+    {showStorySignup && <StorySignup />}
     <StarterFooter
       publicationName={branding.name}
       publicationSlug={branding.slug}

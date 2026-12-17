@@ -3,82 +3,42 @@ import { Link } from "react-router";
 import { MarketingLayout } from "@/marketing/MarketingLayout";
 import { ArrowRight } from "@/marketing/icons";
 
-const RSS_URL = "https://hot-metal-story.hotmetalapp.com/rss";
+import { BLOG_POSTS_ASSET, BLOG_POSTS_DATA_ID, STORY_BLOG_URL, type BlogPost } from "@/lib/blog-posts";
 
-type BlogPost = {
-  title: string;
-  link: string;
-  description: string;
-  pubDate: string;
-};
-
-function stripHtml(html: string): string {
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  return doc.body.textContent ?? "";
-}
-
-function parseRssFeed(xml: string): BlogPost[] {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(xml, "text/xml");
-
-  const parseError = doc.querySelector("parsererror");
-  if (parseError) {
-    console.warn("RSS parse error:", parseError.textContent);
-    return [];
-  }
-
-  const items = doc.querySelectorAll("item");
-
-  return Array.from(items).map((item) => ({
-    title: item.querySelector("title")?.textContent ?? "",
-    link: item.querySelector("link")?.textContent ?? "",
-    description: stripHtml(
-      item.querySelector("description")?.textContent ?? "",
-    ),
-    pubDate: item.querySelector("pubDate")?.textContent ?? "",
-  }));
-}
-
-function formatDate(dateStr: string): string {
-  const date = new Date(dateStr);
-  if (isNaN(date.getTime())) return dateStr;
-  return date.toLocaleDateString("en-US", {
+function formatDate(date: string): string {
+  return new Date(date).toLocaleDateString("en-US", {
+    timeZone: "UTC",
     year: "numeric",
     month: "long",
     day: "numeric",
   });
 }
 
-function toIsoDate(dateStr: string): string | undefined {
-  const date = new Date(dateStr);
-  return isNaN(date.getTime()) ? undefined : date.toISOString();
-}
-
 export function BlogPage() {
-  return <BlogContent />;
-}
-
-export function BlogContent() {
-  const [posts, setPosts] = useState<BlogPost[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [posts, setPosts] = useState<BlogPost[] | undefined>(() => {
+    const data = document.getElementById(BLOG_POSTS_DATA_ID)?.textContent;
+    return data ? JSON.parse(data) : undefined;
+  });
 
   useEffect(() => {
-    fetch(RSS_URL)
-      .then((res) => {
-        if (!res.ok) throw new Error(`Failed to fetch RSS feed`);
-        return res.text();
+    if (posts) return;
+    const request = new AbortController();
+    fetch(BLOG_POSTS_ASSET, { signal: request.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error("Blog posts asset is unavailable");
+        return response.json() as Promise<BlogPost[]>;
       })
-      .then((xml) => {
-        setPosts(parseRssFeed(xml));
-        setLoading(false);
-      })
-      .catch((err) => {
-        setError(err.message);
-        setLoading(false);
+      .then(setPosts)
+      .catch(() => {
+        if (!request.signal.aborted) setPosts([]);
       });
-  }, []);
+    return () => request.abort();
+  }, [posts]);
 
+  return <BlogContent posts={posts ?? []} />;
+}
+
+export function BlogContent({ posts }: { posts: BlogPost[] }) {
   return (
     <MarketingLayout>
       <div className="pg">
@@ -91,12 +51,8 @@ export function BlogContent() {
         </header>
 
         <div className="pg-body pg-narrow">
-          {loading ? (
-            <p className="pg-state">Loading posts...</p>
-          ) : error ? (
-            <p className="pg-state">Couldn't load posts right now. Check back soon.</p>
-          ) : posts.length === 0 ? (
-            <p className="pg-state">No posts yet — stay tuned.</p>
+          {posts.length === 0 ? (
+            <p className="pg-state">Browse the latest posts on <a className="link" href={STORY_BLOG_URL}>Hot Metal Story</a>.</p>
           ) : (
             <ul className="posts">
               {posts.map((post) => (
@@ -108,11 +64,8 @@ export function BlogContent() {
           )}
 
           <section className="pg-cta">
-            <h2 className="pg-h2">Ready to get started?</h2>
-            <p className="pg-p">
-              Sign up free and start building your content engine today.
-              Consistency loves company.
-            </p>
+            <h2 className="pg-h2">Write and publish in your own voice</h2>
+            <p className="pg-p">Free plan. No credit card needed.</p>
             <div className="cta-row">
               <Link to="/sign-up" className="btn btn-p lg">
                 Start writing free
@@ -139,7 +92,7 @@ function BlogPostCard({ post }: { post: BlogPost }) {
     >
       <h2>{post.title}</h2>
       {post.pubDate ? (
-        <time dateTime={toIsoDate(post.pubDate)}>{formatDate(post.pubDate)}</time>
+        <time dateTime={post.pubDate}>{formatDate(post.pubDate)}</time>
       ) : null}
       {post.description ? <p>{post.description}</p> : null}
       <span className="link">

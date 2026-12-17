@@ -17,6 +17,8 @@ if (!resolved) {
 }
 if (resolved instanceof Response) return resolved;
 const { publication, canonicalBase } = resolved;
+const showStorySignup = Astro.url.hostname === 'hot-metal-story.hotmetalapp.com'
+  && publication.slug === 'hot-metal-story';
 
 if (!publication.cmsPublicationId) {
   return new Response(null, { status: 404, statusText: 'Publication not configured' });
@@ -159,4 +161,5 @@ function extractTwitterHandle(url: string): string | undefined {
   commentsEnabled={publication.commentsEnabled}
   publicationSlug={publication.slug}
   turnstileSiteKey={turnstileSiteKey}
+  {showStorySignup}
 />
