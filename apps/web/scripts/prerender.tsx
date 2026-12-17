@@ -26,6 +26,8 @@ import { TermsPage } from "../src/pages/TermsPage";
 import { BlogContent } from "../src/pages/BlogPage";
 import { PricingContent } from "../src/pages/PricingPage";
 import { AnalyzePage } from "../src/pages/AnalyzePage";
+import { BLOG_POSTS_ASSET, BLOG_POSTS_DATA_ID } from "../src/lib/blog-posts";
+import { loadBlogPosts } from "./blog-feed";
 
 import {
   pages,
@@ -47,6 +49,10 @@ const cssLinks = template.match(/<link[^>]*rel="stylesheet"[^>]*>/g) || [];
 const jsScripts =
   template.match(/<script[^>]*type="module"[^>]*>[\s\S]*?<\/script>/g) || [];
 
+const blogPosts = await loadBlogPosts({ offline: process.env.HOTMETAL_BLOG_OFFLINE === "1" });
+const blogPostsJson = JSON.stringify(blogPosts);
+writeFileSync(join(DIST_CLIENT, BLOG_POSTS_ASSET.slice(1)), blogPostsJson, "utf-8");
+
 // ── Component map ────────────────────────────────────────────────────
 
 const componentMap: Record<string, React.FC> = {
@@ -57,7 +63,7 @@ const componentMap: Record<string, React.FC> = {
   FaqPage,
   PrivacyPage,
   TermsPage,
-  BlogContent,
+  BlogContent: () => <BlogContent posts={blogPosts} />,
   PricingContent,
   AnalyzePage,
 };
@@ -243,6 +249,7 @@ function buildHtmlDocument(page: PageConfig, bodyHtml: string, jsonLd: string): 
   </head>
   <body>
     <div id="app">${bodyHtml}</div>
+    ${page.path === "/blog" ? `<script id="${BLOG_POSTS_DATA_ID}" type="application/json">${blogPostsJson.replace(/</g, "\\u003c")}</script>` : ""}
   </body>
 </html>`;
 }

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Hot Metal Story</title>
+    <link>https://hot-metal-story.hotmetalapp.com</link>
+    <description>Behind the scenes of developing Hot Metal</description>
+    <language>en</language>
+    <atom:link href="https://hot-metal-story.hotmetalapp.com/rss" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Mobile View is Here</title>
+      <link>https://hot-metal-story.hotmetalapp.com/mobile-view-is-here</link>
+      <description>Hot Metal now offers full mobile optimization. Write, edit, and publish seamlessly from your phone without workarounds or compromises.</description>
+      <pubDate>Fri, 06 Mar 2026 11:33:57 GMT</pubDate>
+      <guid isPermaLink="true">https://hot-metal-story.hotmetalapp.com/mobile-view-is-here</guid>
+    </item>
+    <item>
+      <title>Comments are Now Live on Hot Metal</title>
+      <link>https://hot-metal-story.hotmetalapp.com/comments-are-now-live-on-hot-metal</link>
+      <description>Comments are now live on Hot Metal. Enable threaded discussions on your posts with flexible moderation options and built-in spam protection.</description>
+      <pubDate>Mon, 02 Mar 2026 14:33:52 GMT</pubDate>
+      <guid isPermaLink="true">https://hot-metal-story.hotmetalapp.com/comments-are-now-live-on-hot-metal</guid>
+    </item>
+    <item>
+      <title>Hot Metal Updates — February 23</title>
+      <link>https://hot-metal-story.hotmetalapp.com/hot-metal-updates-february-23</link>
+      <description>Hot Metal ships major updates including reworked publish modes, post editing, new writing styles, and bug fixes. Discover the three scheduling options for content automation.</description>
+      <pubDate>Mon, 23 Feb 2026 07:47:04 GMT</pubDate>
+      <guid isPermaLink="true">https://hot-metal-story.hotmetalapp.com/hot-metal-updates-february-23</guid>
+    </item>
+    <item>
+      <title>New Hot Metal Features Launched</title>
+      <link>https://hot-metal-story.hotmetalapp.com/new-hot-metal-features-launched</link>
+      <description>Hot Metal launches 5 major features including draft editing, web publishing, X/LinkedIn distribution, AI proofreading, and publication-specific writing styles.</description>
+      <pubDate>Wed, 18 Feb 2026 23:27:46 GMT</pubDate>
+      <guid isPermaLink="true">https://hot-metal-story.hotmetalapp.com/new-hot-metal-features-launched</guid>
+    </item>
+  </channel>
+</rss>

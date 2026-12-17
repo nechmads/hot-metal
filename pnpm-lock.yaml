@@ -396,6 +396,9 @@ importers:
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
+      htmlparser2:
+        specifier: 10.1.0
+        version: 10.1.0
       miniflare:
         specifier: 5.20261201.0-beta
         version: 5.20261201.0-beta(@types/node@26.6.11)
