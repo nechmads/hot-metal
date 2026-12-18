@@ -137,6 +137,30 @@ export const pages: PageConfig[] = [
     sitemapPriority: 0.6,
   },
   {
+    path: "/vs/substack",
+    outputPath: "vs/substack/index.html",
+    component: "SubstackComparisonPage",
+    title: "Hot Metal vs Substack: which fits how you write?",
+    description:
+      "Hot Metal talks an idea through with you, researches it, drafts it in your voice and publishes to your blog, LinkedIn and X. Substack is built around newsletters and paid subscriptions. Compare the two.",
+    ogTitle: "Hot Metal vs Substack",
+    ogDescription:
+      "One helps you get the writing done in your voice. The other is built to grow and charge a newsletter audience. See which one you need.",
+    sitemapPriority: 0.6,
+  },
+  {
+    path: "/vs/chatgpt",
+    outputPath: "vs/chatgpt/index.html",
+    component: "ChatGptComparisonPage",
+    title: "Hot Metal vs ChatGPT for blogging: from idea to published post",
+    description:
+      "ChatGPT is a general-purpose AI assistant. Hot Metal is built for blogging: talk an idea through, get research and sources, a draft in your voice, and publishing to your blog, LinkedIn and X. Compare the two.",
+    ogTitle: "Hot Metal vs ChatGPT for blogging",
+    ogDescription:
+      "ChatGPT can write almost anything. Hot Metal is built to take a blog post from a raw idea to published, in your voice, on a schedule.",
+    sitemapPriority: 0.6,
+  },
+  {
     path: "/about",
     outputPath: "about/index.html",
     component: "AboutPage",

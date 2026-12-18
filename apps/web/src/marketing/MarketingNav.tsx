@@ -26,7 +26,7 @@ export function Brand() {
  * The sticky top bar: a hairline appears once the page scrolls, and under 960px
  * the links fold into a sheet behind the menu button.
  */
-export function MarketingNav() {
+export function MarketingNav({ signupUrl }: { signupUrl?: string }) {
   const { pathname, key: locationKey } = useLocation()
   const signedIn = useIsSignedIn()
   const [scrolled, setScrolled] = useState(false)
@@ -73,7 +73,11 @@ export function MarketingNav() {
           ) : (
             <>
               <Link className="signin" to="/sign-in">Sign in</Link>
-              <Link className="btn btn-p sm" to="/sign-up">Start writing free</Link>
+              {signupUrl ? (
+                <a className="btn btn-p sm" href={signupUrl}>Start writing free</a>
+              ) : (
+                <Link className="btn btn-p sm" to="/sign-up">Start writing free</Link>
+              )}
             </>
           )}
           <button

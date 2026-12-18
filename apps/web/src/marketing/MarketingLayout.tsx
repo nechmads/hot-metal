@@ -16,6 +16,8 @@ type MarketingLayoutProps = {
   variant?: 'home' | 'sub'
   /** Sign-in and sign-up show only the nav, without the footer. */
   navOnly?: boolean
+  /** Campaign destination for the shared navigation's sign-up CTA. */
+  signupUrl?: string
   children: ReactNode
 }
 
@@ -26,7 +28,7 @@ type MarketingLayoutProps = {
  * The stylesheet itself is imported by app.tsx, not here: the pre-render script
  * imports these pages under Node, which cannot load a .css import.
  */
-export function MarketingLayout({ variant = 'sub', navOnly = false, children }: MarketingLayoutProps) {
+export function MarketingLayout({ variant = 'sub', navOnly = false, signupUrl, children }: MarketingLayoutProps) {
   const reducedMotion = useReducedMotion()
   const location = useLocation()
   const navigationType = useNavigationType()
@@ -82,7 +84,7 @@ export function MarketingLayout({ variant = 'sub', navOnly = false, children }: 
         onClick={onClick}
       >
         <a className="skip" href="#main">Skip to content</a>
-        <MarketingNav />
+        <MarketingNav signupUrl={signupUrl} />
         <main id="main" tabIndex={-1}>{children}</main>
         {navOnly ? null : <MarketingFooter />}
       </div>
