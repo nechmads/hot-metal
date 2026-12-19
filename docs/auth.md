@@ -92,6 +92,20 @@ Wraps authenticated routes. When signed in, `TokenSync` fetches the first Clerk 
 
 `/waitlist/*` redirects to `/sign-up`.
 
+Both auth routes show a loading state until the Clerk widget mounts. A failed
+Clerk asset request from the configured Clerk frontend shows an error with
+**Try again** immediately, even if the asset failed before the visitor opened
+the auth page. The initial
+sign-in or sign-up page also reloads once per route in a 60-second window to
+recover from a transient failure. Callback and verification paths offer manual
+retry to avoid automatically replaying an in-progress flow. A silent failure
+shows the manual retry after 15 seconds. Retrying reloads the current URL.
+
+FAR-76 recorded a failed request for Clerk UI's versioned `framework_ui` chunk.
+Clerk mounts its form in a separate React root, so that failure can leave the
+app's route visible with an empty form host. The original failed response was
+unavailable, so the cause of the asset request failure remains undetermined.
+
 ### Token Flow
 
 1. User signs in via Clerk UI
