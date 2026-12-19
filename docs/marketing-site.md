@@ -22,6 +22,7 @@ The approved design ("One Box", December 2026) is kept as static prototypes in `
 | `/companies` | `src/marketing/CompaniesPage.tsx` | Many blogs, Autopilot per blog, API / MCP / RSS |
 | `/ai-agents` | `src/marketing/AgentsPage.tsx` | MCP connector first, then what agents can do, the five Agents API calls from idea to published post, use cases, importing an archive, safety (scoped connectors, plan limits, signed webhooks), and links to the OpenAPI spec, llms.txt and the agent skill |
 | `/faq` | `src/pages/FaqPage.tsx` | Rewritten for V2 (blogs, stories, voices, Autopilot, Talk). Every answer was checked against the dashboard code and `packages/shared/src/tiers.ts`; the pre-render turns the questions into FAQPage structured data |
+| `/vs/substack`, `/vs/chatgpt` | `src/marketing/ComparisonPage.tsx` | Comparison pages with pre-rendered tables and FAQs, linked from the footer. Comparison sign-up links, including the shared header CTA, use the same campaign URL |
 | `/pricing`, `/about`, `/blog`, `/analyze`, `/privacy`, `/terms`, sign-in, sign-up | `src/pages/*` | Same shell and tokens, original content (sign-in and sign-up are not pre-rendered) |
 
 - **The shell:** every public page renders inside `MarketingLayout` (skip link, sticky nav, `<main id="main">`, footer).
@@ -66,7 +67,7 @@ Each marketing build also fetches and validates the feed, with the checked-in RS
 
 **URLs without a trailing slash:** `wrangler.jsonc` sets `assets.html_handling` to `drop-trailing-slash`. Each pre-rendered `<page>/index.html` is therefore served at `/page`, and `/page/` redirects there. This matches the canonical tags, the sitemap and every link. With the default (`auto-trailing-slash`), each canonical would point at a 307.
 
-**The SPA fallback:** a path with no file of its own (`/sign-in`, `/dashboard`, unknown URLs) is served the pre-rendered home page's HTML. `src/client.tsx` removes that page's canonical link and JSON-LD whenever the canonical doesn't match the current path, so crawlers are never told such a page is the home page.
+**The SPA fallback:** paths such as `/sign-in` and `/dashboard` use the pre-rendered home page's HTML. `src/client.tsx` removes that page's canonical link and JSON-LD when the canonical differs from the current path. Requests under `/vs/` reach the Worker first. The Worker passes the two comparison URLs and their trailing-slash variants to the asset binding and returns HTTP 404 for other paths in that prefix.
 
 **Static files in `public/`:**
 - `robots.txt`: allows the site, blocks the dashboard, auth pages and API, and points to the sitemap.

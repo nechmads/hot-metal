@@ -5,6 +5,7 @@
  *
  * Route structure:
  * - /health           — public health check
+ * - /vs/*             — exact comparison pages with a strict 404 for unknown paths
  * - /api/images/*     — public image serving from R2
  * - /webhooks/*       — Clerk webhook receiver (Svix-verified, no auth)
  * - /internal/*       — service-to-service routes (content-scout auto-write)
@@ -162,6 +163,14 @@ app.route('/api', scout)
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext) {
     const url = new URL(request.url)
+
+    // Keep missing comparison URLs out of the SPA fallback.
+    if (url.pathname.startsWith('/vs/')) {
+      if (/^\/vs\/(?:substack|chatgpt)\/?$/.test(url.pathname)) {
+        return env.ASSETS.fetch(request)
+      }
+      return new Response('Not Found', { status: 404 })
+    }
 
     if (url.pathname === '/blog' || url.pathname === BLOG_POSTS_ASSET) {
       return serveBlog(request, url, env, ctx)
