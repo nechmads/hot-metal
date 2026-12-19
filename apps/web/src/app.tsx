@@ -16,6 +16,7 @@ import { McpConsentPage } from '@/pages/McpConsentPage'
 import { HomePage } from '@/marketing/HomePage'
 import { CompaniesPage } from '@/marketing/CompaniesPage'
 import { AgentsPage } from '@/marketing/AgentsPage'
+import { ChatGptComparisonPage, SubstackComparisonPage } from '@/marketing/ComparisonPage'
 // The marketing pages' stylesheet (scoped under `.mk`). Imported here rather than
 // from the pages because the pre-render script loads them under Node, which
 // cannot import CSS; this keeps it in the main bundle the pre-rendered HTML links.
@@ -39,6 +40,8 @@ export default function App() {
         <Route path="/blog/*" element={<BlogPage />} />
         <Route path="/pricing/*" element={<PricingPage />} />
         <Route path="/ai-agents/*" element={<AgentsPage />} />
+        <Route path="/vs/substack" caseSensitive element={<SubstackComparisonPage />} />
+        <Route path="/vs/chatgpt" caseSensitive element={<ChatGptComparisonPage />} />
         <Route path="/analyze" element={<AnalyzePage />} />
         <Route path="/analyze/reports/:reportId" element={<AnalyzeReportPage />} />
 

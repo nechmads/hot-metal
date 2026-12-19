@@ -19,6 +19,7 @@ import { StaticRouter } from "react-router";
 import { HomePage } from "../src/marketing/HomePage";
 import { CompaniesPage } from "../src/marketing/CompaniesPage";
 import { AgentsPage } from "../src/marketing/AgentsPage";
+import { ChatGptComparisonPage, SubstackComparisonPage } from "../src/marketing/ComparisonPage";
 import { AboutPage } from "../src/pages/AboutPage";
 import { FaqPage } from "../src/pages/FaqPage";
 import { PrivacyPage } from "../src/pages/PrivacyPage";
@@ -59,6 +60,8 @@ const componentMap: Record<string, React.FC> = {
   HomePage,
   CompaniesPage,
   AgentsPage,
+  ChatGptComparisonPage,
+  SubstackComparisonPage,
   AboutPage,
   FaqPage,
   PrivacyPage,

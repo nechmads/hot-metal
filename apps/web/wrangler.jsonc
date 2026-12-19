@@ -184,6 +184,7 @@
       "/agents/*",
       "/agents-api/*",
       "/public-api/*",
+      "/vs/*",
       "/health",
       "/internal/*",
       "/webhooks/*",
