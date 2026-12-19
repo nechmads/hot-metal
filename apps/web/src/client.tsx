@@ -2,6 +2,9 @@ import "./styles.css";
 import { createRoot } from "react-dom/client";
 import App from "./app";
 import { Providers } from "@/providers";
+import { clerkAssetOrigin, installClerkAssetFailureMonitor } from "@/lib/clerk-asset-failure";
+
+installClerkAssetFailureMonitor(clerkAssetOrigin(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY));
 
 // Paths without a pre-rendered file are served the home page's HTML (the SPA
 // fallback). Its canonical URL and structured data describe the home page, so
