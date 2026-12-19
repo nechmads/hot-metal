@@ -199,6 +199,7 @@ export function Composer({ onStart, starting, disabled, onIdeas }: ComposerProps
         </label>
         <textarea
           id="v2-composer"
+          className="ph-no-capture"
           ref={input}
           rows={2}
           value={value}

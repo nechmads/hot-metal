@@ -16,9 +16,13 @@ describe('pending idea', () => {
 
   beforeEach(() => {
     storage = memoryStorage()
-    vi.stubGlobal('localStorage', storage)
+    vi.stubGlobal('sessionStorage', storage)
+    vi.stubGlobal('localStorage', memoryStorage())
   })
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
 
   it('hands back the saved idea once', () => {
     savePendingIdea('  Why my first price was wrong  ')
@@ -32,10 +36,23 @@ describe('pending idea', () => {
     expect(takePendingIdea()).toBeNull()
   })
 
-  it('drops an idea older than a day', () => {
+  it('expires at 30 minutes and removes the entry', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1_000)
     savePendingIdea('stale')
-    expect(takePendingIdea(Date.now() + 25 * 60 * 60 * 1000)).toBeNull()
+    expect(takePendingIdea(1_000 + 30 * 60 * 1000)).toBeNull()
     expect(storage.map.size).toBe(0)
+  })
+
+  it('does not prefill a different tab or use the old persistent entry', () => {
+    savePendingIdea('same tab only')
+    const otherTab = memoryStorage()
+    vi.stubGlobal('sessionStorage', otherTab)
+    localStorage.setItem('hotmetal:pending-idea', JSON.stringify({ text: 'old', at: Date.now() }))
+    expect(takePendingIdea()).toBeNull()
+    expect(localStorage.getItem('hotmetal:pending-idea')).toBeNull()
+
+    vi.stubGlobal('sessionStorage', storage)
+    expect(takePendingIdea()).toBe('same tab only')
   })
 
   it('caps the length', () => {
@@ -46,7 +63,7 @@ describe('pending idea', () => {
   it('ignores malformed entries and unavailable storage', () => {
     storage.setItem('hotmetal:pending-idea', '{not json')
     expect(takePendingIdea()).toBeNull()
-    vi.stubGlobal('localStorage', {
+    vi.stubGlobal('sessionStorage', {
       getItem: () => {
         throw new Error('denied')
       },
