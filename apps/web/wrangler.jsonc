@@ -101,6 +101,11 @@
       "service": "hotmetal-publisher",
     },
     {
+      // The Story hostname is on publications-web's same-zone wildcard route.
+      "binding": "PUBLICATIONS_WEB",
+      "service": "hotmetal-publications-web",
+    },
+    {
       "binding": "NOTIFICATIONS",
       "service": "hotmetal-notifications",
       "entrypoint": "NotificationsService",
@@ -173,6 +178,8 @@
     // canonical URLs, sitemap and links never point at a redirect.
     "html_handling": "drop-trailing-slash",
     "run_worker_first": [
+      "/blog",
+      "/blog-posts.json",
       "/api/*",
       "/connect/mcp",
       "/mcp",

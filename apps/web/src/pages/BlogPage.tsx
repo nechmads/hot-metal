@@ -1,18 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { MarketingLayout } from "@/marketing/MarketingLayout";
-import { ArrowRight } from "@/marketing/icons";
+import { BlogPostList } from "@/marketing/BlogPostList";
 
-import { BLOG_POSTS_ASSET, BLOG_POSTS_DATA_ID, STORY_BLOG_URL, type BlogPost } from "@/lib/blog-posts";
-
-function formatDate(date: string): string {
-  return new Date(date).toLocaleDateString("en-US", {
-    timeZone: "UTC",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
+import { BLOG_POSTS_ASSET, BLOG_POSTS_DATA_ID, type BlogPost } from "@/lib/blog-posts";
 
 export function BlogPage() {
   const [posts, setPosts] = useState<BlogPost[] | undefined>(() => {
@@ -21,6 +12,9 @@ export function BlogPage() {
   });
 
   useEffect(() => {
+    // The direct load uses the embedded snapshot once. A later visit through
+    // the router should fetch the current snapshot, even in the same document.
+    document.getElementById(BLOG_POSTS_DATA_ID)?.remove();
     if (posts) return;
     const request = new AbortController();
     fetch(BLOG_POSTS_ASSET, { signal: request.signal })
@@ -51,17 +45,7 @@ export function BlogContent({ posts }: { posts: BlogPost[] }) {
         </header>
 
         <div className="pg-body pg-narrow">
-          {posts.length === 0 ? (
-            <p className="pg-state">Browse the latest posts on <a className="link" href={STORY_BLOG_URL}>Hot Metal Story</a>.</p>
-          ) : (
-            <ul className="posts">
-              {posts.map((post) => (
-                <li key={post.link}>
-                  <BlogPostCard post={post} />
-                </li>
-              ))}
-            </ul>
-          )}
+          <BlogPostList posts={posts} />
 
           <section className="pg-cta">
             <h2 className="pg-h2">Write and publish in your own voice</h2>
@@ -78,27 +62,5 @@ export function BlogContent({ posts }: { posts: BlogPost[] }) {
         </div>
       </div>
     </MarketingLayout>
-  );
-}
-
-/** A post: its title first, then the date (no small text above the headline). */
-function BlogPostCard({ post }: { post: BlogPost }) {
-  return (
-    <a
-      href={post.link}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="post"
-    >
-      <h2>{post.title}</h2>
-      {post.pubDate ? (
-        <time dateTime={post.pubDate}>{formatDate(post.pubDate)}</time>
-      ) : null}
-      {post.description ? <p>{post.description}</p> : null}
-      <span className="link">
-        Read more
-        <ArrowRight />
-      </span>
-    </a>
   );
 }

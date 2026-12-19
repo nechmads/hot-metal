@@ -1,6 +1,7 @@
 declare namespace Cloudflare {
 	interface Env {
     ASSETS: Fetcher;
+    PUBLICATIONS_WEB: Fetcher;
     MCP_ENABLED?: string;
     MCP_PUBLIC_URL?: string;
     MCP_ISSUER?: string;

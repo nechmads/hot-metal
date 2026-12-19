@@ -54,6 +54,8 @@ import paddleWebhook from './api/paddle-webhook'
 import publicAnalyze from './api/public-analyze'
 import agentsApiV1 from './agents-api/v1'
 import { openapiSpec } from './agents-api/v1/openapi-spec'
+import { BLOG_POSTS_ASSET } from './lib/blog-posts'
+import { serveBlog } from './marketing/serve-blog'
 
 // Re-export the WriterAgent DO class for wrangler registration
 export { WriterAgent } from './agent/writer-agent'
@@ -168,6 +170,10 @@ export default {
         return env.ASSETS.fetch(request)
       }
       return new Response('Not Found', { status: 404 })
+    }
+
+    if (url.pathname === '/blog' || url.pathname === BLOG_POSTS_ASSET) {
+      return serveBlog(request, url, env, ctx)
     }
 
     const mcpResponse = await handleMcpRequest(request, env, ctx)
