@@ -712,6 +712,8 @@ export async function cancelSubscription(): Promise<{ success: boolean; message:
 // Assistant connections use Clerk-authenticated management endpoints.
 export type McpConnectionInfo = Omit<import('@hotmetal/content-core').McpConnection, 'userId' | 'clientId' | 'grantId'>
 export interface McpConsentDetails {
+  /** Email of the signed-in account whose blogs are listed; null if unknown. */
+  accountEmail: string | null
   clientName: string
   clientDomain?: string
   redirectHost: string

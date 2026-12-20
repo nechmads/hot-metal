@@ -18,7 +18,15 @@ const focus =
 const secondary = `min-h-11 rounded-lg border border-[var(--color-border-default)] px-4 py-2.5 text-sm font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-bg-card)] disabled:opacity-50 ${focus}`
 const checkbox = 'mt-0.5 size-4 shrink-0 accent-[var(--color-accent)]'
 
-export function McpConsentPage() {
+interface McpConsentPageProps {
+  /**
+   * Signs out, then returns to this same request after the next sign-in.
+   * Injected by the route so the page itself stays free of Clerk.
+   */
+  onSwitchAccount?: () => Promise<void>
+}
+
+export function McpConsentPage({ onSwitchAccount }: McpConsentPageProps) {
   const [searchParams] = useSearchParams()
   const requestId = searchParams.get('request') ?? ''
   const [loaded, setLoaded] = useState<{
@@ -36,6 +44,7 @@ export function McpConsentPage() {
   const [publicationIds, setPublicationIds] = useState<string[]>([])
   const [outlets, setOutlets] = useState<McpOutlet[]>([])
   const [submitting, setSubmitting] = useState<'approve' | 'deny' | null>(null)
+  const [switchingAccount, setSwitchingAccount] = useState(false)
   const submission = useRef(false)
   const errorRef = useRef<HTMLParagraphElement>(null)
   const details = loaded?.requestId === requestId ? loaded.details : null
@@ -98,6 +107,21 @@ export function McpConsentPage() {
   const canApprove =
     details && (publicationMode === 'all' || publicationIds.length > 0)
 
+  // Blogs belong to one account, so someone signed in to the wrong one sees
+  // none of theirs here.
+  const switchAccount = () => {
+    if (!onSwitchAccount || submission.current) return
+    // Hold the form while signing out, so Allow or Cancel can't still act for
+    // the account being left.
+    submission.current = true
+    setSwitchingAccount(true)
+    onSwitchAccount().catch(() => {
+      submission.current = false
+      setSwitchingAccount(false)
+    })
+  }
+  const busy = submitting !== null || switchingAccount
+
   const decide = async (decision: 'approve' | 'deny') => {
     if (
       !details ||
@@ -138,13 +162,37 @@ export function McpConsentPage() {
   return (
     <main className="min-h-dvh bg-[var(--color-bg-primary)] px-4 py-8 text-[var(--color-text-primary)] sm:py-12">
       <div className="mx-auto max-w-xl">
-        <div className="mb-7 flex items-center gap-2 text-sm font-semibold">
-          <PlugIcon
-            size={22}
-            className="text-[var(--color-accent)]"
-            aria-hidden="true"
-          />
-          Hot Metal
+        <div className="mb-7 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <PlugIcon
+              size={22}
+              className="text-[var(--color-accent)]"
+              aria-hidden="true"
+            />
+            Hot Metal
+          </div>
+          {(details?.accountEmail || onSwitchAccount) && (
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 text-sm text-[var(--color-text-muted)] dark:text-gray-400">
+              {details?.accountEmail && (
+                <span className="min-w-0 break-all">
+                  Signed in as{' '}
+                  <span className="font-medium text-[var(--color-text-primary)]">
+                    {details.accountEmail}
+                  </span>
+                </span>
+              )}
+              {onSwitchAccount && (
+                <button
+                  type="button"
+                  onClick={switchAccount}
+                  disabled={busy}
+                  className={`min-h-11 text-[var(--color-accent-hover)] underline disabled:opacity-50 dark:text-amber-400 ${focus}`}
+                >
+                  {switchingAccount ? 'Signing out…' : 'Use a different account'}
+                </button>
+              )}
+            </div>
+          )}
         </div>
         {loading ? (
           <div
@@ -232,7 +280,7 @@ export function McpConsentPage() {
               </div>
             </header>
 
-            <fieldset disabled={submitting !== null} className="space-y-3">
+            <fieldset disabled={busy} className="space-y-3">
               <legend className="mb-3 text-base font-semibold">
                 Permissions
               </legend>
@@ -315,7 +363,7 @@ export function McpConsentPage() {
             </fieldset>
 
             <fieldset
-              disabled={submitting !== null}
+              disabled={busy}
               aria-describedby="mcp-publication-hint"
               className="space-y-3"
             >
@@ -387,7 +435,9 @@ export function McpConsentPage() {
                 {publicationMode === 'all'
                   ? 'The permissions above apply to every blog you own.'
                   : details.publications.length === 0
-                    ? 'You have no blogs yet. Choose all blogs to include future ones, or cancel.'
+                    ? onSwitchAccount
+                      ? 'This account has no blogs. If your blogs are on another account, use a different account above. Otherwise choose all blogs to include future ones, or cancel.'
+                      : 'This account has no blogs yet. Choose all blogs to include future ones, or cancel.'
                     : publicationIds.length === 0
                       ? 'Select at least one blog to continue.'
                       : `${publicationIds.length} blog${publicationIds.length === 1 ? '' : 's'} selected. New blogs won’t be added automatically.`}
@@ -412,7 +462,7 @@ export function McpConsentPage() {
               <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                 <button
                   type="button"
-                  disabled={submitting !== null}
+                  disabled={busy}
                   onClick={() => void decide('deny')}
                   className={secondary}
                 >
@@ -420,7 +470,7 @@ export function McpConsentPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={!canApprove || submitting !== null}
+                  disabled={!canApprove || busy}
                   className={`flex items-center justify-center gap-2 min-h-11 rounded-lg bg-[var(--color-accent-hover)] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-50 ${focus}`}
                 >
                   {submitting === 'approve' && <Loader size={16} />}

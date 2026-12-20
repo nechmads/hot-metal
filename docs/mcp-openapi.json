@@ -1194,7 +1194,7 @@
       "get": {
         "operationId": "getMcpConsent",
         "summary": "getMcpConsent",
-        "description": "Clerk account-bound consent details and signed form proof. UUID request expires after10minutes. Response no-store.",
+        "description": "Clerk account-bound consent details and signed form proof. `accountEmail` is the signed-in account whose publications are listed (null if unknown). UUID request expires after10minutes. Response no-store.",
         "security": [
           {
             "clerk": []
@@ -1207,6 +1207,7 @@
               "application/json": {
                 "example": {
                   "data": {
+                    "accountEmail": "writer@example.com",
                     "clientName": "Claude",
                     "clientDomain": "claude.ai",
                     "redirectHost": "claude.ai",

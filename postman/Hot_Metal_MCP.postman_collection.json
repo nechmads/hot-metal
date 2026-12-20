@@ -799,7 +799,7 @@
           }
         ],
         "url": "{{WEB_BASE_URL}}/api/mcp/consent/{{id}}",
-        "description": "Clerk account-bound consent details and signed form proof. UUID request expires after10minutes. Response no-store.\n\nSee docs/mcp.md and docs/mcp-openapi.json for complete field constraints and errors."
+        "description": "Clerk account-bound consent details and signed form proof. accountEmail is the signed-in account whose publications are listed (null if unknown). UUID request expires after10minutes. Response no-store.\n\nSee docs/mcp.md and docs/mcp-openapi.json for complete field constraints and errors."
       },
       "response": [
         {
@@ -813,7 +813,7 @@
               }
             ],
             "url": "{{WEB_BASE_URL}}/api/mcp/consent/{{id}}",
-            "description": "Clerk account-bound consent details and signed form proof. UUID request expires after10minutes. Response no-store.\n\nSee docs/mcp.md and docs/mcp-openapi.json for complete field constraints and errors."
+            "description": "Clerk account-bound consent details and signed form proof. accountEmail is the signed-in account whose publications are listed (null if unknown). UUID request expires after10minutes. Response no-store.\n\nSee docs/mcp.md and docs/mcp-openapi.json for complete field constraints and errors."
           },
           "status": "OK",
           "code": 200,
@@ -823,7 +823,7 @@
               "value": "application/json"
             }
           ],
-          "body": "{\n  \"data\": {\n    \"clientName\": \"Claude\",\n    \"clientDomain\": \"claude.ai\",\n    \"redirectHost\": \"claude.ai\",\n    \"redirectIsLoopback\": false,\n    \"publications\": [\n      {\n        \"id\": \"pub_uuid\",\n        \"name\": \"Engineering Notes\",\n        \"slug\": \"engineering-notes\"\n      }\n    ],\n    \"formProof\": \"account-bound-signed-proof\"\n  }\n}"
+          "body": "{\n  \"data\": {\n    \"accountEmail\": \"writer@example.com\",\n    \"clientName\": \"Claude\",\n    \"clientDomain\": \"claude.ai\",\n    \"redirectHost\": \"claude.ai\",\n    \"redirectIsLoopback\": false,\n    \"publications\": [\n      {\n        \"id\": \"pub_uuid\",\n        \"name\": \"Engineering Notes\",\n        \"slug\": \"engineering-notes\"\n      }\n    ],\n    \"formProof\": \"account-bound-signed-proof\"\n  }\n}"
         }
       ]
     },

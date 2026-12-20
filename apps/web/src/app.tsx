@@ -12,7 +12,7 @@ import { BlogPage } from '@/pages/BlogPage'
 import { PricingPage } from '@/pages/PricingPage'
 import { AnalyzePage } from '@/pages/AnalyzePage'
 import { AnalyzeReportPage } from '@/pages/AnalyzeReportPage'
-import { McpConsentPage } from '@/pages/McpConsentPage'
+import { McpConsentRoute } from '@/components/auth/McpConsentRoute'
 import { HomePage } from '@/marketing/HomePage'
 import { CompaniesPage } from '@/marketing/CompaniesPage'
 import { AgentsPage } from '@/marketing/AgentsPage'
@@ -45,7 +45,7 @@ export default function App() {
         <Route path="/analyze" element={<AnalyzePage />} />
         <Route path="/analyze/reports/:reportId" element={<AnalyzeReportPage />} />
 
-        <Route path="/connect/mcp" element={<ProtectedRoute><McpConsentPage /></ProtectedRoute>} />
+        <Route path="/connect/mcp" element={<ProtectedRoute><McpConsentRoute /></ProtectedRoute>} />
 
         {/* The dashboard. Its pages are routed inside V2App, relative to this mount. */}
         <Route path="/dashboard/*" element={<ProtectedRoute><DashboardV2Route /></ProtectedRoute>} />

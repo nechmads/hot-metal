@@ -9,6 +9,7 @@ import { createContentDependencies } from '../infrastructure/content-dependencie
 import { createOAuthRuntime, consentKey, mcpReady, approveConnection, type ConsentRecord } from '../mcp/runtime'
 import { signConsentProof, verifyConsentProof } from '../mcp/consent-proof'
 import { errorHandler } from '../middleware/error-handler'
+import { isPlaceholderEmail } from '../middleware/ensure-user'
 import { logger } from '@hotmetal/shared'
 import type { CreateMcpConnectionInput, NarrowMcpConnectionInput } from '@hotmetal/content-core'
 
@@ -47,8 +48,11 @@ routes.get('/mcp/consent/:id', async (c) => {
   const id = c.req.param('id')
   const record = await loadConsent(id, c.env)
   const userId = c.get('userId')
-  const publications = await listPublications(caller(userId), createContentDependencies(c.env, c.executionCtx))
+  const deps = createContentDependencies(c.env, c.executionCtx)
+  const [publications, user] = await Promise.all([listPublications(caller(userId), deps), deps.users.getById(userId)])
   return c.json({ data: {
+    // Blogs belong to one account; naming it lets someone signed in to the wrong one notice.
+    accountEmail: user?.email && !isPlaceholderEmail(user.email) ? user.email : null,
     clientName: record.description.clientName,
     clientDomain: record.description.clientDomain,
     redirectHost: record.description.redirectHost,

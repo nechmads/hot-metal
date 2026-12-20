@@ -16,7 +16,7 @@ The earlier onboarding release, web version `5bb974fb-a312-44bf-8253-885a35504bf
 
 ## Connect and manage access
 
-Add the MCP URL as a remote/custom connector in the assistant. Start its OAuth connection, sign in through Clerk, review the assistant identity and redirect host, select permissions and publications, and choose Allow. Keep the same browser cookie jar: authorization sets a Secure/HttpOnly provider transaction cookie that approval and cancellation require in addition to Clerk authentication, signed form proof and Origin. Copying only the request ID/proof to another browser is insufficient. Cancel returns an OAuth denial. The consent request expires after ten minutes; restart from the assistant if it expires. An account without publications can cancel, create a publication in Hot Metal first, or explicitly authorize all current and future publications.
+Add the MCP URL as a remote/custom connector in the assistant. Start its OAuth connection, sign in through Clerk, review the assistant identity and redirect host, select permissions and publications, and choose Allow. Keep the same browser cookie jar: authorization sets a Secure/HttpOnly provider transaction cookie that approval and cancellation require in addition to Clerk authentication, signed form proof and Origin. Copying only the request ID/proof to another browser is insufficient. Cancel returns an OAuth denial. The consent request expires after ten minutes; restart from the assistant if it expires. The page names the signed-in account and offers "Use a different account": publications belong to one account, so someone signed in to the wrong one sees none of theirs. Switching signs out of Clerk and returns to the same consent URL, which sends them through sign-in and back to the request (still within its ten minutes, in the same browser). An account without publications can switch accounts, cancel, create a publication in Hot Metal first, or explicitly authorize all current and future publications.
 
 Settings → Assistants shows each connection, its permissions, publication access, and revocation controls. Separate authorizations remain independently revocable, including multiple installations using the same OAuth client ID. They do not replace each other's provider grants (`revokeExistingGrants: false`).
 
@@ -146,7 +146,7 @@ Connection-management endpoints all use `Authorization: Bearer <Clerk JWT>`. Mut
 
 | Method/path | Input | Response |
 |---|---|---|
-| `GET /api/mcp/consent/{id}` | Consent UUID path | `{data:{clientName,clientDomain,redirectHost,redirectIsLoopback,publications:[{id,name,slug}],formProof}}` |
+| `GET /api/mcp/consent/{id}` | Consent UUID path | `{data:{accountEmail,clientName,clientDomain,redirectHost,redirectIsLoopback,publications:[{id,name,slug}],formProof}}`; `accountEmail` is the signed-in account whose publications are listed (null if unknown) |
 | `POST /api/mcp/consent/{id}` | `decision` approve/deny, `formProof`, retained browser transaction cookie; approval also requires `actions`, `publicationMode`, `publicationIds`, `outlets` | `{data:{redirectTo}}`; browser completes provider redirect |
 | `GET /api/mcp/connections` | none | `{data:[Connection]}` |
 | `PATCH /api/mcp/connections/{id}` | `expectedPolicyVersion` required; optional narrowed `actions`, `publicationMode`, `publicationIds`, `outlets` | `{data:Connection}` |

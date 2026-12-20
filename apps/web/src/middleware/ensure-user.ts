@@ -12,6 +12,11 @@ import { createMiddleware } from 'hono/factory'
 import { logger } from '@hotmetal/shared'
 import type { AppEnv } from '../server'
 
+const PLACEHOLDER_EMAIL_DOMAIN = '@placeholder.local'
+
+/** True for the stand-in address given to a user whose Clerk token had no email. */
+export const isPlaceholderEmail = (email: string) => email.endsWith(PLACEHOLDER_EMAIL_DOMAIN)
+
 export const ensureUser = createMiddleware<AppEnv>(async (c, next) => {
 	const userId = c.get('userId')
 	const email = c.get('userEmail')
@@ -23,7 +28,7 @@ export const ensureUser = createMiddleware<AppEnv>(async (c, next) => {
 		const existing = await c.env.DAL.getUserById(userId)
 
 		if (!existing) {
-			const userEmail = email || `${userId}@placeholder.local`
+			const userEmail = email || `${userId}${PLACEHOLDER_EMAIL_DOMAIN}`
 			const userName = name || 'User'
 			await c.env.DAL.createUser({
 				id: userId,
