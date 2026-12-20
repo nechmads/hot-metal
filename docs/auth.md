@@ -112,6 +112,28 @@ Clerk settings for email + password are:
 | Password → sign-in with password | On | The password itself |
 | First name | Required | Without it the JWT `name` claim is empty, so the user is stored as "User" and emails greet "Hi User" |
 
+Status: applied to the **development** instance on 2026-12-20 (sign-in also
+accepts an emailed code). Production is still Google only until it gets the
+same settings.
+
+These settings can be changed without the dashboard through the Clerk MCP
+plugin: `get_instance_config` to read, then `patch_instance_config` with
+`dry_run: true` before applying. The development change was:
+
+```json
+{
+  "auth_email": { "used_for_sign_up": true, "required_for_sign_up": true,
+    "verify_at_sign_up": true, "verification_strategies": ["email_code"],
+    "used_for_sign_in": true, "sign_in_strategies": ["email_code"] },
+  "auth_password": { "enabled": true, "required": true },
+  "user_model": { "first_name": { "enabled": true, "required": true } }
+}
+```
+
+To try the form on the development instance, sign up with an address that
+contains `+clerk_test` (for example `you+clerk_test@example.com`) and enter
+code `424242`; Clerk sends no email to these addresses.
+
 Clerk stores and checks passwords (including breached-password checks); Hot
 Metal never sees them. The session token already carries the primary email
 (`email` claim), so `clerkAuth`/`ensureUser` need no change for password
