@@ -112,13 +112,12 @@ Clerk settings for email + password are:
 | Password → sign-in with password | On | The password itself |
 | First name | Required | Without it the JWT `name` claim is empty, so the user is stored as "User" and emails greet "Hi User" |
 
-Status: applied to the **development** instance on 2026-12-20 (sign-in also
-accepts an emailed code). Production is still Google only until it gets the
-same settings.
+Status: applied to both the **development** and **production** instances on
+2026-12-20 (sign-in also accepts an emailed code).
 
 These settings can be changed without the dashboard through the Clerk MCP
 plugin: `get_instance_config` to read, then `patch_instance_config` with
-`dry_run: true` before applying. The development change was:
+`dry_run: true` before applying. The change applied to both instances was:
 
 ```json
 {
