@@ -91,6 +91,7 @@ async function beginConsent(client?: { client_id: string }) {
   const detailsResponse = await request('/api/mcp/consent/' + id, { headers })
   expect(detailsResponse.status).toBe(200)
   const details = await json(detailsResponse)
+  expect(details.data.accountEmail).toBe('a@example.test')
   expect(
     details.data.publications.map((pub: { id: string }) => pub.id),
   ).toContain('pub-a')
