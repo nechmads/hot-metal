@@ -6,7 +6,7 @@ export function PrivacyPage() {
       <div className="pg">
         <header className="pg-head">
           <h1>Privacy Policy</h1>
-          <p className="legal-date">Last updated: December 7, 2026</p>
+          <p className="legal-date">Last updated: December 20, 2026</p>
         </header>
 
         <div className="legal">
@@ -53,13 +53,18 @@ export function PrivacyPage() {
             </ul>
 
             <h3>
-              2.2 Third-Party Authentication Information
+              2.2 Sign-In Information
             </h3>
             <p>
-              Hot Metal uses Clerk for authentication services. When you sign up or sign in using a
-              third-party identity provider, we receive certain information from that provider:
+              Hot Metal uses Clerk for authentication services. You can sign up with an email
+              address and password, or with a third-party identity provider:
             </p>
             <ul>
+              <li>
+                <strong>Email and password:</strong> We receive the email address and name you enter.
+                Clerk verifies your email address and stores your password; Hot Metal never receives
+                or stores your password.
+              </li>
               <li>
                 <strong>Google Sign-In:</strong> When you sign in with Google, we receive your name,
                 email address, and profile picture from your Google account. We do not have access to

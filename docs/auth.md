@@ -92,6 +92,52 @@ Wraps authenticated routes. When signed in, `TokenSync` fetches the first Clerk 
 
 `/waitlist/*` redirects to `/sign-up`.
 
+### Sign-up methods (set in the Clerk Dashboard, not in code)
+
+`<SignUp />` and `<SignIn />` render whatever sign-in methods the Clerk instance
+has switched on; the app passes no strategy list. Adding or removing a method is
+a Clerk Dashboard change, made on each instance (development
+`trusted-whale-96.clerk.accounts.dev` and production `clerk.hotmetalapp.com`).
+You can confirm what an instance offers from its public environment endpoint,
+for example `curl https://clerk.hotmetalapp.com/v1/environment` and read
+`user_settings.attributes` and `user_settings.social`.
+
+Supported methods: **Google** and **email address + password**. The required
+Clerk settings for email + password are:
+
+| Setting (User & authentication) | Value | Why |
+|---|---|---|
+| Email address → sign-up with email | On | Collects the address |
+| Email address → verify at sign-up | On, **verification code** | A code keeps the visitor in the same tab. An email *link* opens a new tab, which loses the homepage idea saved in session storage (see [marketing-site.md](marketing-site.md)) and is the safest way to keep the pricing page's `/sign-up?redirect_url=…` checkout return |
+| Password → sign-in with password | On | The password itself |
+| First name | Required | Without it the JWT `name` claim is empty, so the user is stored as "User" and emails greet "Hi User" |
+
+Status: applied to both the **development** and **production** instances on
+2026-12-20 (sign-in also accepts an emailed code).
+
+These settings can be changed without the dashboard through the Clerk MCP
+plugin: `get_instance_config` to read, then `patch_instance_config` with
+`dry_run: true` before applying. The change applied to both instances was:
+
+```json
+{
+  "auth_email": { "used_for_sign_up": true, "required_for_sign_up": true,
+    "verify_at_sign_up": true, "verification_strategies": ["email_code"],
+    "used_for_sign_in": true, "sign_in_strategies": ["email_code"] },
+  "auth_password": { "enabled": true, "required": true },
+  "user_model": { "first_name": { "enabled": true, "required": true } }
+}
+```
+
+To try the form on the development instance, sign up with an address that
+contains `+clerk_test` (for example `you+clerk_test@example.com`) and enter
+code `424242`; Clerk sends no email to these addresses.
+
+Clerk stores and checks passwords (including breached-password checks); Hot
+Metal never sees them. The session token already carries the primary email
+(`email` claim), so `clerkAuth`/`ensureUser` need no change for password
+accounts.
+
 Both auth routes show a loading state until the Clerk widget mounts. A failed
 Clerk asset request from the configured Clerk frontend shows an error with
 **Try again** immediately, even if the asset failed before the visitor opened
