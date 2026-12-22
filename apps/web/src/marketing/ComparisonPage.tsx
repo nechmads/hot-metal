@@ -1,6 +1,6 @@
 import { MarketingLayout } from './MarketingLayout'
 import { FaqMark } from './icons'
-import { chatgptComparison, substackComparison, type Comparison } from './comparison-copy'
+import { chatgptComparison, ghostComparison, mediumComparison, substackComparison, typefullyComparison, type Comparison } from './comparison-copy'
 
 const SIGNUP_URL = 'https://hotmetalapp.com/sign-up?utm_source=comparison&utm_medium=quill&utm_campaign=hm-20261216-comparison-pages'
 
@@ -17,6 +17,18 @@ export function SubstackComparisonPage() {
 
 export function ChatGptComparisonPage() {
   return <ComparisonPage comparison={chatgptComparison} />
+}
+
+export function GhostComparisonPage() {
+  return <ComparisonPage comparison={ghostComparison} />
+}
+
+export function MediumComparisonPage() {
+  return <ComparisonPage comparison={mediumComparison} />
+}
+
+export function TypefullyComparisonPage() {
+  return <ComparisonPage comparison={typefullyComparison} />
 }
 
 function ComparisonPage({ comparison }: { comparison: Comparison }) {

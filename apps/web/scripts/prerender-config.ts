@@ -161,6 +161,42 @@ export const pages: PageConfig[] = [
     sitemapPriority: 0.6,
   },
   {
+    path: "/vs/ghost",
+    outputPath: "vs/ghost/index.html",
+    component: "GhostComparisonPage",
+    title: "Hot Metal vs Ghost: help writing the posts, or a publishing platform?",
+    description:
+      "Ghost is an open source platform for professional publishers, with websites, newsletters and paid memberships. Hot Metal helps you write the posts: talk an idea through, get research and a draft in your voice, then publish to your blog, LinkedIn and X. Compare the two.",
+    ogTitle: "Hot Metal vs Ghost",
+    ogDescription:
+      "Ghost gives publishers a website, newsletters and memberships. Hot Metal helps you get from a raw idea to a researched post in your voice, published on a schedule.",
+    sitemapPriority: 0.6,
+  },
+  {
+    path: "/vs/medium",
+    outputPath: "vs/medium/index.html",
+    component: "MediumComparisonPage",
+    title: "Hot Metal vs Medium for writing and publishing",
+    description:
+      "Compare writing and publishing on a Hot Metal blog with publishing on Medium. See how drafting, distribution and AI-assisted writing differ.",
+    ogTitle: "Hot Metal vs Medium",
+    ogDescription:
+      "Compare writing for your own Hot Metal blog with publishing for readers on Medium.",
+    sitemapPriority: 0.6,
+  },
+  {
+    path: "/vs/typefully",
+    outputPath: "vs/typefully/index.html",
+    component: "TypefullyComparisonPage",
+    title: "Hot Metal vs Typefully: blog posts in your voice, or social scheduling?",
+    description:
+      "Typefully is an AI-powered social media scheduler for X, LinkedIn, Bluesky and Threads. Hot Metal is built for blogging: talk an idea through, get research and a draft in your voice, and publish to your blog, LinkedIn and X. Compare the two.",
+    ogTitle: "Hot Metal vs Typefully",
+    ogDescription:
+      "Typefully helps you write, schedule and analyze social posts. Hot Metal takes a blog post from a raw idea to published on your blog, LinkedIn and X.",
+    sitemapPriority: 0.6,
+  },
+  {
     path: "/about",
     outputPath: "about/index.html",
     component: "AboutPage",
