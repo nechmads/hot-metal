@@ -2,7 +2,7 @@ import { MarketingLayout } from './MarketingLayout'
 import { FaqMark } from './icons'
 import { chatgptComparison, ghostComparison, mediumComparison, substackComparison, typefullyComparison, type Comparison } from './comparison-copy'
 
-const LEGACY_SIGNUP_URL = 'https://hotmetalapp.com/sign-up?utm_source=comparison&utm_medium=quill&utm_campaign=hm-20261216-comparison-pages'
+const SIGNUP_URL = 'https://hotmetalapp.com/sign-up?utm_source=comparison&utm_medium=quill&utm_campaign=hm-20261216-comparison-pages'
 
 const WORKFLOW = [
   ['Start with an idea.', 'Type it in, talk it through out loud, or pick one of the ideas Hot Metal found for your topics.'],
@@ -32,18 +32,15 @@ export function TypefullyComparisonPage() {
 }
 
 function ComparisonPage({ comparison }: { comparison: Comparison }) {
-  const { competitor, signupCampaign, heading, intro, rows, chooseHotMetal, chooseCompetitor, usingBoth, faqs, closingHeading } = comparison
-  const signupUrl = signupCampaign
-    ? `/sign-up?utm_source=vs&utm_medium=organic&utm_campaign=${signupCampaign}`
-    : LEGACY_SIGNUP_URL
+  const { competitor, heading, intro, rows, chooseHotMetal, chooseCompetitor, usingBoth, faqs, closingHeading } = comparison
 
   return (
-    <MarketingLayout signupUrl={signupUrl}>
+    <MarketingLayout signupUrl={SIGNUP_URL}>
       <div className="pg comparison">
         <header className="pg-head">
           <h1>{heading}</h1>
           <p className="sub">{intro}</p>
-          <ComparisonSignup signupUrl={signupUrl} />
+          <ComparisonSignup />
         </header>
 
         <div className="pg-body">
@@ -109,7 +106,7 @@ function ComparisonPage({ comparison }: { comparison: Comparison }) {
           <section className="pg-cta">
             <h2 className="pg-h2">{closingHeading}</h2>
             <p className="pg-p">Talk an idea through. Hot Metal researches it, drafts it in your voice and publishes it.</p>
-            <ComparisonSignup signupUrl={signupUrl} />
+            <ComparisonSignup />
           </section>
         </div>
       </div>
@@ -117,10 +114,10 @@ function ComparisonPage({ comparison }: { comparison: Comparison }) {
   )
 }
 
-function ComparisonSignup({ signupUrl }: { signupUrl: string }) {
+function ComparisonSignup() {
   return (
     <>
-      <a className="btn btn-p lg comparison-signup" href={signupUrl}>Start writing free</a>
+      <a className="btn btn-p lg comparison-signup" href={SIGNUP_URL}>Start writing free</a>
       <p className="fine">Free plan. No credit card needed.</p>
     </>
   )

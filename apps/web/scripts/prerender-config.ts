@@ -164,12 +164,12 @@ export const pages: PageConfig[] = [
     path: "/vs/ghost",
     outputPath: "vs/ghost/index.html",
     component: "GhostComparisonPage",
-    title: "Hot Metal vs Ghost for blogging and newsletters",
+    title: "Hot Metal vs Ghost: help writing the posts, or a publishing platform?",
     description:
-      "Compare Hot Metal’s research, drafting and blog publishing workflow with Ghost’s publication websites, email newsletters and memberships.",
+      "Ghost is an open source platform for professional publishers, with websites, newsletters and paid memberships. Hot Metal helps you write the posts: talk an idea through, get research and a draft in your voice, then publish to your blog, LinkedIn and X. Compare the two.",
     ogTitle: "Hot Metal vs Ghost",
     ogDescription:
-      "Compare Hot Metal’s editorial workflow with Ghost’s publication, newsletter and membership tools.",
+      "Ghost gives publishers a website, newsletters and memberships. Hot Metal helps you get from a raw idea to a researched post in your voice, published on a schedule.",
     sitemapPriority: 0.6,
   },
   {
@@ -188,12 +188,12 @@ export const pages: PageConfig[] = [
     path: "/vs/typefully",
     outputPath: "vs/typefully/index.html",
     component: "TypefullyComparisonPage",
-    title: "Hot Metal vs Typefully for blogging and social posts",
+    title: "Hot Metal vs Typefully: blog posts in your voice, or social scheduling?",
     description:
-      "Compare Hot Metal’s workflow for researching, writing and sharing blog posts with Typefully’s social drafting, collaboration and scheduling tools.",
+      "Typefully is an AI-powered social media scheduler for X, LinkedIn, Bluesky and Threads. Hot Metal is built for blogging: talk an idea through, get research and a draft in your voice, and publish to your blog, LinkedIn and X. Compare the two.",
     ogTitle: "Hot Metal vs Typefully",
     ogDescription:
-      "Compare Hot Metal’s blog writing and publishing workflow with Typefully’s tools for social posts.",
+      "Typefully helps you write, schedule and analyze social posts. Hot Metal takes a blog post from a raw idea to published on your blog, LinkedIn and X.",
     sitemapPriority: 0.6,
   },
   {

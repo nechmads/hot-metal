@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 
 export type Comparison = {
   competitor: string
-  signupCampaign?: string
   heading: string
   intro: string
   rows: [topic: string, hotMetal: ReactNode, competitor: ReactNode][]
@@ -122,49 +121,82 @@ export const chatgptComparison: Comparison = {
   closingHeading: 'Stop copying drafts between tabs.',
 }
 
+const CUSTOM_VOICE = `${DRAFTING_VOICE} Custom voices are available on Growth and Enterprise.`
+
 export const ghostComparison: Comparison = {
   competitor: 'Ghost',
-  signupCampaign: 'vs-ghost',
   heading: 'Hot Metal vs Ghost',
-  intro: 'Ghost brings a publication website, email newsletters and memberships together. Hot Metal helps you develop an idea, research it, and turn it into a post in your voice for your blog and social channels.',
+  intro: 'Ghost is a publishing platform for professional publishers with a customizable website, email newsletters, memberships and paid subscriptions. Hot Metal focuses on the writing itself. It helps you get from a raw idea to a researched post that sounds like you and keeps your blog publishing on a schedule.',
   rows: [
-    ['Editorial workflow', 'Talk through an angle, gather sources, and edit a draft that uses your saved writing style.', 'Write and format posts and pages in the Ghost editor, then preview how they will look on the web and in email.'],
-    ['Publication website', 'Start a hosted Hot Metal blog and connect your own domain.', (
-      <>Build a site with themes. Choose managed Ghost(Pro) hosting or <a className="ilink" href="https://docs.ghost.org/install">self-host Ghost</a>.</>
+    ["What it's for", 'Writing and publishing blog posts in your voice, with help from the idea to the finished post.', (
+      <>A <a className="ilink" href="https://ghost.org/">platform for professional publishing</a> with tools to build a website, publish content, send newsletters and offer paid subscriptions to members.</>
     )],
-    ['Newsletters and memberships', 'Readers can follow your blog through RSS or Atom.', (
-      <>Send newsletters to subscribers and offer free or paid memberships with <a className="ilink" href="https://docs.ghost.org/members">Ghost’s built-in membership tools</a>.</>
+    ['Starting from a raw idea', 'Talk the idea through, out loud or in chat. Hot Metal asks who the post is for and what the angle is before drafting.', 'Start a draft in Ghost’s editor, which is built for professional writers.'],
+    ['Finding ideas', 'Give a blog your topics and Hot Metal brings ideas, each with an angle and sources.', 'Bring your own topics to the editor.'],
+    ['Research and sources', 'Hot Metal researches the topic and gathers sources before it drafts.', 'Add the sources you want readers to see to your post.'],
+    ['Writing in your voice', CUSTOM_VOICE, 'Bring your own voice to the posts you write.'],
+    ['Editing', 'Edit by hand, ask for changes in chat, or leave notes on the draft. Earlier drafts are saved as versions.', (
+      <>A distraction-free editor with <a className="ilink" href="https://ghost.org/help/cards/">rich media cards</a> such as galleries, video, audio, toggles and bookmarks.</>
     )],
-    ['What runs on a schedule', 'Autopilot can suggest ideas, prepare drafts for review, or write and publish when you enable that mode.', (
-      <><a className="ilink" href="https://ghost.org/help/publishing-content/">Schedule a post or newsletter</a> from the publishing menu.</>
+    ['Where it publishes', 'Your Hot Metal blog, plus LinkedIn and X in the same step. Or copy the story out as Markdown, HTML, a LinkedIn post or an X thread.', (
+      <>Publish to your Ghost website or <a className="ilink" href="https://ghost.org/help/publishing-content/">send an email newsletter</a> to members. You can also do both.</>
+    )],
+    ['Design and themes', 'Blog templates to choose from.', (
+      <>Design settings and <a className="ilink" href="https://ghost.org/themes/">themes from the Ghost marketplace</a>. Compatible Ghost(Pro) plans and self-hosted Ghost support custom themes.</>
+    )],
+    ['Your own domain', DOMAIN_ANSWER, (
+      <>Yes. Ghost(Pro) sites get a ghost.io subdomain and <a className="ilink" href="https://ghost.org/pricing/">support custom domains</a>.</>
+    )],
+    ['Staying consistent', `Autopilot finds ideas, researches them and drafts on the schedule you pick. It can suggest ideas, draft for review, or write and publish. ${PUBLISHING_CONTROL}`, 'Write and schedule posts or newsletters in Ghost’s publishing menu.'],
+    ['Audience and money', 'Built to publish your writing on your blog and social channels.', (
+      <>Built for <a className="ilink" href="https://docs.ghost.org/members">memberships</a>, with signup forms and free and paid subscriptions. Paid subscriptions, offers and advanced analytics are available on eligible Ghost(Pro) plans.</>
+    )],
+    ['Hosting', 'Hosted for you.', (
+      <>Ghost is open source. You can <a className="ilink" href="https://docs.ghost.org/install">self-host it or use Ghost(Pro)</a>, Ghost’s managed hosting.</>
+    )],
+    ['Price to start', 'Free plan, no credit card.', (
+      <>Ghost offers a <a className="ilink" href="https://ghost.org/help/what-happens-when-my-ghost-pro-trial-ends/">free Ghost(Pro) trial</a>. See Ghost’s site for current plans.</>
     )],
   ],
   chooseHotMetal: [
-    'You want help working out what to say and finding sources before you start writing.',
-    'You want a draft in your saved style that you can revise by hand or in chat.',
-    'You publish on a blog and want to share the same story to LinkedIn and X.',
+    'You have ideas and opinions but rarely get to a finished post.',
+    'You want help with the research and the first draft, and you want that draft to sound like you.',
+    'Your readers find you on your blog, LinkedIn or X, and you want one post to reach all three.',
+    'Your blog goes quiet for weeks at a time, and you want something that keeps ideas and drafts coming on a schedule.',
+    'You want a hosted blog with ready-made templates so you can focus on writing.',
   ],
   chooseCompetitor: [
-    'Your publication needs an email newsletter or paid memberships.',
-    'You want a website built around Ghost themes or prefer to host it yourself.',
+    'You run a publication and want control over the design of your website.',
+    'You want to send email newsletters and build a membership with free and paid subscribers.',
+    'You want to charge for paid subscriptions and keep the payment relationship with your readers.',
+    'You want open source software you can self-host, or a large library of themes and integrations.',
+    'You like writing every word yourself and mainly need a place to publish and grow.',
   ],
-  usingBoth: 'If you already run a Ghost publication, you can work through the idea and draft in Hot Metal, then copy the finished story into Ghost and choose how to deliver it.',
+  usingBoth: 'You can use both. Write and research in Hot Metal, then publish the finished piece on your Ghost site. You can copy any Hot Metal story out as Markdown or HTML.',
   faqs: [
     {
-      question: 'Can Hot Metal publish directly to Ghost?',
-      answer: 'Hot Metal publishes to its own blogs and shares to LinkedIn and X. For Ghost, copy the finished story from Hot Metal and publish it in Ghost’s editor.',
+      question: 'Is Hot Metal a Ghost alternative?',
+      answer: 'Yes, for publishing a blog in your own voice. Ghost is a fit if you mainly want email newsletters, memberships and paid subscriptions on a customizable site.',
     },
     {
-      question: 'Can I start a blog without setting up a server?',
-      answer: 'Yes. Hot Metal hosts your blog and supports custom domains. Ghost also offers managed hosting through Ghost(Pro).',
+      question: 'Does Hot Metal send posts to email subscribers?',
+      answer: 'Hot Metal publishes to your blog and shares to LinkedIn and X. Every blog supports RSS and Atom, so readers can follow it in a feed reader. You can turn feeds off in your blog settings.',
     },
+    {
+      question: 'Will the drafts sound like AI?',
+      answer: `${CUSTOM_VOICE} Edits and chat feedback revise the current draft. To change the style used in future drafts, edit your saved voice. ${PUBLISHING_CONTROL}`,
+    },
+    {
+      question: 'Can I move posts from Hot Metal to Ghost?',
+      answer: 'You can copy any story out as Markdown or HTML and paste it into another editor.',
+    },
+    FREE_PLAN,
   ],
-  closingHeading: 'Give your next blog post a head start.',
+  closingHeading: 'Your next post is one conversation away.',
 }
 
 export const mediumComparison: Comparison = {
   competitor: 'Medium',
-  signupCampaign: 'vs-medium',
   heading: 'Hot Metal vs Medium',
   intro: 'Medium gives your stories a place to reach readers on Medium. Hot Metal helps you research and write stories in your voice, then publish them on a blog you can put on your own domain.',
   rows: [
@@ -205,39 +237,70 @@ export const mediumComparison: Comparison = {
 
 export const typefullyComparison: Comparison = {
   competitor: 'Typefully',
-  signupCampaign: 'vs-typefully',
   heading: 'Hot Metal vs Typefully',
-  intro: 'Typefully helps you write, collaborate on and schedule social posts. Hot Metal starts with the story you want to tell, helps you research and draft it in your voice, then publishes to your blog and shares it to LinkedIn and X.',
+  intro: 'Typefully is a social media scheduler for X, LinkedIn, Bluesky, Threads, Mastodon and Substack Notes, with a calendar, previews, analytics and team collaboration. Hot Metal helps you turn a raw idea into a researched blog post in your voice, then publish it on your own blog and share it to LinkedIn and X.',
   rows: [
-    ['Writing workflow', 'Talk through an idea, gather sources, and revise a blog draft that uses your saved style.', (
-      <>Draft social posts in a dedicated editor and use <a className="ilink" href="https://typefully.com/">Typefully’s AI writing tools</a> to brainstorm or revise them.</>
+    ["What it's for", 'Writing and publishing blog posts in your voice.', (
+      <>An <a className="ilink" href="https://typefully.com/">AI-powered social media scheduler</a> for drafting, collaborating on and publishing social posts.</>
     )],
-    ['Publishing destinations', 'Publish to your Hot Metal blog and share to LinkedIn and X.', (
-      <>Publish to <a className="ilink" href="https://support.typefully.com/en/articles/8728077-what-and-where-can-i-publish-with-typefully">supported social channels</a> including X, LinkedIn, Threads, Bluesky, Mastodon and Substack Notes.</>
+    ['Starting from a raw idea', 'Talk the idea through, out loud or in chat. Hot Metal asks who the post is for and what the angle is.', (
+      <>A focused editor, plus a <a className="ilink" href="https://typefully.com/ai">writing assistant</a> that can turn rough thoughts or voice notes into posts.</>
     )],
-    ['Planning ahead', 'Set a cadence for Autopilot to suggest ideas, prepare drafts for review, or write and publish when you enable that mode.', (
-      <>Plan social posts in a <a className="ilink" href="https://typefully.com/social-media-scheduling">content calendar</a> and schedule them for later.</>
+    ['Finding ideas', 'Give a blog your topics and Hot Metal brings ideas, each with an angle and sources.', 'The writing assistant can help you brainstorm.'],
+    ['Research and sources', 'Hot Metal researches the topic and gathers sources before it drafts.', 'Built around writing and scheduling social posts.'],
+    ['Writing in your voice', CUSTOM_VOICE, (
+      <>The <a className="ilink" href="https://typefully.com/ai">writing assistant</a> uses your writing samples and drafts to adapt its suggestions to your style.</>
     )],
-    ['Reviewing drafts', 'Edit a story directly, ask for revisions in chat, or leave notes on specific passages.', 'Share drafts with your team and give feedback through comments and mentions.'],
+    ['Editing', 'Edit by hand, ask for changes in chat, or leave notes on the draft. Earlier drafts are saved as versions.', 'Rewrite and improve drafts with AI, then preview how threads, mentions and media will look before you publish.'],
+    ['Where it publishes', 'Your Hot Metal blog, plus LinkedIn and X in the same step. Or copy the story out as Markdown, HTML, a LinkedIn post or an X thread.', (
+      <>Cross-post to <a className="ilink" href="https://support.typefully.com/en/articles/8728077-what-and-where-can-i-publish-with-typefully">supported channels</a> including X, LinkedIn, Bluesky, Threads and Mastodon. On Substack, publishing is limited to <a className="ilink" href="https://support.typefully.com/en/articles/16124373-publish-and-cross-post-to-substack-notes">Notes</a>. Eligible X Premium accounts can publish long-form X Articles to X.</>
+    )],
+    ['Your own blog', 'A hosted blog with templates, your own domain, RSS and comments.', (
+      <><a className="ilink" href="https://typefully.com/changelog/typefully-profiles-45">Typefully Profiles</a> showcase your X posts and threads on a shareable page with an RSS feed.</>
+    )],
+    ['Staying consistent', `Autopilot finds ideas, researches them and drafts on the schedule you pick. ${PUBLISHING_CONTROL}`, (
+      <>A <a className="ilink" href="https://typefully.com/social-media-scheduling">content calendar and publishing queue</a> for scheduling posts, with natural language scheduling.</>
+    )],
+    ['Teams and analytics', 'Built for individual writers and small teams running one or more blogs.', (
+      <>Comments, mentions and shared drafts for collaboration, plus <a className="ilink" href="https://typefully.com/pricing">X analytics on eligible plans</a>.</>
+    )],
+    ['Price to start', 'Free plan, no credit card.', (
+      <>Typefully has a free plan. See <a className="ilink" href="https://typefully.com/pricing">Typefully’s site</a> for current plans.</>
+    )],
   ],
   chooseHotMetal: [
-    'Your main piece is a blog post that needs research and a first draft.',
-    'You want one workflow for publishing the full article and sharing it to LinkedIn and X.',
+    'You want to publish long-form posts on a blog of your own.',
+    'You have ideas but stall between the idea and a finished, researched post.',
+    'AI drafts you’ve tried sounded generic, and you want posts that sound like you.',
+    'You want your own blog on your own domain, with the option to share each post to LinkedIn and X.',
+    'You want your blog to keep going when you’re busy, with Autopilot bringing drafts for you to review.',
   ],
   chooseCompetitor: [
-    'Most of your writing is for social channels, and you want one calendar to plan it.',
-    'You need to schedule across channels such as Threads or Bluesky, or review social drafts with your team.',
+    'Your main channels include X, LinkedIn, Bluesky, Threads or Mastodon, and you want to draft and publish for those channels.',
+    'You want a calendar and queue to schedule social posts ahead of time.',
+    'You work with a team that comments on drafts and publishes together.',
+    'You want analytics on how your X posts perform.',
+    'You want a showcase page of your best X posts and threads.',
   ],
-  usingBoth: 'Publish the full article on your Hot Metal blog, then bring the link or a social draft into Typefully to adapt and schedule for your channels.',
+  usingBoth: 'You can use both. Write the long-form post in Hot Metal and publish it on your blog, then use Typefully to plan the social posts that point people to it.',
   faqs: [
     {
-      question: 'Can Typefully publish long-form content?',
-      answer: 'Yes. Typefully supports X Articles for eligible X Premium accounts. Hot Metal supports full-length articles on a hosted blog you can put on your own domain.',
+      question: 'Is Hot Metal a Typefully alternative?',
+      answer: 'Hot Metal fits writers who want help writing long-form posts in their voice and publishing on their own blog. Typefully fits writers who want to draft, schedule and analyze posts for several social networks.',
     },
     {
-      question: 'Can I take a social draft out of Hot Metal?',
-      answer: 'Yes. Copy a finished story as a LinkedIn post or X thread, then edit it for the channel where you plan to share it.',
+      question: 'Does Hot Metal post to LinkedIn and X?',
+      answer: 'Yes. Hot Metal can publish to your blog and share to LinkedIn and X in the same step. You can also copy any story out as a LinkedIn post or an X thread.',
     },
+    {
+      question: 'Do I need a blog to use Hot Metal?',
+      answer: 'Choose “No blog, just write” to copy the finished story out as Markdown, HTML, a LinkedIn post or an X thread. You can start a blog any time.',
+    },
+    {
+      question: 'Will the drafts sound like AI?',
+      answer: `${CUSTOM_VOICE} Edits and chat feedback revise the current draft. To change the style used in future drafts, edit your saved voice.`,
+    },
+    FREE_PLAN,
   ],
-  closingHeading: 'Start with the full story.',
+  closingHeading: 'Stop copying drafts between tabs.',
 }

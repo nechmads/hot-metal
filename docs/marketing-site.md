@@ -22,7 +22,7 @@ The approved design ("One Box", December 2026) is kept as static prototypes in `
 | `/companies` | `src/marketing/CompaniesPage.tsx` | Many blogs, Autopilot per blog, API / MCP / RSS |
 | `/ai-agents` | `src/marketing/AgentsPage.tsx` | MCP connector first, then what agents can do, the five Agents API calls from idea to published post, use cases, importing an archive, safety (scoped connectors, plan limits, signed webhooks), and links to the OpenAPI spec, llms.txt and the agent skill |
 | `/faq` | `src/pages/FaqPage.tsx` | Rewritten for V2 (blogs, stories, voices, Autopilot, Talk). Every answer was checked against the dashboard code and `packages/shared/src/tiers.ts`; the pre-render turns the questions into FAQPage structured data |
-| `/vs/substack`, `/vs/chatgpt`, `/vs/ghost`, `/vs/medium`, `/vs/typefully` | `src/marketing/ComparisonPage.tsx` | Comparison pages with pre-rendered tables and FAQs. Ghost, Medium and Typefully use their own `vs-<competitor>` campaigns with `utm_source=vs` and `utm_medium=organic` on the header and page CTAs. Substack and ChatGPT retain the original shared campaign |
+| `/vs/substack`, `/vs/chatgpt`, `/vs/ghost`, `/vs/medium`, `/vs/typefully` | `src/marketing/ComparisonPage.tsx` | Comparison pages with pre-rendered tables and FAQs. The header, hero, and closing signup links use the wave-one campaign for all five pages (`utm_source=comparison`, `utm_medium=quill`, `utm_campaign=hm-20261216-comparison-pages`) |
 | `/pricing`, `/about`, `/blog`, `/analyze`, `/privacy`, `/terms`, sign-in, sign-up | `src/pages/*` | Same shell and tokens, original content (sign-in and sign-up are not pre-rendered) |
 
 - **The shell:** every public page renders inside `MarketingLayout` (skip link, sticky nav, `<main id="main">`, footer).
