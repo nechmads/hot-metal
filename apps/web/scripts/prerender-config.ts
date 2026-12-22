@@ -161,6 +161,42 @@ export const pages: PageConfig[] = [
     sitemapPriority: 0.6,
   },
   {
+    path: "/vs/ghost",
+    outputPath: "vs/ghost/index.html",
+    component: "GhostComparisonPage",
+    title: "Hot Metal vs Ghost for blogging and newsletters",
+    description:
+      "Compare Hot Metal’s research, drafting and blog publishing workflow with Ghost’s publication websites, email newsletters and memberships.",
+    ogTitle: "Hot Metal vs Ghost",
+    ogDescription:
+      "Compare Hot Metal’s editorial workflow with Ghost’s publication, newsletter and membership tools.",
+    sitemapPriority: 0.6,
+  },
+  {
+    path: "/vs/medium",
+    outputPath: "vs/medium/index.html",
+    component: "MediumComparisonPage",
+    title: "Hot Metal vs Medium for writing and publishing",
+    description:
+      "Compare writing and publishing on a Hot Metal blog with publishing on Medium. See how drafting, distribution and AI-assisted writing differ.",
+    ogTitle: "Hot Metal vs Medium",
+    ogDescription:
+      "Compare writing for your own Hot Metal blog with publishing for readers on Medium.",
+    sitemapPriority: 0.6,
+  },
+  {
+    path: "/vs/typefully",
+    outputPath: "vs/typefully/index.html",
+    component: "TypefullyComparisonPage",
+    title: "Hot Metal vs Typefully for blogging and social posts",
+    description:
+      "Compare Hot Metal’s workflow for researching, writing and sharing blog posts with Typefully’s social drafting, collaboration and scheduling tools.",
+    ogTitle: "Hot Metal vs Typefully",
+    ogDescription:
+      "Compare Hot Metal’s blog writing and publishing workflow with Typefully’s tools for social posts.",
+    sitemapPriority: 0.6,
+  },
+  {
     path: "/about",
     outputPath: "about/index.html",
     component: "AboutPage",

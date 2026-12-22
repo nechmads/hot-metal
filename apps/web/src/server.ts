@@ -166,7 +166,7 @@ export default {
 
     // Keep missing comparison URLs out of the SPA fallback.
     if (url.pathname.startsWith('/vs/')) {
-      if (/^\/vs\/(?:substack|chatgpt)\/?$/.test(url.pathname)) {
+      if (/^\/vs\/(?:substack|chatgpt|ghost|medium|typefully)\/?$/.test(url.pathname)) {
         return env.ASSETS.fetch(request)
       }
       return new Response('Not Found', { status: 404 })

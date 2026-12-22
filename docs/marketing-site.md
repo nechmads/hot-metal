@@ -22,7 +22,7 @@ The approved design ("One Box", December 2026) is kept as static prototypes in `
 | `/companies` | `src/marketing/CompaniesPage.tsx` | Many blogs, Autopilot per blog, API / MCP / RSS |
 | `/ai-agents` | `src/marketing/AgentsPage.tsx` | MCP connector first, then what agents can do, the five Agents API calls from idea to published post, use cases, importing an archive, safety (scoped connectors, plan limits, signed webhooks), and links to the OpenAPI spec, llms.txt and the agent skill |
 | `/faq` | `src/pages/FaqPage.tsx` | Rewritten for V2 (blogs, stories, voices, Autopilot, Talk). Every answer was checked against the dashboard code and `packages/shared/src/tiers.ts`; the pre-render turns the questions into FAQPage structured data |
-| `/vs/substack`, `/vs/chatgpt` | `src/marketing/ComparisonPage.tsx` | Comparison pages with pre-rendered tables and FAQs, linked from the footer. Comparison sign-up links, including the shared header CTA, use the same campaign URL |
+| `/vs/substack`, `/vs/chatgpt`, `/vs/ghost`, `/vs/medium`, `/vs/typefully` | `src/marketing/ComparisonPage.tsx` | Comparison pages with pre-rendered tables and FAQs. Ghost, Medium and Typefully use their own `vs-<competitor>` campaigns with `utm_source=vs` and `utm_medium=organic` on the header and page CTAs. Substack and ChatGPT retain the original shared campaign |
 | `/pricing`, `/about`, `/blog`, `/analyze`, `/privacy`, `/terms`, sign-in, sign-up | `src/pages/*` | Same shell and tokens, original content (sign-in and sign-up are not pre-rendered) |
 
 - **The shell:** every public page renders inside `MarketingLayout` (skip link, sticky nav, `<main id="main">`, footer).
@@ -67,7 +67,7 @@ Each marketing build also fetches and validates the feed, with the checked-in RS
 
 **URLs without a trailing slash:** `wrangler.jsonc` sets `assets.html_handling` to `drop-trailing-slash`. Each pre-rendered `<page>/index.html` is therefore served at `/page`, and `/page/` redirects there. This matches the canonical tags, the sitemap and every link. With the default (`auto-trailing-slash`), each canonical would point at a 307.
 
-**The SPA fallback:** paths such as `/sign-in` and `/dashboard` use the pre-rendered home page's HTML. `src/client.tsx` removes that page's canonical link and JSON-LD when the canonical differs from the current path. Requests under `/vs/` reach the Worker first. The Worker passes the two comparison URLs and their trailing-slash variants to the asset binding and returns HTTP 404 for other paths in that prefix.
+**The SPA fallback:** paths such as `/sign-in` and `/dashboard` use the pre-rendered home page's HTML. `src/client.tsx` removes that page's canonical link and JSON-LD when the canonical differs from the current path. Requests under `/vs/` reach the Worker first. The Worker passes the comparison URLs and their trailing-slash variants to the asset binding and returns HTTP 404 for other paths in that prefix.
 
 **Static files in `public/`:**
 - `robots.txt`: allows the site, blocks the dashboard, auth pages and API, and points to the sitemap.
@@ -79,6 +79,7 @@ Each marketing build also fetches and validates the feed, with the checked-in RS
 2. Add its route in `app.tsx`.
 3. Add an entry to `prerender-config.ts`.
 4. Add the component to the map in `prerender.tsx`.
+5. For a comparison page, add the path to the `/vs/` allowlist in `src/server.ts`.
 
 **Rendering on the client:** the client mounts with `createRoot`, not `hydrateRoot`, so it replaces the pre-rendered page on load. The marketing components therefore:
 - skip the hero's entrance animation on that first client render;
