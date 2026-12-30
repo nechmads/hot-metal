@@ -26,6 +26,18 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  environments: {
+    client: {
+      build: {
+        rolldownOptions: {
+          input: {
+            app: path.resolve(import.meta.dirname, "index.html"),
+            storyAnalytics: path.resolve(import.meta.dirname, "story-analytics/index.html"),
+          },
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

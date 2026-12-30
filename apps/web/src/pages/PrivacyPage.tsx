@@ -1,3 +1,4 @@
+import { StoryAnalyticsPreferences } from "@/components/StoryAnalyticsPreferences";
 import { MarketingLayout } from "@/marketing/MarketingLayout";
 
 export function PrivacyPage() {
@@ -370,6 +371,7 @@ export function PrivacyPage() {
               You can control cookies through your browser settings. Note that disabling certain
               cookies may limit functionality.
             </p>
+            <StoryAnalyticsPreferences />
           </section>
 
           <section>

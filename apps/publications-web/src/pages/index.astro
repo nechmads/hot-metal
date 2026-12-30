@@ -1,5 +1,6 @@
 ---
 import { env } from 'cloudflare:workers';
+import { isStoryPublication } from '@hotmetal/shared/story-attribution';
 import { resolvePublicationForPage } from '../lib/resolve-or-redirect';
 import { getPublicationBranding } from '../dl/publication';
 import { listPublishedPosts } from '../dl/posts';
@@ -42,4 +43,5 @@ const jsonLd: Record<string, unknown> = {
   {posts}
   {baseUrl}
   {jsonLd}
+  showStoryAnalytics={isStoryPublication(Astro.url.hostname, publication.slug)}
 />

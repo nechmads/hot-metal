@@ -8,6 +8,7 @@ import type { Post } from '@hotmetal/content-core';
 import type { PublicationBranding } from '../dl/publication';
 import { HOME_POST_LIMIT } from '../lib/post-utils';
 import { feedDiscoveryUrl } from '../lib/feeds';
+import StoryAnalytics from './StoryAnalytics.astro';
 
 // Starter template
 import StarterBaseLayout from '../templates/starter/layouts/BaseLayout.astro';
@@ -72,9 +73,10 @@ interface Props {
   posts: Post[];
   baseUrl: string;
   jsonLd: Record<string, unknown>;
+  showStoryAnalytics?: boolean;
 }
 
-const { templateId, branding, posts, baseUrl, jsonLd } = Astro.props;
+const { templateId, branding, posts, baseUrl, jsonLd, showStoryAnalytics } = Astro.props;
 
 const homePosts = posts.slice(0, HOME_POST_LIMIT);
 const hasMorePosts = posts.length > HOME_POST_LIMIT;
@@ -100,6 +102,7 @@ const layoutProps = {
       publicationSlug={branding.slug}
       socialLinks={branding.socialLinks}
     />
+    {showStoryAnalytics && <StoryAnalytics />}
   </CoverStockBaseLayout>
 ) : templateId === 'horizon' ? (
   <HorizonBaseLayout {...layoutProps}>
@@ -110,6 +113,7 @@ const layoutProps = {
       publicationSlug={branding.slug}
       socialLinks={branding.socialLinks}
     />
+    {showStoryAnalytics && <StoryAnalytics />}
   </HorizonBaseLayout>
 ) : templateId === 'poster' ? (
   <PosterBaseLayout {...layoutProps}>
@@ -120,6 +124,7 @@ const layoutProps = {
       publicationSlug={branding.slug}
       socialLinks={branding.socialLinks}
     />
+    {showStoryAnalytics && <StoryAnalytics />}
   </PosterBaseLayout>
 ) : templateId === 'press-machine' ? (
   <PressBaseLayout {...layoutProps}>
@@ -154,6 +159,7 @@ const layoutProps = {
       publicationSlug={branding.slug}
       socialLinks={branding.socialLinks}
     />
+    {showStoryAnalytics && <StoryAnalytics />}
   </PressBaseLayout>
 ) : templateId === 'one-signal' ? (
   <SignalBaseLayout {...layoutProps}>
@@ -172,6 +178,7 @@ const layoutProps = {
       publicationSlug={branding.slug}
       socialLinks={branding.socialLinks}
     />
+    {showStoryAnalytics && <StoryAnalytics />}
   </SignalBaseLayout>
 ) : templateId === 'editorial' ? (
   <EditorialBaseLayout {...layoutProps}>
@@ -191,6 +198,7 @@ const layoutProps = {
       publicationSlug={branding.slug}
       socialLinks={branding.socialLinks}
     />
+    {showStoryAnalytics && <StoryAnalytics />}
   </EditorialBaseLayout>
 ) : templateId === 'bold' ? (
   <BoldBaseLayout {...layoutProps}>
@@ -210,6 +218,7 @@ const layoutProps = {
       publicationSlug={branding.slug}
       socialLinks={branding.socialLinks}
     />
+    {showStoryAnalytics && <StoryAnalytics />}
   </BoldBaseLayout>
 ) : (
   <StarterBaseLayout {...layoutProps}>
@@ -227,5 +236,6 @@ const layoutProps = {
       publicationSlug={branding.slug}
       socialLinks={branding.socialLinks}
     />
+    {showStoryAnalytics && <StoryAnalytics />}
   </StarterBaseLayout>
 )}
