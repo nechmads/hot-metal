@@ -2,3 +2,10 @@
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=300
   X-Content-Type-Options: nosniff
+
+/story-analytics
+  Access-Control-Allow-Origin: https://hot-metal-story.hotmetalapp.com
+  Access-Control-Expose-Headers: X-Hot-Metal-Story-Bridge
+  X-Hot-Metal-Story-Bridge: 1
+  Content-Security-Policy: default-src 'none'; script-src 'self'; frame-ancestors https://hot-metal-story.hotmetalapp.com; base-uri 'none'
+  X-Content-Type-Options: nosniff

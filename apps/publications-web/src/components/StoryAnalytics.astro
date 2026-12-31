@@ -1,0 +1,29 @@
+---
+// A separate URL keeps Astro from hoisting analytics onto unguarded pages.
+import storyAnalyticsUrl from '../lib/story-analytics.ts?worker&url';
+---
+<hotmetal-story-analytics hidden>
+  <p>Allow anonymous analytics for Hot Metal Story and its sign-up link?</p>
+  <button type="button" data-story-consent="allow">Allow analytics</button>
+  <button type="button" data-story-consent="deny">Decline analytics</button>
+  <button type="button" data-story-consent="deny" data-allowed hidden>Turn off Story analytics</button>
+</hotmetal-story-analytics>
+<script is:inline type="module" src={storyAnalyticsUrl}></script>
+
+<style>
+  hotmetal-story-analytics {
+    display: block;
+    margin: 1rem auto;
+    padding: 0 1rem;
+    text-align: center;
+    font: 0.875rem/1.5 system-ui, sans-serif;
+  }
+  hotmetal-story-analytics[hidden] { display: none; }
+  button {
+    margin: 0.25rem;
+    padding: 0.375rem 0.625rem;
+    border: 1px solid currentColor;
+    border-radius: 0.25rem;
+    cursor: pointer;
+  }
+</style>

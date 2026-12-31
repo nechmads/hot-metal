@@ -8,6 +8,7 @@ import type { Post } from '@hotmetal/content-core';
 import type { PublicationBranding } from '../dl/publication';
 import CommentSection from './comments/CommentSection';
 import StorySignup from './StorySignup.astro';
+import StoryAnalytics from './StoryAnalytics.astro';
 
 // Starter template
 import StarterBaseLayout from '../templates/starter/layouts/BaseLayout.astro';
@@ -164,6 +165,7 @@ const contentProps = {
       publicationSlug={branding.slug}
       socialLinks={branding.socialLinks}
     />
+    {showStorySignup && <StoryAnalytics />}
   </CoverStockBaseLayout>
 ) : templateId === 'horizon' ? (
   <HorizonBaseLayout {...layoutProps}>
@@ -186,6 +188,7 @@ const contentProps = {
       publicationSlug={branding.slug}
       socialLinks={branding.socialLinks}
     />
+    {showStorySignup && <StoryAnalytics />}
   </HorizonBaseLayout>
 ) : templateId === 'poster' ? (
   <PosterBaseLayout {...layoutProps}>
@@ -208,6 +211,7 @@ const contentProps = {
       publicationSlug={branding.slug}
       socialLinks={branding.socialLinks}
     />
+    {showStorySignup && <StoryAnalytics />}
   </PosterBaseLayout>
 ) : templateId === 'press-machine' ? (
   <PressBaseLayout {...layoutProps}>
@@ -230,6 +234,7 @@ const contentProps = {
       publicationSlug={branding.slug}
       socialLinks={branding.socialLinks}
     />
+    {showStorySignup && <StoryAnalytics />}
   </PressBaseLayout>
 ) : templateId === 'one-signal' ? (
   <SignalBaseLayout {...layoutProps}>
@@ -252,6 +257,7 @@ const contentProps = {
       publicationSlug={branding.slug}
       socialLinks={branding.socialLinks}
     />
+    {showStorySignup && <StoryAnalytics />}
   </SignalBaseLayout>
 ) : templateId === 'editorial' ? (
   <EditorialBaseLayout {...layoutProps}>
@@ -274,6 +280,7 @@ const contentProps = {
       publicationSlug={branding.slug}
       socialLinks={branding.socialLinks}
     />
+    {showStorySignup && <StoryAnalytics />}
   </EditorialBaseLayout>
 ) : templateId === 'bold' ? (
   <BoldBaseLayout {...layoutProps}>
@@ -296,6 +303,7 @@ const contentProps = {
       publicationSlug={branding.slug}
       socialLinks={branding.socialLinks}
     />
+    {showStorySignup && <StoryAnalytics />}
   </BoldBaseLayout>
 ) : (
   <StarterBaseLayout {...layoutProps}>
@@ -318,5 +326,6 @@ const contentProps = {
       publicationSlug={branding.slug}
       socialLinks={branding.socialLinks}
     />
+    {showStorySignup && <StoryAnalytics />}
   </StarterBaseLayout>
 )}

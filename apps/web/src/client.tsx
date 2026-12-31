@@ -2,6 +2,7 @@ import "./styles.css";
 import { createRoot } from "react-dom/client";
 import App from "./app";
 import { Providers } from "@/providers";
+import { isStorySignupEntry } from "@hotmetal/shared/story-attribution";
 import { clerkAssetOrigin, installClerkAssetFailureMonitor } from "@/lib/clerk-asset-failure";
 
 installClerkAssetFailureMonitor(clerkAssetOrigin(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY));
@@ -13,6 +14,13 @@ const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]
 if (canonical && new URL(canonical.href).pathname !== window.location.pathname) {
   canonical.remove();
   document.querySelectorAll('script[type="application/ld+json"]').forEach((node) => node.remove());
+}
+
+if (import.meta.env.VITE_STORY_ANALYTICS_ENABLED === "true"
+  && isStorySignupEntry(new URL(window.location.href), document.referrer)) {
+  void import("@/lib/story-attribution")
+    .then(({ captureStorySignupArrival }) => captureStorySignupArrival())
+    .catch(() => { /* Analytics must not interrupt signup. */ });
 }
 
 const root = createRoot(document.getElementById("app")!);

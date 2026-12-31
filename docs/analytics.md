@@ -136,3 +136,123 @@ Page views (`Page Viewed`) are sent by `AnalyticsProvider` in `packages/analytic
 ### Removed with the classic dashboard (2026-12-07)
 
 `Topic Updated` (v2 can't rename a topic), `Ideas Filtered` and `Idea Reviewed` (v2 has no idea-status filter or idea detail page), and `Checklist Step Completed` (v2's setup steps are worked out from what the writer has, not completed by an action) were dropped from the enum. `Ideas Cleared` was added for the bulk "Clear ideas" menu, which classic didn't track.
+
+## Hot Metal Story attribution (FAR-88)
+
+The public Story index and published article routes share the same guard as the
+FAR-80 signup CTA: the actual request hostname must be
+`hot-metal-story.hotmetalapp.com` and the resolved publication slug must be
+`hot-metal-story`. The archive, feeds, error pages, custom domains, previews and
+other publications do not render the Story analytics component.
+
+Build `apps/web` with `VITE_STORY_ANALYTICS_ENABLED=true` and the existing
+`VITE_PUBLIC_POSTHOG_KEY` for the US Hot Metal project **321764** to enable
+capture. The build flag defaults off. The Story routes are in
+`apps/publications-web`. Confirm that the production Story publication is still
+served by that worker before enabling. A ready EmDash publication is dispatched
+to its dedicated worker before these routes run.
+
+| Event | Host | Meaning |
+| --- | --- | --- |
+| `$pageview` | Story | A consented load of the index or a published article. `utm_*` describes that page's URL. |
+| `story_signup_cta_clicked` | Story | Activation of the existing article CTA. `article_path` identifies the source article. |
+| `story_signup_arrived` | `hotmetalapp.com` | A new navigation to the exact `/sign-up` path with the Story referrer and the existing CTA campaign parameters. Reload, history restoration, direct visits and Clerk substeps do not count. |
+
+The three events set `analytics_scope = 'story_journey'` and use the same
+anonymous `distinct_id`. All carry the first
+consented Story page's accepted campaign fields as `story_first_utm_*`; the CTA
+and arrival also use those fields as their standard `utm_*` values. This leaves
+the existing CTA URL and its fixed campaign untouched without assigning that
+campaign to readers who arrived through a different source. A first page with no
+campaign stays unattributed. Referrers are origin-only, and event URLs omit
+queries and fragments. The transport sends only the explicit events and
+approved properties through PostHog's
+[capture endpoint](https://posthog.com/docs/api/capture). Person processing and
+geolocation enrichment are disabled. There are no form reads, replay, identify,
+page-leave or autotrack calls in this flow.
+
+The Story consent control and the Story preferences on `hotmetalapp.com/privacy`
+share storage through an apex-origin frame scoped to the exact Story origin.
+The frame only exchanges messages with that origin and no journey cookie is
+created. Capture requires explicit consent and honors Global Privacy Control,
+Do Not Track and a stored project opt-out. Rejecting or withdrawing deletes the
+stored journey. A consented ID and its first-touch snapshot expire after 30
+days. Clearing storage, blocking access to the same-site frame's storage, or
+blocking ingestion can leave a read or click unmeasured. A missing referrer
+also prevents a Story arrival from being linked to the click.
+
+Product analytics retains its existing consent settings, SDK identity, and
+`Page Viewed` and `$pageview` events on sign-up and its verification subpaths.
+The Story preference governs only the Story journey. The existing project
+opt-out also suppresses that journey. Story IDs are never sent to product
+`identify` and the Story events do not create PostHog person profiles.
+
+For Story reporting, filter on `analytics_scope = 'story_journey'`. Start the
+pageview denominator at approved enablement and use the shared Story
+`distinct_id` only within this consented journey. Keep FAR-89's established
+apex `$pageview` funnel on its product identity. Project-wide unique counts by
+`distinct_id` across both streams can count one reader twice. A Story arrival
+and a product sign-up pageview can represent the same navigation. There is no
+supported user-level join from a Story ID to verification or account creation.
+Account creation belongs to FAR-61.
+
+### Local acceptance
+
+Build both apps with a fixture token and run the targeted test. The browser
+script runs the built publications Worker and the web client with a local
+Clerk fixture. It exercises the real route, analytics provider and PostHog SDK,
+including sign-up, email verification and an in-memory auth transition. The
+script intercepts the host aliases, PostHog and all outbound browser requests.
+It submits no auth form.
+
+```sh
+pnpm --filter @hotmetal/shared test
+pnpm --filter @hotmetal/publications-web build
+HOTMETAL_BLOG_OFFLINE=1 VITE_STORY_ANALYTICS_ENABLED=true \
+  VITE_PUBLIC_POSTHOG_KEY=phc_far88_mock \
+  VITE_CLERK_PUBLISHABLE_KEY=pk_test_ZmFyODguY2xlcmsuYWNjb3VudHMuZGV2JA \
+  pnpm --filter @hotmetal/web exec vite build --config test/fixtures/story-clerk.vite.config.ts
+FAR88_PLAYWRIGHT_MODULE=/path/to/playwright FAR88_CHROMIUM=/path/to/chromium \
+  node apps/web/test/story-attribution.browser.mjs
+```
+
+### Verification after approved rollout
+
+Pending approval. In a fresh browser, visit the canonical Story index with
+`utm_source=far-88-qa&utm_medium=manual&utm_campaign=far-88-qa-<unique-id>`.
+Allow analytics, open a published article and activate its existing CTA. Stop at
+the sign-up screen. Use the unique campaign to check the following query in
+project **321764**, and exclude the QA campaign from experiment reporting.
+
+```sql
+SELECT
+  timestamp, event, distinct_id,
+  properties.$host AS host,
+  properties.$pathname AS path,
+  properties.utm_source AS source,
+  properties.utm_medium AS medium,
+  properties.utm_campaign AS campaign,
+  properties.utm_content AS content,
+  properties.utm_term AS term,
+  properties.$referrer AS referrer,
+  properties.$referring_domain AS referring_domain,
+  properties.story_first_utm_campaign AS first_campaign,
+  properties.article_path AS article_path
+FROM events
+WHERE timestamp >= now() - INTERVAL 1 HOUR
+  AND properties.analytics_scope = 'story_journey'
+  AND properties.story_first_utm_campaign = 'far-88-qa-<unique-id>'
+  AND (
+    (properties.$host = 'hot-metal-story.hotmetalapp.com'
+      AND event IN ('$pageview', 'story_signup_cta_clicked'))
+    OR (properties.$host = 'hotmetalapp.com'
+      AND properties.$pathname = '/sign-up' AND event = 'story_signup_arrived')
+  )
+ORDER BY timestamp
+```
+
+Expect two Story pageviews, the article CTA and one signup arrival in order.
+Compare all four distinct IDs and first campaigns. The CTA and arrival should
+both report the QA campaign. Reload the signup
+screen and confirm there is still one arrival. A query against the production
+project is required in addition to the mock browser checks.

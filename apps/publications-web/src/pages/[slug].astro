@@ -1,5 +1,6 @@
 ---
 import { env } from 'cloudflare:workers';
+import { isStoryPublication } from '@hotmetal/shared/story-attribution';
 import { resolvePublicationForPage } from '../lib/resolve-or-redirect';
 import { getPublicationBranding } from '../dl/publication';
 import { getPostBySlug } from '../dl/posts';
@@ -17,8 +18,7 @@ if (!resolved) {
 }
 if (resolved instanceof Response) return resolved;
 const { publication, canonicalBase } = resolved;
-const showStorySignup = Astro.url.hostname === 'hot-metal-story.hotmetalapp.com'
-  && publication.slug === 'hot-metal-story';
+const showStorySignup = isStoryPublication(Astro.url.hostname, publication.slug);
 
 if (!publication.cmsPublicationId) {
   return new Response(null, { status: 404, statusText: 'Publication not configured' });
