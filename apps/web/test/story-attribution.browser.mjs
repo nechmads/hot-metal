@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
+import { gunzipSync } from 'node:zlib'
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare'
 
 const require = createRequire(import.meta.url)
@@ -13,11 +14,13 @@ const custom = 'https://story.example.test'
 const preview = 'https://localhost'
 const customer = 'https://customer.hotmetalapp.com'
 const referrer = 'https://inbound.example.test'
+const signupPath = '/sign-up'
+const verifyPath = '/sign-up/verify-email-address'
+const fixtureUserId = 'user_far88_fixture'
 const signupQuery = '?utm_source=blog&utm_medium=quill&utm_campaign=hm-20261216-dogfood-blog'
 const article = '/fixture-story'
-const eventEndpoint = 'https://us.i.posthog.com/i/v0/e/'
 const publications = fileURLToPath(new URL('../../publications-web/dist/', import.meta.url))
-const marketingAssets = fileURLToPath(new URL('../dist/client/', import.meta.url))
+const marketingAssets = fileURLToPath(new URL('../dist/story-clerk/', import.meta.url))
 const at = '2026-12-30T10:00:00.000Z'
 const post = {
   id: 'fixture-post', slug: article.slice(1), title: 'A fixture Story article', content: '<p>Local fixture only</p>',
@@ -87,6 +90,16 @@ const runtime = new Miniflare(convertV4MiniflareOptions({
   ],
 }))
 
+function decodePostHogRequest(request) {
+  const bytes = request.postDataBuffer()
+  if (!bytes?.length) return []
+  const text = bytes[0] === 0x1f && bytes[1] === 0x8b ? gunzipSync(bytes).toString() : bytes.toString()
+  const formData = text.startsWith('data=') ? new URLSearchParams(text).get('data') : null
+  const payload = JSON.parse(formData ? Buffer.from(formData, 'base64').toString() : text)
+  if (payload.api_key !== 'phc_far88_mock') return []
+  return payload.batch ?? (payload.event ? [payload] : [])
+}
+
 let browser
 try {
   const workers = {
@@ -100,12 +113,18 @@ try {
   })
 
   async function isolatedBrowser({ wrongSlug = false, gpc = false, posthogOptOut = false, oldApex = false } = {}) {
-    const context = await browser.newContext({ serviceWorkers: 'block' })
+    const context = await browser.newContext({
+      serviceWorkers: 'block',
+      // Exercise normal SDK capture in a fully intercepted browser fixture.
+      userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36',
+    })
+    await context.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { value: false }))
     if (gpc) await context.addInitScript(() => Object.defineProperty(navigator, 'globalPrivacyControl', { value: true }))
     if (posthogOptOut) await context.addInitScript(() => {
       if (location.origin === 'https://hotmetalapp.com') localStorage.setItem('__ph_opt_in_out_phc_far88_mock', '0')
     })
     const events = []
+    const productEvents = []
     const requests = []
     const analyticsAttempts = []
     await context.route('**/*', async (route) => {
@@ -121,12 +140,13 @@ try {
       }
       if (url.hostname.endsWith('.posthog.com')) {
         analyticsAttempts.push(request.url())
+        if (process.env.FAR88_DEBUG) console.error('PostHog fixture', request.method(), url.pathname, url.searchParams.get('compression'))
         const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }
-        if (url.href === eventEndpoint && request.method() === 'POST') {
-          try {
-            const body = request.postDataJSON()
-            if (body.api_key === 'phc_far88_mock' && body.event) events.push(body)
-          } catch { /* Existing SDK requests are mocked but are outside this funnel. */ }
+        if (request.method() === 'POST' && /^\/(?:i\/v0\/e|e|batch)\/?$/.test(url.pathname)) {
+          for (const event of decodePostHogRequest(request)) {
+            if (event.properties?.analytics_scope === 'story_journey') events.push(event)
+            else productEvents.push(event)
+          }
         }
         return route.fulfill({ status: request.method() === 'OPTIONS' ? 204 : 200, headers, contentType: 'application/json', body: request.method() === 'OPTIONS' ? undefined : '{}' })
       }
@@ -150,13 +170,56 @@ try {
       if (process.env.FAR88_DEBUG && message.type() === 'error') console.error(message.text())
     })
     page.on('pageerror', (error) => console.error('Browser error:', error.message))
-    return { context, page, events, requests, analyticsAttempts }
+    return { context, page, events, productEvents, requests, analyticsAttempts }
   }
 
   async function waitForEvents(events, count) {
     const deadline = Date.now() + 5000
     while (events.length < count && Date.now() < deadline) await new Promise((done) => setTimeout(done, 25))
     assert.equal(events.length, count, JSON.stringify(events))
+  }
+
+  async function verifyProductPageviews(productEvents, path) {
+    const forPath = (name) => productEvents.filter(({ event, properties }) => event === name && properties.path === path)
+    const deadline = Date.now() + 8000
+    while ((!forPath('Page Viewed').length || !forPath('$pageview').length) && Date.now() < deadline) {
+      await new Promise((done) => setTimeout(done, 25))
+    }
+    assert.equal(forPath('Page Viewed').length, 1, JSON.stringify(productEvents.map(({ event, properties }) => [event, properties.path])))
+    assert.equal(forPath('$pageview').length, 1, path)
+    const [{ properties }] = forPath('$pageview')
+    assert.ok(properties.distinct_id)
+    assert.equal(forPath('Page Viewed')[0].properties.distinct_id, properties.distinct_id)
+    assert.equal(properties.analytics_scope, undefined)
+    return properties.distinct_id
+  }
+
+  async function verifySignupFlow(session, { authenticate = false, redirect } = {}) {
+    const { page, productEvents, events } = session
+    const signup = page.getByTestId('fixture-clerk-signup')
+    await signup.waitFor()
+    assert.equal(await signup.getAttribute('data-path'), signupPath)
+    assert.equal(await signup.getAttribute('data-routing'), 'path')
+    assert.equal(await signup.getAttribute('data-sign-in'), '/sign-in')
+    assert.equal(await signup.getAttribute('data-redirect'), redirect ?? null)
+
+    const anonymousId = await verifyProductPageviews(productEvents, signupPath)
+    await page.getByRole('button', { name: 'Fixture open verification' }).click()
+    await page.waitForURL(app + verifyPath)
+    assert.equal(await verifyProductPageviews(productEvents, verifyPath), anonymousId)
+    if (authenticate) {
+      await page.getByRole('button', { name: 'Fixture verify email' }).click()
+      await page.getByRole('button', { name: 'Fixture continue signed in' }).click()
+      await page.waitForURL(app + '/about')
+      assert.equal(await verifyProductPageviews(productEvents, '/about'), fixtureUserId)
+      const identify = productEvents.filter(({ event }) => event === '$identify')
+      assert.equal(identify.length, 1)
+      assert.equal(identify[0].properties.distinct_id, fixtureUserId)
+      assert.equal(identify[0].properties.$anon_distinct_id, anonymousId)
+    } else {
+      assert.equal(productEvents.some(({ event }) => event === '$identify'), false)
+    }
+    assert.ok(events.every(({ distinct_id }) => distinct_id !== anonymousId && distinct_id !== fixtureUserId))
   }
 
   const happy = await isolatedBrowser()
@@ -215,10 +278,6 @@ try {
     await happy.page.waitForLoadState('networkidle')
     assert.equal(happy.events.length, 4, path)
   }
-  await happy.page.goto(app + '/sign-up' + signupQuery)
-  await happy.page.waitForLoadState('networkidle')
-  assert.equal(happy.events.length, 4, 'direct arrival')
-
   await happy.page.goto(app + '/privacy')
   await happy.page.getByRole('button', { name: 'Turn off Story analytics' }).click()
   await happy.page.goto(story + article)
@@ -238,9 +297,34 @@ try {
   await denied.page.getByRole('link', { name: 'Start writing free' }).click()
   await denied.page.waitForURL(app + '/sign-up' + signupQuery)
   await denied.page.waitForLoadState('networkidle')
-  assert.deepEqual(denied.analyticsAttempts, [])
+  await verifySignupFlow(denied)
+  assert.deepEqual(denied.events, [])
   assert.equal(await denied.page.evaluate(() => localStorage.getItem('hotmetal:story-analytics:visit')), null)
   await denied.context.close()
+
+  const direct = await isolatedBrowser()
+  await direct.page.goto(app + signupPath + signupQuery + '&redirect_url=%2Fabout')
+  await verifySignupFlow(direct, { authenticate: true, redirect: '/about' })
+  assert.deepEqual(direct.events, [])
+  await direct.context.close()
+
+  for (const withReferrer of [true, false]) {
+    const session = await isolatedBrowser()
+    await session.page.goto(story + article + '?utm_campaign=consented')
+    await session.page.getByRole('button', { name: 'Allow analytics', exact: true }).click()
+    await waitForEvents(session.events, 1)
+    const link = session.page.getByRole('link', { name: 'Start writing free' })
+    if (!withReferrer) await link.evaluate((element) => element.referrerPolicy = 'no-referrer')
+    await link.click()
+    await session.page.waitForURL(app + signupPath + signupQuery)
+    await waitForEvents(session.events, withReferrer ? 3 : 2)
+    await verifySignupFlow(session, { authenticate: withReferrer })
+    assert.deepEqual(session.events.map(({ event }) => event), withReferrer
+      ? ['$pageview', 'story_signup_cta_clicked', 'story_signup_arrived']
+      : ['$pageview', 'story_signup_cta_clicked'])
+    await session.context.close()
+  }
+  console.log('PASS product sign-up and verification pageviews, fixture auth/identify, and separate Story attribution with or without a referrer')
 
   for (const option of [{ gpc: true }, { posthogOptOut: true }, { oldApex: true }]) {
     const protectedBrowser = await isolatedBrowser(option)
@@ -248,6 +332,16 @@ try {
     await protectedBrowser.page.waitForLoadState('networkidle')
     assert.equal(await protectedBrowser.page.getByRole('button', { name: 'Allow analytics', exact: true }).isVisible(), false)
     assert.deepEqual(protectedBrowser.analyticsAttempts, [])
+    if (option.posthogOptOut) {
+      await protectedBrowser.page.getByRole('link', { name: 'Start writing free' }).click()
+      await protectedBrowser.page.getByRole('button', { name: 'Fixture open verification' }).waitFor()
+      await assert.rejects(protectedBrowser.page.waitForRequest((request) => {
+        const url = new URL(request.url())
+        return url.hostname === 'us.i.posthog.com' && /^\/(?:i\/v0\/e|e|batch)\/?$/.test(url.pathname)
+      }, { timeout: 4000 }), { name: 'TimeoutError' })
+      assert.deepEqual(protectedBrowser.events, [])
+      assert.deepEqual(protectedBrowser.productEvents, [])
+    }
     await protectedBrowser.context.close()
   }
   console.log('PASS explicit rejection, Global Privacy Control, PostHog opt-out, and legacy apex fallback')

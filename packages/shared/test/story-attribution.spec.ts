@@ -57,6 +57,7 @@ describe('Hot Metal Story attribution boundaries', () => {
       properties: {
         utm_campaign: 'later',
         story_first_utm_campaign: 'first',
+        analytics_scope: 'story_journey',
         $host: STORY_HOST,
         $pathname: '/article',
         $current_url: `${STORY_ORIGIN}/article`,

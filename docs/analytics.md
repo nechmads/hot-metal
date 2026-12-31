@@ -158,7 +158,8 @@ to its dedicated worker before these routes run.
 | `story_signup_cta_clicked` | Story | Activation of the existing article CTA. `article_path` identifies the source article. |
 | `story_signup_arrived` | `hotmetalapp.com` | A new navigation to the exact `/sign-up` path with the Story referrer and the existing CTA campaign parameters. Reload, history restoration, direct visits and Clerk substeps do not count. |
 
-The three events use the same anonymous `distinct_id`. All carry the first
+The three events set `analytics_scope = 'story_journey'` and use the same
+anonymous `distinct_id`. All carry the first
 consented Story page's accepted campaign fields as `story_first_utm_*`; the CTA
 and arrival also use those fields as their standard `utm_*` values. This leaves
 the existing CTA URL and its fixed campaign untouched without assigning that
@@ -177,22 +178,32 @@ created. Capture requires explicit consent and honors Global Privacy Control,
 Do Not Track and a stored project opt-out. Rejecting or withdrawing deletes the
 stored journey. A consented ID and its first-touch snapshot expire after 30
 days. Clearing storage, blocking access to the same-site frame's storage, or
-blocking ingestion can leave a read or click unmeasured. The separate product
-PostHog tracker is suppressed on the Story CTA destination and Clerk
-substeps in that app session to avoid a second identity and extra capture.
+blocking ingestion can leave a read or click unmeasured. A missing referrer
+also prevents a Story arrival from being linked to the click.
 
-Use the first event as the pageview denominator only from approved enablement
-onward, and interpret it as consented, measurable traffic. Use the second event
-for CTA activation and the third for arrival. Account creation belongs to
-FAR-61.
+Product analytics retains its existing consent settings, SDK identity, and
+`Page Viewed` and `$pageview` events on sign-up and its verification subpaths.
+The Story preference governs only the Story journey. The existing project
+opt-out also suppresses that journey. Story IDs are never sent to product
+`identify` and the Story events do not create PostHog person profiles.
+
+For Story reporting, filter on `analytics_scope = 'story_journey'`. Start the
+pageview denominator at approved enablement and use the shared Story
+`distinct_id` only within this consented journey. Keep FAR-89's established
+apex `$pageview` funnel on its product identity. Project-wide unique counts by
+`distinct_id` across both streams can count one reader twice. A Story arrival
+and a product sign-up pageview can represent the same navigation. There is no
+supported user-level join from a Story ID to verification or account creation.
+Account creation belongs to FAR-61.
 
 ### Local acceptance
 
 Build both apps with a fixture token and run the targeted test. The browser
-script uses the actual built Worker and web client. It intercepts the synthetic
-host aliases, PostHog and all outbound browser requests. It supplies local
-publication/CMS fixtures, exercises the existing sign-up link and submits no
-auth form.
+script runs the built publications Worker and the web client with a local
+Clerk fixture. It exercises the real route, analytics provider and PostHog SDK,
+including sign-up, email verification and an in-memory auth transition. The
+script intercepts the host aliases, PostHog and all outbound browser requests.
+It submits no auth form.
 
 ```sh
 pnpm --filter @hotmetal/shared test
@@ -200,7 +211,7 @@ pnpm --filter @hotmetal/publications-web build
 HOTMETAL_BLOG_OFFLINE=1 VITE_STORY_ANALYTICS_ENABLED=true \
   VITE_PUBLIC_POSTHOG_KEY=phc_far88_mock \
   VITE_CLERK_PUBLISHABLE_KEY=pk_test_ZmFyODguY2xlcmsuYWNjb3VudHMuZGV2JA \
-  pnpm --filter @hotmetal/web build
+  pnpm --filter @hotmetal/web exec vite build --config test/fixtures/story-clerk.vite.config.ts
 FAR88_PLAYWRIGHT_MODULE=/path/to/playwright FAR88_CHROMIUM=/path/to/chromium \
   node apps/web/test/story-attribution.browser.mjs
 ```
@@ -229,6 +240,7 @@ SELECT
   properties.article_path AS article_path
 FROM events
 WHERE timestamp >= now() - INTERVAL 1 HOUR
+  AND properties.analytics_scope = 'story_journey'
   AND properties.story_first_utm_campaign = 'far-88-qa-<unique-id>'
   AND (
     (properties.$host = 'hot-metal-story.hotmetalapp.com'

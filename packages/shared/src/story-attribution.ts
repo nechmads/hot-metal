@@ -42,7 +42,7 @@ export function storyReferrer(value: string): { $referrer: string; $referring_do
 }
 
 const ctaUtms = new URL(STORY_SIGNUP_URL).searchParams
-export function isStorySignupDestination(url: URL): boolean {
+function isStorySignupDestination(url: URL): boolean {
   return url.origin === HOT_METAL_ORIGIN
     && url.pathname === STORY_SIGNUP_PATH
     && ['utm_source', 'utm_medium', 'utm_campaign'].every((key) => url.searchParams.get(key) === ctaUtms.get(key))
@@ -71,6 +71,7 @@ export function captureStoryEvent(
     properties: {
       ...properties,
       ...firstTouchProperties(visit),
+      analytics_scope: 'story_journey',
       $host: url.hostname,
       $pathname: url.pathname,
       $current_url: url.origin + url.pathname,
