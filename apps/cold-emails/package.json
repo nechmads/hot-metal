@@ -1,0 +1,43 @@
+{
+  "name": "@hotmetal/cold-emails",
+  "version": "0.0.0",
+  "description": "Cold Email Council — public lead-gen tool at coldemails.hotmetalapp.com",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build && vite build --config vite.prerender.config.ts && node scripts/prerender.mjs",
+    "deploy": "pnpm build && wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "evals": "node scripts/evals.mjs",
+    "db:migrate:local": "wrangler d1 migrations apply hotmetal-cold-emails --local --persist-to ../../.wrangler/shared-state",
+    "db:migrate:remote": "wrangler d1 migrations apply hotmetal-cold-emails --remote"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.129",
+    "@ai-sdk/google": "^4.0.150",
+    "@ai-sdk/openai": "^4.0.145",
+    "@fontsource-variable/climate-crisis": "6.0.2",
+    "@fontsource-variable/schibsted-grotesk": "6.0.2",
+    "@hotmetal/shared": "workspace:*",
+    "ai": "^7.1.0",
+    "hono": "^4.13.23",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "1.72.1",
+    "@cloudflare/vitest-plugin": "^1.10.3",
+    "@cloudflare/workers-types": "^5.20261202.1",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "~5.1.2",
+    "wrangler": "4.171.0"
+  }
+}

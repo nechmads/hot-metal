@@ -33,6 +33,12 @@ Last updated: 2026-10-29
   manifest, require per-tenant D1/R2 recovery references when the migration identity
   changes, and verify tenant boot before recording the new release
 
+5. `apps/cold-emails`
+- Framework: Vite + React + Hono on one Cloudflare Worker, public and without Clerk
+- Data: its own D1 (`hotmetal-cold-emails`), apart from the data layer's
+- One Cloudflare Workflow per session; provider-agnostic models through AI SDK 7
+- See `docs/cold-email-council.md`
+
 ## Core Packages
 - `packages/shared` for shared types and contracts
 - `packages/content-core` for canonical post models and transformations

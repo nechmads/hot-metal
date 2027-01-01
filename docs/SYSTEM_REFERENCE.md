@@ -28,6 +28,7 @@ Production domain: `hotmetalapp.com`
     [apps/emdash-blog]      --- Astro 7 + EmDash 1.7.0 tenant bundle
     [apps/blog-frontend]    --- Astro 7 --- static blog template
     [apps/docs]             --- Astro 7 --- MDX documentation
+    [apps/cold-emails]      --- Vite+React+Hono --- public lead-gen tool, separate D1
 ```
 
 ---
@@ -54,6 +55,7 @@ Production MCP is enabled at `https://hotmetalapp.com/mcp` (`MCP_ENABLED=true`).
 | `@hotmetal/emdash-blog` | Astro 7 + EmDash 1.7.0 | 4321 | per-tenant `*.hotmetalapp.com` | Shared build deployed as one Workers-for-Platforms script per EmDash publication |
 | `@hotmetal/cms-admin` | SonicJS | 8788 | (internal) | Headless CMS, own D1 database |
 | `@hotmetal/docs` | Astro 7 + MDX | - | - | Documentation site |
+| `@hotmetal/cold-emails` | Vite + React 19 + Hono | 5190 | coldemails.hotmetalapp.com | Public Cold Email Council, own D1 ([cold-email-council.md](cold-email-council.md)) |
 
 ### Services (Cloudflare Workers)
 

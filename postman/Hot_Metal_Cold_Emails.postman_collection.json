@@ -1,0 +1,1094 @@
+{
+  "info": {
+    "name": "Hot Metal — Cold Email Council",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "The public API behind coldemails.hotmetalapp.com. No account: the first POST sets the `council_desk` cookie, which Postman keeps. Errors are `{ \"error\", \"code\" }`.\n\nSet `COLD_EMAILS_BASE_URL` in the environment. Starting a session calls paid models."
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    {
+      "key": "sessionToken",
+      "value": ""
+    },
+    {
+      "key": "profileId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Reviewers",
+      "item": [
+        {
+          "name": "List reviewers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{COLD_EMAILS_BASE_URL}}/api/reviewers",
+              "host": [
+                "{{COLD_EMAILS_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "reviewers"
+              ]
+            },
+            "description": "The reviewers with every rule (ID, weight, grounding, instruction) and source. Examples here are cut to one of each."
+          },
+          "response": [
+            {
+              "name": "200 — Reviewers",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{COLD_EMAILS_BASE_URL}}/api/reviewers",
+                  "host": [
+                    "{{COLD_EMAILS_BASE_URL}}"
+                  ],
+                  "path": [
+                    "api",
+                    "reviewers"
+                  ]
+                },
+                "description": "The reviewers with every rule (ID, weight, grounding, instruction) and source. Examples here are cut to one of each."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"id\": \"braun\",\n    \"name\": \"Josh Braun\",\n    \"plate\": \"Braun\",\n    \"lens\": \"Curiosity, no pressure\",\n    \"ink\": \"#d5263f\",\n    \"version\": \"1.0 · 2027-01-01\",\n    \"rules\": [\n      {\n        \"id\": \"BR-01\",\n        \"weight\": \"high\",\n        \"grounding\": \"Direct\",\n        \"title\": \"Meaningful problem\",\n        \"instruction\": \"Check whether the message addresses a concrete consequential problem relevant to this role; replace empty benefit statements with a specific work situation. Do not assert the recipient suffers from it without evidence.\",\n        \"sources\": [\n          \"B1\",\n          \"B8\"\n        ]\n      }\n    ],\n    \"sources\": [\n      {\n        \"id\": \"B1\",\n        \"title\": \"15 Cold Email Copywriting Principles (public guide; contents and accessible excerpts)\",\n        \"url\": \"https://joshbraun.com/wp-content/uploads/2021/08/15coldemail-copywriting.pdf\"\n      }\n    ]\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Read a rulebook",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{COLD_EMAILS_BASE_URL}}/api/skills/:id",
+              "host": [
+                "{{COLD_EMAILS_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "skills",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "braun",
+                  "description": "A reviewer ID, or \"council\""
+                }
+              ]
+            },
+            "description": "One skill file in full, as Markdown and parsed."
+          },
+          "response": [
+            {
+              "name": "200 — Rulebook",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{COLD_EMAILS_BASE_URL}}/api/skills/:id",
+                  "host": [
+                    "{{COLD_EMAILS_BASE_URL}}"
+                  ],
+                  "path": [
+                    "api",
+                    "skills",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "braun",
+                      "description": "A reviewer ID, or \"council\""
+                    }
+                  ]
+                },
+                "description": "One skill file in full, as Markdown and parsed."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"braun\",\n  \"title\": \"Curiosity-first cold email\",\n  \"version\": \"1.0 · 2027-01-01\",\n  \"markdown\": \"---\\nname: cold-email-braun\\ndescription: \\\"Review, critique, rewrite, or draft B2B cold emails using an independent Josh B…\",\n  \"rules\": [\n    {\n      \"id\": \"BR-01\",\n      \"weight\": \"high\",\n      \"grounding\": \"Direct\",\n      \"title\": \"Meaningful problem\",\n      \"instruction\": \"Check whether the message addresses a concrete consequential problem relevant to this role; replace empty benefit statements with a specific work situation. Do not assert the recipient suffers from it without evidence.\",\n      \"sources\": [\n        \"B1\",\n        \"B8\"\n      ]\n    }\n  ],\n  \"sources\": [\n    {\n      \"id\": \"B1\",\n      \"title\": \"15 Cold Email Copywriting Principles (public guide; contents and accessible excerpts)\",\n      \"url\": \"https://joshbraun.com/wp-content/uploads/2021/08/15coldemail-copywriting.pdf\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "404 — not_found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{COLD_EMAILS_BASE_URL}}/api/skills/:id",
+                  "host": [
+                    "{{COLD_EMAILS_BASE_URL}}"
+                  ],
+                  "path": [
+                    "api",
+                    "skills",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "braun",
+                      "description": "A reviewer ID, or \"council\""
+                    }
+                  ]
+                },
+                "description": "One skill file in full, as Markdown and parsed."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"There is no such reviewer.\",\n  \"code\": \"not_found\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sessions",
+      "item": [
+        {
+          "name": "Start a session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{COLD_EMAILS_BASE_URL}}/api/sessions",
+              "host": [
+                "{{COLD_EMAILS_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "sessions"
+              ]
+            },
+            "description": "Starts the reviewers and returns at once. **Costs money.** The same request again within ten minutes returns the same token. Only `mode`, `reviewers` and the email body are needed, plus `contactEmail` the first time. `parent` is the token of your earlier version.\n\nFields and limits are in docs/API_GUIDE.md, \"Cold Email Council\".",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"rewrite\",\n  \"reviewers\": [\n    \"braun\",\n    \"holland\",\n    \"lopuch\",\n    \"ogilvy\",\n    \"halbert\",\n    \"schwartz\"\n  ],\n  \"council\": true,\n  \"contactEmail\": \"sam@example.com\",\n  \"brief\": {\n    \"email\": {\n      \"subject\": \"Returns\",\n      \"body\": \"Hi Dana,\\n\\nYour help page lists two returns portals. I build one that replaces both. Want a two-page outline?\\n\\nSam\"\n    },\n    \"sender\": {\n      \"name\": \"Sam\",\n      \"company\": \"Example Returns\",\n      \"website\": \"https://example.com\",\n      \"description\": \"Returns software for shops\",\n      \"offer\": \"One returns portal instead of several\",\n      \"differentiators\": \"Set up in a day\",\n      \"credentials\": \"Ran returns for a retailer\",\n      \"proof\": \"\",\n      \"story\": \"\"\n    },\n    \"recipient\": {\n      \"name\": \"Dana\",\n      \"role\": \"Head of Operations\",\n      \"company\": \"Example Shop\",\n      \"website\": \"https://example.org\",\n      \"description\": \"Homeware retailer\",\n      \"challenges\": \"Two returns systems\",\n      \"observations\": \"The help page links to two portals\",\n      \"research\": \"\",\n      \"relationship\": \"None\"\n    },\n    \"preferences\": {\n      \"objective\": \"A reply\",\n      \"cta\": \"Ask if they want the outline\",\n      \"tone\": \"Plain\",\n      \"language\": \"English\",\n      \"length\": \"Under 80 words\",\n      \"touch\": \"first\",\n      \"instructions\": \"Keep the two portals\",\n      \"wantVariant\": false\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "202 — Started",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{COLD_EMAILS_BASE_URL}}/api/sessions",
+                  "host": [
+                    "{{COLD_EMAILS_BASE_URL}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sessions"
+                  ]
+                },
+                "description": "Starts the reviewers and returns at once. **Costs money.** The same request again within ten minutes returns the same token. Only `mode`, `reviewers` and the email body are needed, plus `contactEmail` the first time. `parent` is the token of your earlier version.\n\nFields and limits are in docs/API_GUIDE.md, \"Cold Email Council\".",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mode\": \"rewrite\",\n  \"reviewers\": [\n    \"braun\",\n    \"holland\",\n    \"lopuch\",\n    \"ogilvy\",\n    \"halbert\",\n    \"schwartz\"\n  ],\n  \"council\": true,\n  \"contactEmail\": \"sam@example.com\",\n  \"brief\": {\n    \"email\": {\n      \"subject\": \"Returns\",\n      \"body\": \"Hi Dana,\\n\\nYour help page lists two returns portals. I build one that replaces both. Want a two-page outline?\\n\\nSam\"\n    },\n    \"sender\": {\n      \"name\": \"Sam\",\n      \"company\": \"Example Returns\",\n      \"website\": \"https://example.com\",\n      \"description\": \"Returns software for shops\",\n      \"offer\": \"One returns portal instead of several\",\n      \"differentiators\": \"Set up in a day\",\n      \"credentials\": \"Ran returns for a retailer\",\n      \"proof\": \"\",\n      \"story\": \"\"\n    },\n    \"recipient\": {\n      \"name\": \"Dana\",\n      \"role\": \"Head of Operations\",\n      \"company\": \"Example Shop\",\n      \"website\": \"https://example.org\",\n      \"description\": \"Homeware retailer\",\n      \"challenges\": \"Two returns systems\",\n      \"observations\": \"The help page links to two portals\",\n      \"research\": \"\",\n      \"relationship\": \"None\"\n    },\n    \"preferences\": {\n      \"objective\": \"A reply\",\n      \"cta\": \"Ask if they want the outline\",\n      \"tone\": \"Plain\",\n      \"language\": \"English\",\n      \"length\": \"Under 80 words\",\n      \"touch\": \"first\",\n      \"instructions\": \"Keep the two portals\",\n      \"wantVariant\": false\n    }\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Accepted",
+              "code": 202,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"token\": \"u78iwwmckKFG-45iq9U2fiBdDB79MzeD\"\n}"
+            },
+            {
+              "name": "400 — email_missing",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{COLD_EMAILS_BASE_URL}}/api/sessions",
+                  "host": [
+                    "{{COLD_EMAILS_BASE_URL}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sessions"
+                  ]
+                },
+                "description": "Starts the reviewers and returns at once. **Costs money.** The same request again within ten minutes returns the same token. Only `mode`, `reviewers` and the email body are needed, plus `contactEmail` the first time. `parent` is the token of your earlier version.\n\nFields and limits are in docs/API_GUIDE.md, \"Cold Email Council\".",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mode\": \"rewrite\",\n  \"reviewers\": [\n    \"braun\",\n    \"holland\",\n    \"lopuch\",\n    \"ogilvy\",\n    \"halbert\",\n    \"schwartz\"\n  ],\n  \"council\": true,\n  \"contactEmail\": \"sam@example.com\",\n  \"brief\": {\n    \"email\": {\n      \"subject\": \"Returns\",\n      \"body\": \"Hi Dana,\\n\\nYour help page lists two returns portals. I build one that replaces both. Want a two-page outline?\\n\\nSam\"\n    },\n    \"sender\": {\n      \"name\": \"Sam\",\n      \"company\": \"Example Returns\",\n      \"website\": \"https://example.com\",\n      \"description\": \"Returns software for shops\",\n      \"offer\": \"One returns portal instead of several\",\n      \"differentiators\": \"Set up in a day\",\n      \"credentials\": \"Ran returns for a retailer\",\n      \"proof\": \"\",\n      \"story\": \"\"\n    },\n    \"recipient\": {\n      \"name\": \"Dana\",\n      \"role\": \"Head of Operations\",\n      \"company\": \"Example Shop\",\n      \"website\": \"https://example.org\",\n      \"description\": \"Homeware retailer\",\n      \"challenges\": \"Two returns systems\",\n      \"observations\": \"The help page links to two portals\",\n      \"research\": \"\",\n      \"relationship\": \"None\"\n    },\n    \"preferences\": {\n      \"objective\": \"A reply\",\n      \"cta\": \"Ask if they want the outline\",\n      \"tone\": \"Plain\",\n      \"language\": \"English\",\n      \"length\": \"Under 80 words\",\n      \"touch\": \"first\",\n      \"instructions\": \"Keep the two portals\",\n      \"wantVariant\": false\n    }\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Paste the email you want reviewed.\",\n  \"code\": \"email_missing\"\n}"
+            },
+            {
+              "name": "400 — contact_missing",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{COLD_EMAILS_BASE_URL}}/api/sessions",
+                  "host": [
+                    "{{COLD_EMAILS_BASE_URL}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sessions"
+                  ]
+                },
+                "description": "Starts the reviewers and returns at once. **Costs money.** The same request again within ten minutes returns the same token. Only `mode`, `reviewers` and the email body are needed, plus `contactEmail` the first time. `parent` is the token of your earlier version.\n\nFields and limits are in docs/API_GUIDE.md, \"Cold Email Council\".",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mode\": \"rewrite\",\n  \"reviewers\": [\n    \"braun\",\n    \"holland\",\n    \"lopuch\",\n    \"ogilvy\",\n    \"halbert\",\n    \"schwartz\"\n  ],\n  \"council\": true,\n  \"contactEmail\": \"sam@example.com\",\n  \"brief\": {\n    \"email\": {\n      \"subject\": \"Returns\",\n      \"body\": \"Hi Dana,\\n\\nYour help page lists two returns portals. I build one that replaces both. Want a two-page outline?\\n\\nSam\"\n    },\n    \"sender\": {\n      \"name\": \"Sam\",\n      \"company\": \"Example Returns\",\n      \"website\": \"https://example.com\",\n      \"description\": \"Returns software for shops\",\n      \"offer\": \"One returns portal instead of several\",\n      \"differentiators\": \"Set up in a day\",\n      \"credentials\": \"Ran returns for a retailer\",\n      \"proof\": \"\",\n      \"story\": \"\"\n    },\n    \"recipient\": {\n      \"name\": \"Dana\",\n      \"role\": \"Head of Operations\",\n      \"company\": \"Example Shop\",\n      \"website\": \"https://example.org\",\n      \"description\": \"Homeware retailer\",\n      \"challenges\": \"Two returns systems\",\n      \"observations\": \"The help page links to two portals\",\n      \"research\": \"\",\n      \"relationship\": \"None\"\n    },\n    \"preferences\": {\n      \"objective\": \"A reply\",\n      \"cta\": \"Ask if they want the outline\",\n      \"tone\": \"Plain\",\n      \"language\": \"English\",\n      \"length\": \"Under 80 words\",\n      \"touch\": \"first\",\n      \"instructions\": \"Keep the two portals\",\n      \"wantVariant\": false\n    }\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Tell us where to send the result.\",\n  \"code\": \"contact_missing\"\n}"
+            },
+            {
+              "name": "429 — limit_visitor",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{COLD_EMAILS_BASE_URL}}/api/sessions",
+                  "host": [
+                    "{{COLD_EMAILS_BASE_URL}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sessions"
+                  ]
+                },
+                "description": "Starts the reviewers and returns at once. **Costs money.** The same request again within ten minutes returns the same token. Only `mode`, `reviewers` and the email body are needed, plus `contactEmail` the first time. `parent` is the token of your earlier version.\n\nFields and limits are in docs/API_GUIDE.md, \"Cold Email Council\".",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mode\": \"rewrite\",\n  \"reviewers\": [\n    \"braun\",\n    \"holland\",\n    \"lopuch\",\n    \"ogilvy\",\n    \"halbert\",\n    \"schwartz\"\n  ],\n  \"council\": true,\n  \"contactEmail\": \"sam@example.com\",\n  \"brief\": {\n    \"email\": {\n      \"subject\": \"Returns\",\n      \"body\": \"Hi Dana,\\n\\nYour help page lists two returns portals. I build one that replaces both. Want a two-page outline?\\n\\nSam\"\n    },\n    \"sender\": {\n      \"name\": \"Sam\",\n      \"company\": \"Example Returns\",\n      \"website\": \"https://example.com\",\n      \"description\": \"Returns software for shops\",\n      \"offer\": \"One returns portal instead of several\",\n      \"differentiators\": \"Set up in a day\",\n      \"credentials\": \"Ran returns for a retailer\",\n      \"proof\": \"\",\n      \"story\": \"\"\n    },\n    \"recipient\": {\n      \"name\": \"Dana\",\n      \"role\": \"Head of Operations\",\n      \"company\": \"Example Shop\",\n      \"website\": \"https://example.org\",\n      \"description\": \"Homeware retailer\",\n      \"challenges\": \"Two returns systems\",\n      \"observations\": \"The help page links to two portals\",\n      \"research\": \"\",\n      \"relationship\": \"None\"\n    },\n    \"preferences\": {\n      \"objective\": \"A reply\",\n      \"cta\": \"Ask if they want the outline\",\n      \"tone\": \"Plain\",\n      \"language\": \"English\",\n      \"length\": \"Under 80 words\",\n      \"touch\": \"first\",\n      \"instructions\": \"Keep the two portals\",\n      \"wantVariant\": false\n    }\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"You've used today's sessions from this connection. Come back tomorrow: your finished reviews stay here.\",\n  \"code\": \"limit_visitor\"\n}"
+            },
+            {
+              "name": "503 — limit_everyone",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{COLD_EMAILS_BASE_URL}}/api/sessions",
+                  "host": [
+                    "{{COLD_EMAILS_BASE_URL}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sessions"
+                  ]
+                },
+                "description": "Starts the reviewers and returns at once. **Costs money.** The same request again within ten minutes returns the same token. Only `mode`, `reviewers` and the email body are needed, plus `contactEmail` the first time. `parent` is the token of your earlier version.\n\nFields and limits are in docs/API_GUIDE.md, \"Cold Email Council\".",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mode\": \"rewrite\",\n  \"reviewers\": [\n    \"braun\",\n    \"holland\",\n    \"lopuch\",\n    \"ogilvy\",\n    \"halbert\",\n    \"schwartz\"\n  ],\n  \"council\": true,\n  \"contactEmail\": \"sam@example.com\",\n  \"brief\": {\n    \"email\": {\n      \"subject\": \"Returns\",\n      \"body\": \"Hi Dana,\\n\\nYour help page lists two returns portals. I build one that replaces both. Want a two-page outline?\\n\\nSam\"\n    },\n    \"sender\": {\n      \"name\": \"Sam\",\n      \"company\": \"Example Returns\",\n      \"website\": \"https://example.com\",\n      \"description\": \"Returns software for shops\",\n      \"offer\": \"One returns portal instead of several\",\n      \"differentiators\": \"Set up in a day\",\n      \"credentials\": \"Ran returns for a retailer\",\n      \"proof\": \"\",\n      \"story\": \"\"\n    },\n    \"recipient\": {\n      \"name\": \"Dana\",\n      \"role\": \"Head of Operations\",\n      \"company\": \"Example Shop\",\n      \"website\": \"https://example.org\",\n      \"description\": \"Homeware retailer\",\n      \"challenges\": \"Two returns systems\",\n      \"observations\": \"The help page links to two portals\",\n      \"research\": \"\",\n      \"relationship\": \"None\"\n    },\n    \"preferences\": {\n      \"objective\": \"A reply\",\n      \"cta\": \"Ask if they want the outline\",\n      \"tone\": \"Plain\",\n      \"language\": \"English\",\n      \"length\": \"Under 80 words\",\n      \"touch\": \"first\",\n      \"instructions\": \"Keep the two portals\",\n      \"wantVariant\": false\n    }\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"The Council has read all it can today. Please try again tomorrow.\",\n  \"code\": \"limit_everyone\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('started', () => pm.response.to.have.status(202));",
+                  "pm.collectionVariables.set('sessionToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Write from scratch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{COLD_EMAILS_BASE_URL}}/api/sessions",
+              "host": [
+                "{{COLD_EMAILS_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "sessions"
+              ]
+            },
+            "description": "`write` mode needs `preferences.instructions`, `sender.offer` or `sender.description`. **Costs money.**",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"write\",\n  \"reviewers\": [\n    \"braun\",\n    \"holland\",\n    \"lopuch\",\n    \"ogilvy\",\n    \"halbert\",\n    \"schwartz\"\n  ],\n  \"council\": true,\n  \"contactEmail\": \"sam@example.com\",\n  \"brief\": {\n    \"sender\": {\n      \"name\": \"Sam\",\n      \"company\": \"Example Returns\",\n      \"website\": \"https://example.com\",\n      \"description\": \"Returns software for shops\",\n      \"offer\": \"One returns portal instead of several\",\n      \"differentiators\": \"Set up in a day\",\n      \"credentials\": \"Ran returns for a retailer\",\n      \"proof\": \"\",\n      \"story\": \"\"\n    },\n    \"recipient\": {\n      \"name\": \"Dana\",\n      \"role\": \"Head of Operations\",\n      \"company\": \"Example Shop\",\n      \"website\": \"https://example.org\",\n      \"description\": \"Homeware retailer\",\n      \"challenges\": \"Two returns systems\",\n      \"observations\": \"The help page links to two portals\",\n      \"research\": \"\",\n      \"relationship\": \"None\"\n    },\n    \"preferences\": {\n      \"objective\": \"A reply\",\n      \"cta\": \"Ask if they want the outline\",\n      \"tone\": \"Plain\",\n      \"language\": \"English\",\n      \"length\": \"Under 80 words\",\n      \"touch\": \"first\",\n      \"instructions\": \"Keep the two portals\",\n      \"wantVariant\": true\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "202 — Started",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{COLD_EMAILS_BASE_URL}}/api/sessions",
+                  "host": [
+                    "{{COLD_EMAILS_BASE_URL}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sessions"
+                  ]
+                },
+                "description": "`write` mode needs `preferences.instructions`, `sender.offer` or `sender.description`. **Costs money.**",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mode\": \"write\",\n  \"reviewers\": [\n    \"braun\",\n    \"holland\",\n    \"lopuch\",\n    \"ogilvy\",\n    \"halbert\",\n    \"schwartz\"\n  ],\n  \"council\": true,\n  \"contactEmail\": \"sam@example.com\",\n  \"brief\": {\n    \"sender\": {\n      \"name\": \"Sam\",\n      \"company\": \"Example Returns\",\n      \"website\": \"https://example.com\",\n      \"description\": \"Returns software for shops\",\n      \"offer\": \"One returns portal instead of several\",\n      \"differentiators\": \"Set up in a day\",\n      \"credentials\": \"Ran returns for a retailer\",\n      \"proof\": \"\",\n      \"story\": \"\"\n    },\n    \"recipient\": {\n      \"name\": \"Dana\",\n      \"role\": \"Head of Operations\",\n      \"company\": \"Example Shop\",\n      \"website\": \"https://example.org\",\n      \"description\": \"Homeware retailer\",\n      \"challenges\": \"Two returns systems\",\n      \"observations\": \"The help page links to two portals\",\n      \"research\": \"\",\n      \"relationship\": \"None\"\n    },\n    \"preferences\": {\n      \"objective\": \"A reply\",\n      \"cta\": \"Ask if they want the outline\",\n      \"tone\": \"Plain\",\n      \"language\": \"English\",\n      \"length\": \"Under 80 words\",\n      \"touch\": \"first\",\n      \"instructions\": \"Keep the two portals\",\n      \"wantVariant\": true\n    }\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Accepted",
+              "code": 202,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"token\": \"bmVY9yBzai8pl7gnb95phT8IRQvuR8Vs\"\n}"
+            },
+            {
+              "name": "400 — brief_missing",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{COLD_EMAILS_BASE_URL}}/api/sessions",
+                  "host": [
+                    "{{COLD_EMAILS_BASE_URL}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sessions"
+                  ]
+                },
+                "description": "`write` mode needs `preferences.instructions`, `sender.offer` or `sender.description`. **Costs money.**",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mode\": \"write\",\n  \"reviewers\": [\n    \"braun\",\n    \"holland\",\n    \"lopuch\",\n    \"ogilvy\",\n    \"halbert\",\n    \"schwartz\"\n  ],\n  \"council\": true,\n  \"contactEmail\": \"sam@example.com\",\n  \"brief\": {\n    \"sender\": {\n      \"name\": \"Sam\",\n      \"company\": \"Example Returns\",\n      \"website\": \"https://example.com\",\n      \"description\": \"Returns software for shops\",\n      \"offer\": \"One returns portal instead of several\",\n      \"differentiators\": \"Set up in a day\",\n      \"credentials\": \"Ran returns for a retailer\",\n      \"proof\": \"\",\n      \"story\": \"\"\n    },\n    \"recipient\": {\n      \"name\": \"Dana\",\n      \"role\": \"Head of Operations\",\n      \"company\": \"Example Shop\",\n      \"website\": \"https://example.org\",\n      \"description\": \"Homeware retailer\",\n      \"challenges\": \"Two returns systems\",\n      \"observations\": \"The help page links to two portals\",\n      \"research\": \"\",\n      \"relationship\": \"None\"\n    },\n    \"preferences\": {\n      \"objective\": \"A reply\",\n      \"cta\": \"Ask if they want the outline\",\n      \"tone\": \"Plain\",\n      \"language\": \"English\",\n      \"length\": \"Under 80 words\",\n      \"touch\": \"first\",\n      \"instructions\": \"Keep the two portals\",\n      \"wantVariant\": true\n    }\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Say what the email is for: what you offer, and who you are writing to.\",\n  \"code\": \"brief_missing\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('sessionToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read a session",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{COLD_EMAILS_BASE_URL}}/api/sessions/:token",
+              "host": [
+                "{{COLD_EMAILS_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                ":token"
+              ],
+              "variable": [
+                {
+                  "key": "token",
+                  "value": "{{sessionToken}}",
+                  "description": "The token POST /api/sessions returned"
+                }
+              ]
+            },
+            "description": "Poll until `status` is `done` or `failed`. Anyone with the token can read it. The example is a real run, with its lists cut short."
+          },
+          "response": [
+            {
+              "name": "200 — Finished",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{COLD_EMAILS_BASE_URL}}/api/sessions/:token",
+                  "host": [
+                    "{{COLD_EMAILS_BASE_URL}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sessions",
+                    ":token"
+                  ],
+                  "variable": [
+                    {
+                      "key": "token",
+                      "value": "{{sessionToken}}",
+                      "description": "The token POST /api/sessions returned"
+                    }
+                  ]
+                },
+                "description": "Poll until `status` is `done` or `failed`. Anyone with the token can read it. The example is a real run, with its lists cut short."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"token\": \"u78iwwmckKFG-45iq9U2fiBdDB79MzeD\",\n  \"mode\": \"rewrite\",\n  \"status\": \"done\",\n  \"brief\": {\n    \"email\": {\n      \"subject\": \"Re: quick question\",\n      \"body\": \"Hi Dana,\\n\\nHope this email finds you well! I loved your recent podcast.\\n\\nWe are a cutting-edge AI platform that helps companies like yours 10x their revenue. Our world-class solution seamlessly unlocks insights across your entire inventory workflow.\\n\\nAre your stores losing money? I know you’re busy, but I’d love to jump on a 30-minute call tomorrow to show you a demo. You can also check out our website, read our case studies or connect with me on LinkedIn.\\n\\nBest,\\nSam\"\n    },\n    \"sender\": {\n      \"name\": \"\",\n      \"company\": \"\",\n      \"website\": \"\",\n      \"description\": \"\",\n      \"offer\": \"\",\n      \"differentiators\": \"\",\n      \"credentials\": \"\",\n      \"proof\": \"\",\n      \"story\": \"\"\n    },\n    \"recipient\": {\n      \"name\": \"\",\n      \"role\": \"\",\n      \"company\": \"\",\n      \"website\": \"\",\n      \"description\": \"\",\n      \"challenges\": \"\",\n      \"observations\": \"\",\n      \"research\": \"\",\n      \"relationship\": \"\"\n    },\n    \"preferences\": {\n      \"objective\": \"\",\n      \"cta\": \"\",\n      \"tone\": \"\",\n      \"language\": \"\",\n      \"length\": \"\",\n      \"touch\": \"first\",\n      \"instructions\": \"Dana runs operations at a retailer with 14 stores, and wrote publicly that they build their inventory report by hand every Monday. We sell a tool that compares stock records between stores and lists the ones that don’t match. We have no results to quote yet, and Dana doesn’t know us.\",\n      \"wantVariant\": false\n    }\n  },\n  \"council\": {\n    \"reviewer\": \"council\",\n    \"status\": \"done\",\n    \"progress\": {\n      \"rules\": [],\n      \"findings\": []\n    },\n    \"result\": {\n      \"verdict\": \"This email isn't ready to send: it opens with a fake reply and a revenue promise you can't support, while your best reason to write, Dana's hand-built Monday report, never appears.\",\n      \"changeLevel\": \"substantial\",\n      \"score\": 9,\n      \"strengths\": [\n        \"Dana is a sensible person to contact, since inventory across stores is part of running operations.\",\n        \"The email is short, with brief paragraphs that are easy to scan.\",\n        \"It uses Dana's name and is signed by a real person.\"\n      ],\n      \"priorityChanges\": [\n        {\n          \"priority\": \"high\",\n          \"title\": \"Remove the fake reply subject\",\n          \"excerpt\": \"Re: quick question\",\n          \"reason\": \"Dana doesn't know you, so \\\"Re:\\\" implies a conversation that never happened. \\\"Quick question\\\" also gives no hint of the topic.\",\n          \"suggestion\": \"Name the task the email is about.\",\n          \"ruleIds\": [\n            \"BR-13\",\n            \"BH-10\",\n            \"LL-03\",\n            \"DO-05\",\n            \"DO-13\",\n            \"GH-05\",\n            \"ES-15\"\n          ],\n          \"action\": \"replace\",\n          \"replacement\": \"Your Monday inventory report\"\n        }\n      ],\n      \"tradeoffs\": [\n        {\n          \"issue\": \"What to ask Dana for at the end\",\n          \"positions\": [\n            {\n              \"reviewer\": \"braun\",\n              \"view\": \"Offer to send a sample of the mismatch list, with an easy way to say no.\"\n            },\n            {\n              \"reviewer\": \"lopuch\",\n              \"view\": \"Offer a short example of the list instead of a call.\"\n            },\n            {\n              \"reviewer\": \"halbert\",\n              \"view\": \"Offer a short example so Dana can judge the idea.\"\n            },\n            {\n              \"reviewer\": \"holland\",\n              \"view\": \"Make a neutral question about the Monday process the only ask.\"\n            },\n            {\n              \"reviewer\": \"ogilvy\",\n              \"view\": \"Ask whether finding mismatches is part of the Monday work.\"\n            },\n            {\n              \"reviewer\": \"schwartz\",\n              \"view\": \"Ask whether mismatch checks belong to the report or happen separately.\"\n            }\n          ],\n          \"decision\": \"End with the question about the Monday report, and keep the example for a follow-up if Dana replies.\",\n          \"reason\": \"The brief doesn't say you have an example to send. It also doesn't say whether comparing stores is part of Dana's report, and the answer tells you whether the tool fits.\"\n        }\n      ],\n      \"criticalFlags\": [\n        \"\\\"Re:\\\" in the subject implies an earlier conversation, but Dana doesn't know you.\",\n        \"\\\"10x their revenue\\\" is unsupported, because you have no results to quote.\",\n        \"The email offers case studies, which conflicts with having no results yet.\",\n        \"\\\"I loved your recent podcast\\\" is not backed by anything in the brief and may be invented familiarity.\"\n      ],\n      \"missingContext\": [\n        \"Where and when did Dana write about the Monday report, and what were the exact words?\"\n      ],\n      \"email\": {\n        \"subject\": \"Your Monday inventory report\",\n        \"body\": \"Hi Dana,\\n\\nYou wrote that you build your inventory report by hand every Monday. I’m writing because we make a tool that might help with one part of that.\\n\\nIt compares stock records between stores and lists the ones that don’t match, so you can start from that list instead of looking for the differences yourself.\\n\\nIs checking for mismatches between your 14 stores part of that Monday report, or does it happen separately?\\n\\nBest,\\nSam\\n[company name]\"\n      },\n      \"changesExplained\": [\n        {\n          \"change\": \"The subject now names the Monday report and drops \\\"Re:\\\".\",\n          \"why\": \"It is honest about this being a first email, and Dana will recognize the topic.\"\n        }\n      ],\n      \"alternativeSubjects\": [\n        \"Stock records that don’t match between stores\",\n        \"Comparing stock across 14 stores\"\n      ],\n      \"testVariant\": null,\n      \"verifyBeforeSending\": [\n        \"Replace [company name] with your company's name.\"\n      ]\n    },\n    \"skillVersion\": \"1.0 · 2027-01-01\",\n    \"model\": \"anthropic:claude-opus-5-6\",\n    \"durationMs\": 26308,\n    \"usage\": null\n  },\n  \"reviews\": [\n    {\n      \"reviewer\": \"braun\",\n      \"status\": \"done\",\n      \"progress\": {\n        \"rules\": [],\n        \"findings\": []\n      },\n      \"result\": {\n        \"assessment\": \"This email talks about your platform in claims you can't support and asks for a demo before giving Dana a reason to care. You already have a better opening in the Monday report Dana builds by hand, and it never appears.\",\n        \"score\": 3,\n        \"coverage\": {\n          \"assessed\": 14,\n          \"total\": 15,\n          \"provisional\": false\n        },\n        \"ruleResults\": [\n          {\n            \"ruleId\": \"BR-01\",\n            \"status\": \"fail\",\n            \"note\": \"Revenue and insights are named, but the Monday inventory report Dana builds by hand is never mentioned.\"\n          }\n        ],\n        \"strengths\": [\n          \"The email is addressed to Dana by name and signed by a real person.\"\n        ],\n        \"findings\": [\n          {\n            \"ruleId\": \"BR-13\",\n            \"severity\": \"high\",\n            \"excerpt\": \"Re: quick question\",\n            \"reason\": \"Dana has never heard from you, so \\\"Re:\\\" pretends there is an earlier conversation. That costs trust as soon as the email is opened.\",\n            \"suggestion\": \"Drop the fake reply marker and name the task the email is about.\",\n            \"action\": \"replace\",\n            \"replacement\": \"Monday inventory report\"\n          }\n        ],\n        \"missingContext\": [\n          \"Where and when Dana wrote about the Monday report, so the source can be named.\"\n        ],\n        \"assumptions\": [\n          \"[your company] needs to be replaced with your company name.\"\n        ],\n        \"criticalFlags\": [\n          \"The subject starts with \\\"Re:\\\" although there is no earlier conversation with Dana.\",\n          \"\\\"10x their revenue\\\" is unsupported, since you have no results to quote.\",\n          \"\\\"I loved your recent podcast\\\" is not backed by anything in the brief and may be invented familiarity.\",\n          \"The email offers case studies, but the brief says there are no results to quote yet.\"\n        ],\n        \"email\": {\n          \"subject\": \"Monday inventory report\",\n          \"body\": \"Hi Dana,\\n\\nI read that you build your inventory report by hand every Monday. With 14 stores, how do you find out when two stores' stock records don't match?\\n\\nI'm with [your company]. We make a tool that compares stock records between stores and lists the ones that don't match, so you can start from that list instead of looking for the differences yourself.\\n\\nWould it be useful if I sent a sample of that list? If not, no problem.\\n\\nBest,\\nSam\"\n        },\n        \"approach\": \"Open on the Monday report Dana described publicly, then ask neutrally how mismatched stock records come to light. It rests on the one fact you have and doesn't assume Dana has a problem.\",\n        \"alternatives\": []\n      },\n      \"skillVersion\": \"1.0 · 2027-01-01\",\n      \"model\": \"anthropic:claude-opus-5-6\",\n      \"durationMs\": 18223,\n      \"usage\": null\n    }\n  ],\n  \"score\": 9,\n  \"createdAt\": 1798803400816,\n  \"finishedAt\": 1798803461077,\n  \"before\": null,\n  \"mine\": false,\n  \"usage\": null\n}"
+            },
+            {
+              "name": "404 — not_found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{COLD_EMAILS_BASE_URL}}/api/sessions/:token",
+                  "host": [
+                    "{{COLD_EMAILS_BASE_URL}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sessions",
+                    ":token"
+                  ],
+                  "variable": [
+                    {
+                      "key": "token",
+                      "value": "{{sessionToken}}",
+                      "description": "The token POST /api/sessions returned"
+                    }
+                  ]
+                },
+                "description": "Poll until `status` is `done` or `failed`. Anyone with the token can read it. The example is a real run, with its lists cut short."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"There is nothing at this address. The link may be cut short, or the review was deleted.\",\n  \"code\": \"not_found\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete a session",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{COLD_EMAILS_BASE_URL}}/api/sessions/:token",
+              "host": [
+                "{{COLD_EMAILS_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                ":token"
+              ],
+              "variable": [
+                {
+                  "key": "token",
+                  "value": "{{sessionToken}}",
+                  "description": "The token POST /api/sessions returned"
+                }
+              ]
+            },
+            "description": "Only from the browser that made it. Stops it if it is running."
+          },
+          "response": [
+            {
+              "name": "204 — Deleted",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{COLD_EMAILS_BASE_URL}}/api/sessions/:token",
+                  "host": [
+                    "{{COLD_EMAILS_BASE_URL}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sessions",
+                    ":token"
+                  ],
+                  "variable": [
+                    {
+                      "key": "token",
+                      "value": "{{sessionToken}}",
+                      "description": "The token POST /api/sessions returned"
+                    }
+                  ]
+                },
+                "description": "Only from the browser that made it. Stops it if it is running."
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [],
+              "body": ""
+            },
+            {
+              "name": "404 — not_found",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{COLD_EMAILS_BASE_URL}}/api/sessions/:token",
+                  "host": [
+                    "{{COLD_EMAILS_BASE_URL}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sessions",
+                    ":token"
+                  ],
+                  "variable": [
+                    {
+                      "key": "token",
+                      "value": "{{sessionToken}}",
+                      "description": "The token POST /api/sessions returned"
+                    }
+                  ]
+                },
+                "description": "Only from the browser that made it. Stops it if it is running."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"This review is not one of yours.\",\n  \"code\": \"not_found\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "This browser",
+      "item": [
+        {
+          "name": "Saved work",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{COLD_EMAILS_BASE_URL}}/api/me",
+              "host": [
+                "{{COLD_EMAILS_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "Sessions and profiles of this cookie. Empty without one."
+          },
+          "response": [
+            {
+              "name": "200 — Saved work",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{COLD_EMAILS_BASE_URL}}/api/me",
+                  "host": [
+                    "{{COLD_EMAILS_BASE_URL}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me"
+                  ]
+                },
+                "description": "Sessions and profiles of this cookie. Empty without one."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"contactEmail\": \"sam@example.com\",\n  \"owner\": false,\n  \"sessions\": [\n    {\n      \"token\": \"u78iwwmckKFG-45iq9U2fiBdDB79MzeD\",\n      \"mode\": \"rewrite\",\n      \"status\": \"done\",\n      \"subject\": \"Returns\",\n      \"recipient\": \"Dana, Example Shop\",\n      \"score\": 74,\n      \"createdAt\": 1798800000000\n    }\n  ],\n  \"profiles\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "Save a profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{COLD_EMAILS_BASE_URL}}/api/profiles",
+              "host": [
+                "{{COLD_EMAILS_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "profiles"
+              ]
+            },
+            "description": "`kind` is `sender` or `recipient`, `data` the same fields as in a brief. Up to 30; the same label replaces the old one.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"sender\",\n  \"label\": \"Example Returns\",\n  \"data\": {\n    \"name\": \"Sam\",\n    \"company\": \"Example Returns\",\n    \"website\": \"https://example.com\",\n    \"description\": \"Returns software for shops\",\n    \"offer\": \"One returns portal instead of several\",\n    \"differentiators\": \"Set up in a day\",\n    \"credentials\": \"Ran returns for a retailer\",\n    \"proof\": \"\",\n    \"story\": \"\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 — Saved",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{COLD_EMAILS_BASE_URL}}/api/profiles",
+                  "host": [
+                    "{{COLD_EMAILS_BASE_URL}}"
+                  ],
+                  "path": [
+                    "api",
+                    "profiles"
+                  ]
+                },
+                "description": "`kind` is `sender` or `recipient`, `data` the same fields as in a brief. Up to 30; the same label replaces the old one.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"sender\",\n  \"label\": \"Example Returns\",\n  \"data\": {\n    \"name\": \"Sam\",\n    \"company\": \"Example Returns\",\n    \"website\": \"https://example.com\",\n    \"description\": \"Returns software for shops\",\n    \"offer\": \"One returns portal instead of several\",\n    \"differentiators\": \"Set up in a day\",\n    \"credentials\": \"Ran returns for a retailer\",\n    \"proof\": \"\",\n    \"story\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"kind\": \"sender\",\n  \"label\": \"Example Returns\",\n  \"data\": {\n    \"name\": \"Sam\",\n    \"company\": \"Example Returns\",\n    \"website\": \"https://example.com\",\n    \"description\": \"Returns software for shops\",\n    \"offer\": \"One returns portal instead of several\",\n    \"differentiators\": \"Set up in a day\",\n    \"credentials\": \"Ran returns for a retailer\",\n    \"proof\": \"\",\n    \"story\": \"\"\n  },\n  \"id\": \"0d9f5a52-6a34-4a51-9f0e-6a8f3f1f2b10\",\n  \"updatedAt\": 1798800000000\n}"
+            },
+            {
+              "name": "400 — too_many",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{COLD_EMAILS_BASE_URL}}/api/profiles",
+                  "host": [
+                    "{{COLD_EMAILS_BASE_URL}}"
+                  ],
+                  "path": [
+                    "api",
+                    "profiles"
+                  ]
+                },
+                "description": "`kind` is `sender` or `recipient`, `data` the same fields as in a brief. Up to 30; the same label replaces the old one.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"sender\",\n  \"label\": \"Example Returns\",\n  \"data\": {\n    \"name\": \"Sam\",\n    \"company\": \"Example Returns\",\n    \"website\": \"https://example.com\",\n    \"description\": \"Returns software for shops\",\n    \"offer\": \"One returns portal instead of several\",\n    \"differentiators\": \"Set up in a day\",\n    \"credentials\": \"Ran returns for a retailer\",\n    \"proof\": \"\",\n    \"story\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"You have as many saved profiles as we keep. Delete one first.\",\n  \"code\": \"too_many\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('profileId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete a profile",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{COLD_EMAILS_BASE_URL}}/api/profiles/:id",
+              "host": [
+                "{{COLD_EMAILS_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{profileId}}",
+                  "description": "The profile ID from GET /api/me"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [
+            {
+              "name": "204 — Deleted",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{COLD_EMAILS_BASE_URL}}/api/profiles/:id",
+                  "host": [
+                    "{{COLD_EMAILS_BASE_URL}}"
+                  ],
+                  "path": [
+                    "api",
+                    "profiles",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{profileId}}",
+                      "description": "The profile ID from GET /api/me"
+                    }
+                  ]
+                },
+                "description": ""
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "Become the owner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{COLD_EMAILS_BASE_URL}}/api/owner",
+              "host": [
+                "{{COLD_EMAILS_BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "owner"
+              ]
+            },
+            "description": "Lifts the daily limits for this cookie and shows what runs cost.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"key\": \"{{COLD_EMAILS_OWNER_KEY}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "204 — Done",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{COLD_EMAILS_BASE_URL}}/api/owner",
+                  "host": [
+                    "{{COLD_EMAILS_BASE_URL}}"
+                  ],
+                  "path": [
+                    "api",
+                    "owner"
+                  ]
+                },
+                "description": "Lifts the daily limits for this cookie and shows what runs cost.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"key\": \"{{COLD_EMAILS_OWNER_KEY}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [],
+              "body": ""
+            },
+            {
+              "name": "403 — wrong_key",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{COLD_EMAILS_BASE_URL}}/api/owner",
+                  "host": [
+                    "{{COLD_EMAILS_BASE_URL}}"
+                  ],
+                  "path": [
+                    "api",
+                    "owner"
+                  ]
+                },
+                "description": "Lifts the daily limits for this cookie and shows what runs cost.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"key\": \"{{COLD_EMAILS_OWNER_KEY}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"That is not the key.\",\n  \"code\": \"wrong_key\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

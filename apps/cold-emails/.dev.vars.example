@@ -1,0 +1,10 @@
+# Copy to .dev.vars. Only the first line is needed to run a review.
+ANTHROPIC_API_KEY=
+# Typed at /owner#<key> to lift the daily limits for a browser and show what runs cost.
+OWNER_KEY=local-owner
+PUBLIC_URL=http://localhost:5190
+# Empty, so that local runs never write to the real leads sheet.
+LEADS_SPREADSHEET_ID=
+# Only if council/models.json or the *_MODEL variables name their models.
+# OPENAI_API_KEY=
+# GOOGLE_GENERATIVE_AI_API_KEY=
