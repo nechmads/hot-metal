@@ -218,7 +218,7 @@ export function Result({ session, me }: { session: SessionState; me: Me }) {
             <Again session={session} me={me} email={current} changed={open !== 'yours' || changed('yours')} />
           </div>
 
-          <div className="notes" ref={notes} tabIndex={-1}>
+          <div className="notes" ref={notes} tabIndex={0} role="region" aria-label="Notes">
             {review?.result ? (
               <ReviewerNotes key={review.reviewer} review={review as ReviewState<ExpertResult> & { result: ExpertResult }} fixFor={fixFor} />
             ) : council?.result ? (

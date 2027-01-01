@@ -69,8 +69,7 @@ a {
   outline: 3px solid var(--lamplight);
   outline-offset: 3px;
 }
-h1:focus,
-.notes:focus {
+h1:focus {
   outline: none;
 }
 .desk :focus-visible {
@@ -1069,11 +1068,32 @@ ins {
 }
 
 .notes {
+  --inset: clamp(18px, 2.2vw, 30px);
   min-width: 0;
-  padding: clamp(18px, 2.2vw, 30px);
+  padding: var(--inset);
   background: var(--paper);
   border-radius: 6px;
   box-shadow: 0 24px 40px -16px rgb(0 0 20 / 0.45);
+}
+/* Beside the email, the notes end where that column ends and scroll inside. */
+@media (min-width: 861px) {
+  .desk:not(.is-comparing) .notes {
+    align-self: stretch;
+    contain: size;
+    min-height: 560px;
+    overflow-y: auto;
+  }
+  /* Fades the last lines out while there is more below. */
+  .desk:not(.is-comparing) .notes::after {
+    content: '';
+    display: block;
+    position: sticky;
+    bottom: calc(-1 * var(--inset));
+    height: var(--inset);
+    margin-bottom: calc(-1 * var(--inset));
+    background: linear-gradient(transparent, var(--paper));
+    pointer-events: none;
+  }
 }
 .notes section + section,
 .notes .warning + section {

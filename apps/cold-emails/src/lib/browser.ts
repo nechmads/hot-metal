@@ -42,6 +42,7 @@ export function showFromTop(notes: RefObject<HTMLElement | null>, change: () => 
   flushSync(change)
   // What was clicked can be among the notes that are gone.
   if (document.activeElement === document.body) notes.current?.focus({ preventScroll: true })
+  notes.current?.scrollTo(0, 0)
   // Not smoothly: the browser cancels that when the page gets shorter under it.
   if (window.matchMedia(ONE_COLUMN).matches) notes.current?.scrollIntoView({ block: 'start' })
   else window.scrollTo(0, 0)
