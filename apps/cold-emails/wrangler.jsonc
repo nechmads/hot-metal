@@ -17,8 +17,7 @@
     {
       "binding": "DB",
       "database_name": "hotmetal-cold-emails",
-      // Replace with the ID that `wrangler d1 create hotmetal-cold-emails` prints, before the first deploy.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "cbd41384-2e50-412c-8269-3606b1f7c036",
       "migrations_dir": "migrations",
     },
   ],

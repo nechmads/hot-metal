@@ -95,7 +95,7 @@ Then run the evals.
 
 ## First deployment
 
-1. `npx wrangler d1 create hotmetal-cold-emails`, and put its ID in `apps/cold-emails/wrangler.jsonc` (it holds zeros now).
+1. The database exists (`hotmetal-cold-emails`, its ID is in `apps/cold-emails/wrangler.jsonc`).
 2. `pnpm --filter @hotmetal/cold-emails db:migrate:remote`
 3. `pnpm deploy:notifications` first: the Worker binds to its new `sendColdEmailCouncilNotification` method.
 4. `pnpm deploy:cold-emails`
