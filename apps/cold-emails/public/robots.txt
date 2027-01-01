@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://coldemails.hotmetalapp.com/sitemap.xml

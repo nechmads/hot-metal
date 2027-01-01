@@ -1,0 +1,71 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hotmetal-cold-emails",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  "assets": {
+    "binding": "ASSETS",
+    // The pages, whose headers the Worker decides (worker/index.ts). Anything that is no file reaches it too.
+    "run_worker_first": ["/", "/index.html", "/app", "/app.html", "/s/*", "/desk", "/owner", "/api/*"],
+  },
+
+  // Its own database, apart from hotmetal-data-layer's: anonymous visitors' drafts and who they write to.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hotmetal-cold-emails",
+      "database_id": "cbd41384-2e50-412c-8269-3606b1f7c036",
+      "migrations_dir": "migrations",
+    },
+  ],
+
+  "workflows": [
+    {
+      "name": "cold-email-council",
+      "binding": "COUNCIL",
+      "class_name": "CouncilWorkflow",
+    },
+  ],
+
+  "services": [
+    {
+      "binding": "NOTIFICATIONS",
+      "service": "hotmetal-notifications",
+      "entrypoint": "NotificationsService",
+    },
+  ],
+
+  "routes": [
+    {
+      "pattern": "coldemails.hotmetalapp.com",
+      "zone_name": "hotmetalapp.com",
+      "custom_domain": true,
+    },
+    // Keep this service ahead of publications-web's *.hotmetalapp.com/* route.
+    {
+      "pattern": "coldemails.hotmetalapp.com/*",
+      "zone_name": "hotmetalapp.com",
+    },
+  ],
+
+  "vars": {
+    "PUBLIC_URL": "https://coldemails.hotmetalapp.com",
+    "AXIOM_DATASET": "hotmetal-prod",
+    "LEADS_SPREADSHEET_ID": "1SaAv0kPfCeSxYw_B7C_9YxdYNe8ZVwoEWV_hxJj6z4o",
+    // In any 24 hours. The budget counts what sessions really cost (council/models.json has the prices).
+    "DAILY_SESSIONS_PER_VISITOR": "8",
+    "DAILY_SESSIONS_PER_EMAIL": "8",
+    "DAILY_SESSIONS": "300",
+    "DAILY_BUDGET_USD": "60",
+  },
+
+  // Secrets (set via `wrangler secret put`):
+  // ANTHROPIC_API_KEY — the reviewers and the Council
+  // OPENAI_API_KEY, GOOGLE_GENERATIVE_AI_API_KEY — only if council/models.json or the *_MODEL variables name their models
+  // OWNER_KEY — typed at /owner to lift the daily limits for a browser and show it what runs cost
+  // AXIOM_TOKEN — Axiom ingest token for structured logging
+  // GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_PRIVATE_KEY — for the leads sheet
+}

@@ -263,6 +263,54 @@ export async function sendAnalysisReportEmail(
 	}
 }
 
+export interface ColdEmailCouncilEmailParams {
+	email: string
+	url: string
+	score: number | null
+	finished: boolean
+}
+
+/**
+ * Carries none of the visitor's own text: anyone can type anyone's address into a public tool, and this must not
+ * become a way to send strangers a message.
+ */
+export async function sendColdEmailCouncilEmail(
+	env: NotificationsEnv,
+	params: ColdEmailCouncilEmailParams,
+): Promise<void> {
+	const resend = getResend(env)
+	if (!resend) return
+
+	try {
+		const { error } = await resend.emails.send({
+			from: env.FROM_EMAIL,
+			to: params.email,
+			subject: params.finished ? 'The Council has read your cold email' : "The Council couldn't read your cold email",
+			text: [
+				'Hi,',
+				'',
+				params.finished ? 'Your review is ready:' : "Something went wrong on our side and none of the reviewers could finish. You can try again here:",
+				params.url,
+				...(params.score === null ? [] : ['', `Editorial score: ${params.score}/100. It says how the email holds up against the reviewers' rules, not how many replies it will get.`]),
+				'',
+				'Anyone with the link can read it, so share it only with people who may see the email.',
+				'',
+				"Didn't ask for this? Someone typed your address by mistake, and you can ignore it.",
+				'',
+				'— Hot Metal',
+				env.WEB_APP_URL,
+			].join('\n'),
+		})
+		if (error) throw new Error(error.message)
+		log().info('Sent cold email council email', { component: 'emails' })
+	} catch (err) {
+		log().error('Failed to send cold email council email', {
+			component: 'emails',
+			error: err instanceof Error ? err.message : String(err),
+		})
+	}
+}
+
 export async function sendPostPublishedEmail(
 	env: NotificationsEnv,
 	params: PostPublishedEmailParams,

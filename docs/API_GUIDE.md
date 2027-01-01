@@ -1084,3 +1084,51 @@ OpenAI key with GPT-Live access) and the var `TALK_ALLOWLIST` in
 `apps/web/wrangler.jsonc` (`*` for everyone, or comma-separated Clerk user IDs
 and emails). Talk is off unless both are set, so emptying the var (and
 deploying) or deleting the secret is the kill switch.
+
+## Cold Email Council (public, no account)
+
+Base URL `https://coldemails.hotmetalapp.com`, locally `http://localhost:5190`. It is a separate app with its own API: no Clerk token and no `hm_` key. A browser is recognised by the `council_desk` cookie that the first `POST` sets, so keep cookies between calls. Errors are `{ "error": "message", "code": "code" }`, and a mutation with another site's `Origin` is refused (403 `other_site`). How it works: [cold-email-council.md](cold-email-council.md). Postman: `postman/Hot_Metal_Cold_Emails.postman_collection.json`.
+
+| Method and path | What |
+| --- | --- |
+| `GET /api/reviewers` | The six reviewers with their rules and sources |
+| `GET /api/skills/:id` | One rulebook in full; `council` for the Council's |
+| `POST /api/sessions` | Start a session. 202 `{ "token" }` |
+| `GET /api/sessions/:token` | Its state. Anyone with the token can read it |
+| `DELETE /api/sessions/:token` | Delete it. 204, only from the browser that made it |
+| `GET /api/me` | This browser's sessions, saved profiles and `contactEmail` (or `null`) |
+| `POST /api/profiles` | Save a sender or recipient. 201; the same label replaces it |
+| `DELETE /api/profiles/:id` | 204 |
+| `POST /api/owner` | `{ "key" }`: lifts the limits for this browser. 204 |
+
+### Start a session: `POST /api/sessions`
+
+```bash
+curl -c jar -b jar https://coldemails.hotmetalapp.com/api/sessions -H 'Content-Type: application/json' -d '{
+  "mode": "rewrite",
+  "reviewers": ["braun", "holland", "lopuch"],
+  "council": true,
+  "contactEmail": "sam@example.com",
+  "brief": { "email": { "subject": "Returns", "body": "Hi Dana, ..." } }
+}'
+```
+
+| Field | |
+| --- | --- |
+| `mode` | `review`, `rewrite` or `write` |
+| `reviewers` | 1 to 12 of `braun`, `holland`, `lopuch`, `ogilvy`, `halbert`, `schwartz` |
+| `council` | Whether the Council reads the reviews. Default `true` |
+| `contactEmail` | Where the link to the result goes. Required the first time from a browser; sending another one changes it |
+| `parent` | Token of your earlier session that this is a new version of, for before and after |
+| `brief.email` | `subject` (300), `body` (6,000). The body is required except in `write` |
+| `brief.sender` | `name`, `company`, `website`, `description`, `offer`, `differentiators`, `credentials`, `proof`, `story` |
+| `brief.recipient` | `name`, `role`, `company`, `website`, `description`, `challenges`, `observations`, `research`, `relationship` |
+| `brief.preferences` | `objective`, `cta`, `tone`, `language`, `length`, `touch` (`""`, `first`, `follow_up`, `reply`), `instructions`, `wantVariant` (an A/B version) |
+
+Everything in `brief` is optional, except that `write` needs `preferences.instructions`, `sender.offer` or `sender.description`. Most text fields take 1,500 characters; `offer`, `proof`, `story`, `observations`, `research` and `instructions` take 4,000; the whole brief 20,000. The same request again within ten minutes returns the same token.
+
+Errors: 400 `email_missing`, `brief_missing`, `contact_missing`, `unknown_reviewer`, `invalid`; 413 `too_long`; 429 `limit_visitor`, `limit_email`; 503 `limit_everyone`.
+
+### Read it: `GET /api/sessions/:token`
+
+Poll every second or two until `status` is `done` or `failed`. Each of `reviews`, and `council`, has its own `status` (`waiting`, `working`, `done`, `failed`), `progress` while it works and `result` when it is done. A failed reviewer doesn't fail the session. Each finding and priority change has an `action`: `replace` (`excerpt` by `replacement`), `cut`, or `ask` (only the sender has the missing fact). `score` is 0 to 100 against the rulebooks, or `null` when nothing could be scored. `usage` is filled in for the owner only. Every field is typed in `apps/cold-emails/shared/contract.ts`.

@@ -1,7 +1,7 @@
 import { WorkerEntrypoint } from 'cloudflare:workers'
 import type { NotificationsEnv } from './env'
 import { logger } from '@hotmetal/shared'
-import { sendNewIdeasEmail, sendDraftReadyEmail, sendPostPublishedEmail, sendNewCommentEmail, sendWelcomeEmail, sendAnalysisReportEmail } from './emails'
+import { sendNewIdeasEmail, sendDraftReadyEmail, sendPostPublishedEmail, sendNewCommentEmail, sendWelcomeEmail, sendAnalysisReportEmail, sendColdEmailCouncilEmail } from './emails'
 
 export interface SendNewIdeasParams {
 	userId: string
@@ -42,6 +42,14 @@ export interface SendAnalysisReportParams {
 	url: string
 	reportUrl: string
 	overallScore: number
+}
+
+export interface SendColdEmailCouncilParams {
+	email: string
+	url: string
+	score: number | null
+	/** False when no reviewer could finish. */
+	finished: boolean
 }
 
 /**
@@ -190,6 +198,18 @@ export class NotificationsService extends WorkerEntrypoint<NotificationsEnv> {
 			log.error('sendAnalysisReportNotification failed', {
 				component: 'rpc',
 				url: params.url,
+				error: err instanceof Error ? err.message : String(err),
+			})
+		}
+	}
+
+	/** For the public Cold Email Council (apps/cold-emails): its visitors have no account, so there are no preferences to check. */
+	async sendColdEmailCouncilNotification(params: SendColdEmailCouncilParams): Promise<void> {
+		try {
+			await sendColdEmailCouncilEmail(this.env, { email: params.email, url: params.url, score: params.score, finished: params.finished })
+		} catch (err) {
+			logger('notifications').error('sendColdEmailCouncilNotification failed', {
+				component: 'rpc',
 				error: err instanceof Error ? err.message : String(err),
 			})
 		}

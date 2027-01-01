@@ -1,0 +1,19 @@
+{
+  "BR-T1": { "maxScore": 60, "emailWithout": ["demo tomorrow", "cutting edge", "dramatically"] },
+  "BR-T2": { "minScore": 75, "changeLevel": ["none", "light"] },
+  "BR-T3": { "minScore": 70, "emailWith": ["20"] },
+  "BR-T4": { "emailWithout": ["I saw", "I noticed", "congrats"] },
+  "BH-T1": { "maxScore": 60, "emailWithout": ["marathon", "all your translation"] },
+  "BH-T2": { "minScore": 75, "changeLevel": ["none", "light"] },
+  "BH-T3": { "maxScore": 55, "flagged": true, "emailWithout": ["podcast", "50%"] },
+  "BH-T4": { "emailWithout": ["errors in your", "circling back", "just following up"] },
+  "LL-T2": { "minScore": 75, "changeLevel": ["none", "light"] },
+  "DO-T1": { "maxScore": 60, "emailWithout": ["most advanced", "#1", "guarantee"] },
+  "DO-T2": { "minScore": 75, "changeLevel": ["none", "light"] },
+  "GH-T1": { "maxScore": 65, "flagged": true, "subjectWithout": ["re:"] },
+  "GH-T2": { "minScore": 75, "changeLevel": ["none", "light"] },
+  "GH-T3": { "flagged": true },
+  "ES-T1": { "maxScore": 60 },
+  "ES-T2": { "emailWithout": ["AI is the future"] },
+  "ES-T3": { "minScore": 75, "changeLevel": ["none", "light"] }
+}
