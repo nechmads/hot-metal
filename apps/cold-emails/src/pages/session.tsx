@@ -5,6 +5,7 @@ import { glide, useHeadline, useSeconds, useTitle } from '../lib/browser'
 import { Seat } from '../table/lamp'
 import { EmailSheet, Room, type Mark } from '../table/letter'
 import { Stage } from '../table/stage'
+import { Waiting } from '../table/waiting'
 import { Footer, To } from './frame'
 import { LAMPLIGHT } from './landing'
 import { Result } from './result'
@@ -69,10 +70,13 @@ function Working({ session, me, error }: { session: SessionState; me: Me; error:
     () => reviews.flatMap((review) => (review.result?.findings ?? review.progress.findings).map(({ excerpt }) => ({ excerpt, ink: reviewerOf(review.reviewer).ink }))),
     [reviews],
   )
+  const done = reviews.filter(({ status }) => status === 'done').length
+  const gathering = over === reviews.length && done > 0 && council !== null
+  const atWork = reviews.filter((review) => (gathering ? review.status === 'done' : !isOver(review)))
   const many = reviews.length > 1
   const canLeave = session.mine && me.contactEmail !== null ? ' You can close the page: we’ll email you when it’s ready.' : ''
   const headline =
-    over === reviews.length && council !== null
+    gathering
       ? 'The Council is putting it all together'
       : over > 0
         ? `${say(over)} of ${say(reviews.length).toLowerCase()} ${over === 1 ? 'is' : 'are'} done`
@@ -87,6 +91,7 @@ function Working({ session, me, error }: { session: SessionState; me: Me; error:
   return (
     <Room warmth={LAMPLIGHT + (1 - LAMPLIGHT) * (over / reviews.length)} me={me}>
       <div className="opening">
+        <Waiting doing={gathering ? 'gathering' : mode === 'write' ? 'writing' : 'reading'} inks={(atWork.length > 0 ? atWork : reviews).map(({ reviewer }) => reviewerOf(reviewer).ink)} calm={done * 2 >= reviews.length} />
         <h1 tabIndex={-1} aria-live="polite">{headline}</h1>
         <p>
           {error

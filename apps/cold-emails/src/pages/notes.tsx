@@ -4,7 +4,7 @@ import { reviewerOf, reviewers, useRulebooks } from '../lib/api'
 import { useCopy } from '../lib/browser'
 
 /** What can be done with a suggestion: its words may not be in the email, or not any more. */
-export type Fix = { state: 'none' } | { state: 'done' } | { state: 'open'; show: () => void; apply: () => void }
+export type Fix = { state: 'none' } | { state: 'done'; show?: () => void; undo?: () => void } | { state: 'open'; show: () => void; apply: () => void }
 
 export type FixFor = (change: Pick<Finding, 'excerpt' | 'action' | 'replacement'>) => Fix
 
@@ -47,7 +47,21 @@ function Change({ title, level, excerpt, reason, suggestion, action, replacement
             {action === 'cut' ? 'Cut it' : 'Use this'}
           </button>
         )}
-        {fix.state === 'done' && <span className="applied">Changed</span>}
+        {fix.state === 'done' && (
+          <>
+            <span className="applied">Changed</span>
+            {fix.show && (
+              <button type="button" className="quiet" onClick={fix.show}>
+                See it
+              </button>
+            )}
+            {fix.undo && (
+              <button type="button" className="quiet" onClick={fix.undo}>
+                Undo
+              </button>
+            )}
+          </>
+        )}
         {replacement !== '' && (
           <button type="button" className="quiet" onClick={() => copy(replacement, 'it')}>
             {copied ? 'Copied' : 'Copy'}

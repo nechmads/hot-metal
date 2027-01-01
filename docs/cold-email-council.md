@@ -5,7 +5,7 @@ A public tool at `coldemails.hotmetalapp.com` (`apps/cold-emails`). A visitor pa
 ## How it works
 
 1. `POST /api/sessions` checks the request, the daily limits and the budget, then starts a **Cloudflare Workflow** (`worker/workflow.ts`). The visitor can close the page.
-2. Each reviewer is one model call in a step of its own, all in parallel, retried once. What they have marked so far is written to D1, and the page polls it, so the lamps and the pen marks show real progress.
+2. Each reviewer is one model call in a step of its own, all in parallel, retried once. What they have marked so far is written to D1, and the page polls it, so the lamps and the pen marks show real progress. The envelope in the header (`src/table/waiting.tsx`) keeps moving between polls, in the colours of the reviewers still at work.
 3. The Council is one call, after them. It gets their results, the email, and which reviewers failed. A failed reviewer never stops the session.
 4. The result stays at `/s/<token>`. We email the link, without any of the visitor's text in it, also when nobody could finish.
 

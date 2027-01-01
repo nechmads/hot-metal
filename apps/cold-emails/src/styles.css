@@ -149,6 +149,173 @@ h1:focus,
   margin-top: 26px;
 }
 
+/* ── While they read ──────────────────────────────────────── */
+
+.waiting {
+  display: block;
+  width: clamp(190px, 21vw, 264px);
+  margin: 0 auto 14px;
+  overflow: visible;
+  filter: drop-shadow(0 12px 10px rgb(0 0 20 / 0.35));
+}
+/* The glass, the eyes and the pencil share one rhythm: there and back. */
+.waiting {
+  --there-and-back: 3.6s ease-in-out infinite;
+}
+.envelope {
+  transform-origin: 130px 126px;
+  animation: waiting-sway 1.8s ease-in-out infinite alternate;
+}
+.tool {
+  animation: waiting-pass var(--there-and-back);
+}
+.is-writing .tool {
+  animation-name: waiting-write;
+}
+.pencil {
+  animation: waiting-jot 0.24s ease-in-out infinite alternate;
+}
+.scribble {
+  stroke-dasharray: 1 1;
+  animation: waiting-scribble var(--there-and-back);
+}
+.pupil {
+  animation: waiting-look var(--there-and-back);
+}
+.eye {
+  animation: waiting-blink 3.6s infinite;
+}
+.eye.is-left {
+  transform-origin: 104px 86px;
+}
+.eye.is-right {
+  transform-origin: 156px 86px;
+}
+.is-reading .eye.is-left {
+  animation: waiting-magnify var(--there-and-back);
+}
+.is-reading .eye.is-right {
+  animation: waiting-magnify var(--there-and-back);
+  animation-delay: -1.8s;
+}
+.is-gathering .envelope {
+  animation: waiting-hop 0.6s ease-in-out infinite alternate;
+}
+.is-gathering .pupil {
+  animation: none;
+  transform: translateY(-4px);
+}
+.slip {
+  opacity: 0;
+  transform-origin: 130px 32px;
+  animation: waiting-drop 3s linear infinite;
+  animation-delay: calc(var(--wait) * -3s);
+}
+@keyframes waiting-sway {
+  from {
+    transform: rotate(-2.5deg);
+  }
+  to {
+    transform: rotate(2.5deg);
+  }
+}
+@keyframes waiting-hop {
+  to {
+    transform: translateY(-5px) scale(1.02, 0.98);
+  }
+}
+@keyframes waiting-pass {
+  25% {
+    transform: translate(26px, -12px);
+  }
+  50% {
+    transform: translate(52px, 0);
+  }
+  75% {
+    transform: translate(26px, 10px);
+  }
+}
+@keyframes waiting-write {
+  50%,
+  70% {
+    transform: translateX(80px);
+  }
+}
+@keyframes waiting-scribble {
+  from {
+    stroke-dashoffset: 1;
+  }
+  50%,
+  70% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  85%,
+  to {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes waiting-jot {
+  to {
+    transform: translateY(-4px);
+  }
+}
+@keyframes waiting-look {
+  from,
+  to {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+}
+@keyframes waiting-magnify {
+  from,
+  to {
+    transform: scale(1.5);
+  }
+  25%,
+  75% {
+    transform: none;
+  }
+  /* The eye that isn't looked through blinks. */
+  47%,
+  53% {
+    transform: none;
+  }
+  50% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes waiting-blink {
+  from,
+  92%,
+  to {
+    transform: none;
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes waiting-drop {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--from) * 130px), 10px) rotate(calc(var(--from) * 40deg));
+  }
+  15% {
+    opacity: 1;
+  }
+  55% {
+    transform: translate(calc(var(--from) * 30px), -22px) rotate(calc(var(--from) * -8deg));
+  }
+  75%,
+  to {
+    opacity: 1;
+    transform: translateY(46px);
+  }
+}
+
 /* ── The table ────────────────────────────────────────────── */
 
 .table {
@@ -824,8 +991,6 @@ ins {
   font-size: 0.9375rem;
 }
 .paper {
-  position: sticky;
-  top: 16px;
   min-width: 0;
 }
 .sheet-tabs {
@@ -899,9 +1064,6 @@ ins {
 .desk.is-comparing {
   grid-template-columns: 148px minmax(0, 1fr);
 }
-.desk.is-comparing .paper {
-  position: static;
-}
 .desk.is-comparing .notes {
   grid-column: 2;
 }
@@ -965,7 +1127,7 @@ ins {
   padding-top: 22px;
   border-top: 1px solid var(--line);
 }
-.change.is-done {
+.change.is-done > :not(.change-foot) {
   opacity: 0.72;
 }
 .change h3 + p {
@@ -1352,9 +1514,6 @@ p.slips {
   .desk.is-comparing .notes {
     grid-column: 1;
   }
-  .paper {
-    position: static;
-  }
   .pair,
   .answers dl,
   .fields {
@@ -1411,5 +1570,9 @@ p.slips {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .slip {
+    opacity: 1;
+    transform: translate(calc((var(--wait) - 0.42) * 150px), -4px);
   }
 }

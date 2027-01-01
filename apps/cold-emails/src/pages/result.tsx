@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { CouncilResult, Email, ExpertResult, Me, ReviewState, SessionState } from '../../shared/contract'
 import { diffWords, locate, replaceQuote, type DiffPart } from '../../shared/text'
 import { navigate, reviewerOf, reviewers } from '../lib/api'
@@ -88,21 +89,31 @@ export function Result({ session, me }: { session: SessionState; me: Me }) {
       else if (mode !== 'write' && id !== null) setOpen('yours')
     })
 
+  const last = undo.at(-1)
+  /** The email can be far up the page from the note about it. */
+  const showWords = (words: string) => {
+    flushSync(() => {
+      setOpen(noted)
+      setComparing(false)
+      setPointed(words)
+    })
+    letter.current?.querySelector('mark.is-strong')?.scrollIntoView({ block: 'center', behavior: prefersLessMotion() ? 'auto' : 'smooth' })
+  }
+
   const fixFor: FixFor = ({ excerpt, action, replacement }) => {
     const fix = JSON.stringify([noted, excerpt, action, replacement])
     const now = emailOn(noted)
     if (excerpt === '' || locate(original(noted), excerpt) === null) return { state: 'none' }
     const at = locate(now, excerpt)
     // The quoted words can still be there after a fix: in what replaced them, or a second time.
-    if (at === null || (action === 'replace' && applied.includes(fix) && locate(now, replacement) !== null)) return { state: 'done' }
+    const isIn = action === 'replace' && applied.includes(fix) && locate(now, replacement) !== null
+    if (at === null || isIn) {
+      const wasLast = last !== undefined && applied.at(-1) === fix && last.applied.length < applied.length
+      return { state: 'done', show: isIn ? () => showWords(replacement) : undefined, undo: wasLast ? () => stepBack(last) : undefined }
+    }
     return {
       state: 'open',
-      show: () => {
-        setOpen(noted)
-        setComparing(false)
-        setPointed(excerpt)
-        letter.current?.scrollIntoView({ block: 'nearest', behavior: prefersLessMotion() ? 'auto' : 'smooth' })
-      },
+      show: () => showWords(excerpt),
       apply: () => {
         const text = replaceQuote(now[at.field], excerpt, replacement)
         if (text === null) return
@@ -123,7 +134,6 @@ export function Result({ session, me }: { session: SessionState; me: Me }) {
 
   const changed = (id: string) => edits[id] !== undefined && (edits[id].subject !== original(id).subject || edits[id].body !== original(id).body)
   const canCompare = mode !== 'write' && (open !== 'yours' || changed('yours'))
-  const last = undo.at(-1)
   const verdict = council?.result?.verdict ?? finished.find(({ reviewer }) => reviewer === selected)?.result?.assessment ?? finished[0]?.result?.assessment
   const subjects = selected === null ? (council?.result?.alternativeSubjects ?? []) : (review?.result?.alternatives.map(({ subject }) => subject) ?? [])
 
