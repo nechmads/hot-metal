@@ -7,11 +7,5 @@
     { "id": "halbert", "skill": "cold-email-halbert", "name": "Gary Halbert", "plate": "Halbert", "lens": "One person writing to another", "ink": "#2743d9" },
     { "id": "schwartz", "skill": "cold-email-schwartz", "name": "Eugene Schwartz", "plate": "Schwartz", "lens": "What the buyer already wants", "ink": "#6a3fd0" }
   ],
-  "council": { "skill": "cold-email-council" },
-  "presets": [
-    { "id": "full", "name": "Full Council", "reviewers": ["braun", "holland", "lopuch", "ogilvy", "halbert", "schwartz"] },
-    { "id": "quick", "name": "Quick review", "reviewers": ["braun", "holland", "lopuch"] },
-    { "id": "founder", "name": "Founder-led", "reviewers": ["braun", "halbert", "holland"] },
-    { "id": "persuasive", "name": "Persuasive copy", "reviewers": ["ogilvy", "schwartz", "halbert"] }
-  ]
+  "council": { "skill": "cold-email-council" }
 }

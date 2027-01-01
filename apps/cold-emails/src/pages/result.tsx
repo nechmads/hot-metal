@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import type { CouncilResult, Email, ExpertResult, Me, ReviewState, SessionState } from '../../shared/contract'
 import { diffWords, locate, replaceQuote, type DiffPart } from '../../shared/text'
-import { api, messageOf, navigate, reviewerOf, reviewers } from '../lib/api'
-import { glide, keep, useCopy } from '../lib/browser'
+import { navigate, reviewerOf, reviewers } from '../lib/api'
+import { glide, keep, prefersLessMotion, showFromTop, useCopy } from '../lib/browser'
 import { tooLong } from '../lib/draft'
 import { Seat } from '../table/lamp'
 import { EmailSheet, Room, type Mark } from '../table/letter'
@@ -54,6 +54,7 @@ export function Result({ session, me }: { session: SessionState; me: Me }) {
   const [comparing, setComparing] = useState(false)
   const [pointed, setPointed] = useState('')
   const letter = useRef<HTMLDivElement>(null)
+  const notes = useRef<HTMLDivElement>(null)
 
   const original = (id: string): Email => sheets.find((sheet) => sheet.id === id)?.email ?? session.brief.email
   const emailOn = (id: string): Email => edits[id] ?? original(id)
@@ -78,13 +79,14 @@ export function Result({ session, me }: { session: SessionState; me: Me }) {
   /** The email these notes are about: theirs, or in a session that wrote one, the one that was written. */
   const noted = mode === 'write' ? (selected ?? 'council') : 'yours'
 
-  const select = (id: string | null) => {
-    setSelected(id)
-    setPointed('')
-    const theirs = id === null ? 'council' : id
-    if (mode === 'write' && sheets.some((sheet) => sheet.id === theirs)) setOpen(theirs)
-    else if (mode !== 'write' && id !== null) setOpen('yours')
-  }
+  const select = (id: string | null) =>
+    showFromTop(notes, () => {
+      setSelected(id)
+      setPointed('')
+      const theirs = id === null ? 'council' : id
+      if (mode === 'write' && sheets.some((sheet) => sheet.id === theirs)) setOpen(theirs)
+      else if (mode !== 'write' && id !== null) setOpen('yours')
+    })
 
   const fixFor: FixFor = ({ excerpt, action, replacement }) => {
     const fix = JSON.stringify([noted, excerpt, action, replacement])
@@ -99,7 +101,7 @@ export function Result({ session, me }: { session: SessionState; me: Me }) {
         setOpen(noted)
         setComparing(false)
         setPointed(excerpt)
-        letter.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        letter.current?.scrollIntoView({ block: 'nearest', behavior: prefersLessMotion() ? 'auto' : 'smooth' })
       },
       apply: () => {
         const text = replaceQuote(now[at.field], excerpt, replacement)
@@ -206,7 +208,7 @@ export function Result({ session, me }: { session: SessionState; me: Me }) {
             <Again session={session} me={me} email={current} changed={open !== 'yours' || changed('yours')} />
           </div>
 
-          <div className="notes">
+          <div className="notes" ref={notes} tabIndex={-1}>
             {review?.result ? (
               <ReviewerNotes key={review.reviewer} review={review as ReviewState<ExpertResult> & { result: ExpertResult }} fixFor={fixFor} />
             ) : council?.result ? (
@@ -219,7 +221,6 @@ export function Result({ session, me }: { session: SessionState; me: Me }) {
       </Room>
       <div className="below">
         <HotMetal />
-        <Made session={session} />
       </div>
     </>
   )
@@ -257,7 +258,7 @@ function Compare({ from, to, label }: { from: Email; to: Email; label: string })
     <div className="pair">
       {(['added', 'removed'] as const).map((hide) => (
         <div className="letter" key={hide}>
-          <h2>{hide === 'added' ? 'What you put on the table' : label === 'Yours' ? 'Yours now' : label}</h2>
+          <h2>{hide === 'added' ? 'Your original' : label === 'Yours' ? 'Yours now' : label}</h2>
           <div className="email is-plain">
             <p>
               <b>{side(subject, hide)}</b>
@@ -276,71 +277,16 @@ function Again({ session, me, email, changed }: { session: SessionState; me: Me;
   const { busy, error, start } = useStart((token) => glide(() => navigate(`/s/${token}`)))
   const long = tooLong('review', { ...session.brief, email })
   const send = () =>
-    void start({ mode: 'review', reviewers: session.reviews.map(({ reviewer }) => reviewer), council: session.council !== null, brief: { ...session.brief, email } }, contact, session.mine ? session.token : undefined)
+    void start({ mode: 'review', reviewers: session.reviews.map(({ reviewer }) => reviewer), brief: { ...session.brief, email } }, contact, session.mine ? session.token : undefined)
   return (
     <form className="again" onSubmit={onSubmit(send)}>
       {changed && <ContactField me={me} value={contact} onChange={setContact} />}
       <button className="primary" disabled={busy || !changed || long !== '' || email.body.trim() === ''}>
-        {busy ? 'Putting it back…' : 'Put this version on the table'}
+        {busy ? 'Sending…' : 'Test this version'}
       </button>
       <p>{changed ? `The same reviewers read it fresh${session.mine ? ', and you see both scores' : ''}.` : 'Change something first, or pick another version.'}</p>
       <TooLong text={long} />
       <p role="alert">{error}</p>
     </form>
-  )
-}
-
-function Made({ session }: { session: SessionState }) {
-  const [error, setError] = useState('')
-  const all = [...session.reviews, ...(session.council === null ? [] : [session.council])]
-  const money = (microUsd: number | null | undefined) => (microUsd == null ? 'no price set' : `$${(microUsd / 1_000_000).toFixed(3)}`)
-  async function remove() {
-    if (!window.confirm('Delete this review and every version of the email in it? This can’t be undone.')) return
-    try {
-      await api.deleteSession(session.token)
-      navigate('/')
-    } catch (reason) {
-      setError(messageOf(reason))
-    }
-  }
-  return (
-    <details className="made">
-      <summary>How this was made</summary>
-      <table>
-        <thead>
-          <tr>
-            <th>Reader</th>
-            <th>Rulebook</th>
-            <th>Model</th>
-            <th>Time</th>
-            {session.usage && <th>Tokens in, out, cached</th>}
-            {session.usage && <th>Cost</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {all.map((review) => (
-            <tr key={review.reviewer}>
-              <td>{review.reviewer === 'council' ? 'The Council' : reviewerOf(review.reviewer).name}</td>
-              <td>{review.skillVersion}</td>
-              <td>{review.model.replace(/^\w+:/, '')}</td>
-              <td>{review.durationMs === null ? '–' : `${Math.round(review.durationMs / 1_000)}s`}</td>
-              {session.usage && <td>{review.usage ? `${review.usage.inputTokens}, ${review.usage.outputTokens}, ${review.usage.cacheReadTokens}` : '–'}</td>}
-              {session.usage && <td>{review.usage ? money(review.usage.costMicroUsd) : '–'}</td>}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p>
-        {session.finishedAt !== null && `${Math.round((session.finishedAt - session.createdAt) / 1_000)} seconds in all. `}
-        {session.usage && `${money(session.usage.costMicroUsd)} in all, failed calls included. `}
-        The scores are worked out from each rule’s result, not chosen by the model.
-      </p>
-      {session.mine && (
-        <button type="button" className="quiet" onClick={() => void remove()}>
-          Delete this review
-        </button>
-      )}
-      <p role="alert">{error}</p>
-    </details>
   )
 }

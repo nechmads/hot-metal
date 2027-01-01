@@ -4,7 +4,6 @@ import type { ApiError, Me, Profile, ProfileInput, ReviewerInfo, Rule, SessionSt
 import { keep } from './browser'
 
 export const reviewers: readonly ReviewerInfo[] = registry.reviewers
-export const presets = registry.presets
 export const reviewerOf = (id: string): ReviewerInfo => reviewers.find((reviewer) => reviewer.id === id) ?? { id, name: id, plate: id, lens: '', ink: '#16204a' }
 
 export class RequestError extends Error {

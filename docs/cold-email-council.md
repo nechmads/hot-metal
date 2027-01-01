@@ -12,7 +12,7 @@ A public tool at `coldemails.hotmetalapp.com` (`apps/cold-emails`). A visitor pa
 | Where | What |
 | --- | --- |
 | `council/skills/*.md` | The rulebooks. The source of every rule, weight and source link |
-| `council/registry.json` | Who the reviewers are, and the presets |
+| `council/registry.json` | Who the reviewers are |
 | `council/models.json` | Models, effort, output limits, prices |
 | `council/prompts/` | How a skill file is put to work, for a reviewer and for the Council |
 | `council/evals/` | The 24 regression scenarios and what is checked in each |
@@ -49,7 +49,7 @@ pnpm dev:cold-emails                                              # http://local
 
 Without a login to the right Cloudflare account, Vite asks which one to use; `CLOUDFLARE_ACCOUNT_ID` answers it. The notifications service isn't needed: without it, the result email is skipped and logged.
 
-`http://localhost:5190/owner#local-owner` lifts the limits for your browser and shows what runs cost.
+`http://localhost:5190/owner#local-owner` lifts the limits for your browser. What a run cost is in `usage` of `GET /api/sessions/:token`, for the owner only.
 
 ### Tests and evals
 
@@ -72,7 +72,7 @@ Each prints score, time and cost, and saves everything written to `council/evals
 | Variable | Kind | What |
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | secret | The reviewers and the Council |
-| `OWNER_KEY` | secret | Opened at `/owner#<key>`: no limits, costs shown |
+| `OWNER_KEY` | secret | Opened at `/owner#<key>`: no limits, and costs in the API |
 | `OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY` | secret | Only if their models are chosen |
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY` | secret | Writes new addresses to the leads sheet |
 | `AXIOM_TOKEN` | secret | Logging |
@@ -104,6 +104,8 @@ Then run the evals.
 
 ## Decisions
 
+- **One form, read from top to bottom:** the email, optional context, where the result goes, one button. Everyone reads and the Council always answers. Clicking a lamp leaves a reviewer out, and a link under the form switches to writing from scratch. Earlier versions had presets, three modes, three context cards and a Council checkbox around the email, and nobody could tell how they belonged together.
+- **Testing always runs as `rewrite`**, so the result has a score and a better version. `review` is for testing an edited version again, and for the API. It costs less.
 - **The landing is prerendered**, so it is there before its script. Until the script runs, the button is disabled (a plain form would put the email in the address bar), and text typed early is carried over (`src/main.tsx`).
 - **Nothing is cut silently.** Text over a limit stays as it is, and the page says by how much.
 - **Its own Worker and database**, not part of `apps/web`. Anonymous drafts stay apart from customers' data, and a traffic spike or a spent budget here can't touch the product.

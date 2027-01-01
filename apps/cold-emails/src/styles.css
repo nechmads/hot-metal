@@ -8,14 +8,13 @@
 :root {
   --night: #16204a;
   --paper: #fffdf4;
-  --paper-2: #f4efdd;
   --line: #d9d2ba;
   --soft: #555b78;
   --lamplight: #ffb62e;
   --bad: #b3261e;
   --good: #0b6b47;
   --text: 'Schibsted Grotesk Variable', system-ui, sans-serif;
-  --display: 'Climate Crisis Variable', 'Arial Black', sans-serif;
+  --display: 'Gabarito Variable', 'Schibsted Grotesk Variable', system-ui, sans-serif;
   color: var(--night);
   font: 400 1.0625rem/1.5 var(--text);
   -webkit-text-size-adjust: 100%;
@@ -37,9 +36,7 @@ p,
 ul,
 ol,
 dl,
-dd,
-blockquote,
-fieldset {
+dd {
   margin: 0;
   padding: 0;
   border: 0;
@@ -72,7 +69,8 @@ a {
   outline: 3px solid var(--lamplight);
   outline-offset: 3px;
 }
-h1:focus {
+h1:focus,
+.notes:focus {
   outline: none;
 }
 .desk :focus-visible {
@@ -137,25 +135,18 @@ h1:focus {
   text-align: center;
 }
 .opening h1 {
-  font: 400 clamp(2rem, 5.7vw, 5.1rem) / 1.02 var(--display);
-  font-variation-settings: 'YEAR' 1979;
+  font: 800 clamp(2.25rem, 5.4vw, 4.5rem) / 1.04 var(--display);
+  letter-spacing: -0.015em;
   text-wrap: balance;
-}
-.melts {
-  color: #9bd6ff;
-  font-variation-settings: 'YEAR' calc(1979 + 71 * min(1, var(--warmth) * 3.6));
 }
 .opening p {
   max-width: 62ch;
   margin: 22px auto 0;
   font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 .opening .primary {
   margin-top: 26px;
-}
-.opening.is-working h1 {
-  font-size: clamp(1.8rem, 4.4vw, 3.9rem);
 }
 
 /* ── The table ────────────────────────────────────────────── */
@@ -453,38 +444,6 @@ ins {
   background: #cdeed8;
 }
 
-.modes {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-}
-.modes label {
-  cursor: pointer;
-}
-.modes input {
-  position: absolute;
-  opacity: 0;
-}
-.modes span {
-  display: block;
-  padding: 13px 8px 12px;
-  text-align: center;
-  background: var(--paper-2);
-  border-bottom: 1px solid var(--line);
-  color: var(--soft);
-}
-.modes label + label span {
-  border-left: 1px solid var(--line);
-}
-.modes input:checked + span {
-  background: var(--paper);
-  border-bottom-color: transparent;
-  color: var(--night);
-  font-weight: 650;
-}
-.modes input:focus-visible + span {
-  outline: 3px solid #2743d9;
-  outline-offset: -3px;
-}
 .asks {
   display: grid;
   gap: 18px;
@@ -509,80 +468,40 @@ ins {
   border-color: var(--night);
   outline: none;
 }
-.try {
-  padding: 0 clamp(18px, 3.4vw, 36px) 24px;
-}
-.try button {
+.link {
   text-decoration: underline;
   text-underline-offset: 0.2em;
   font-weight: 650;
 }
-
-.presets {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin-bottom: 16px;
+.asks .link {
+  justify-self: start;
 }
-.presets button {
-  padding: 8px 14px;
-  border-radius: 99px;
-  color: #fff;
-  background: rgb(10 20 64 / 0.55);
+.context {
+  border-top: 1px solid var(--line);
 }
-.presets button:hover {
-  background: rgb(10 20 64 / 0.78);
-}
-.presets button[aria-pressed='true'] {
-  background: var(--paper);
-  color: var(--night);
+.context summary {
+  padding: 16px clamp(18px, 3.4vw, 36px);
+  cursor: pointer;
   font-weight: 650;
 }
-
-/* The index cards stick out from under the letter. */
-.cards {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  padding: 0 14px;
+.context .asks {
+  padding-top: 6px;
 }
-.cards button {
-  min-width: 0;
-  padding: 14px 14px 12px;
-  text-align: left;
-  background: linear-gradient(rgb(0 0 20 / 0.16), transparent 12px) #f6dfa4;
-  color: var(--night);
-  border-radius: 0 0 5px 5px;
-  box-shadow: 0 8px 14px -4px rgb(0 0 20 / 0.35);
-  transition: transform 0.2s;
-}
-.cards button:nth-child(2) {
-  background-color: #f9cdbd;
-}
-.cards button:nth-child(3) {
-  background-color: #c9dcf8;
-}
-.cards button:hover {
-  transform: translateY(5px);
-}
-.cards b,
-.cards span {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.cards span {
-  font-size: 0.9375rem;
+.other {
+  margin-top: 24px;
+  text-align: center;
+  font-size: 1.125rem;
 }
 
 .send {
   display: grid;
   gap: 14px;
-  justify-items: center;
-  margin-top: 26px;
-  color: var(--night);
+  padding: 22px clamp(18px, 3.4vw, 36px) 30px;
+  border-top: 1px solid var(--line);
+}
+.letter .contact {
+  max-width: none;
+  padding: 0;
 }
 .contact {
   width: 100%;
@@ -615,7 +534,7 @@ ins {
   text-underline-offset: 0.2em;
   font-weight: 650;
 }
-.is-over {
+.text .is-over {
   color: var(--bad);
   font-weight: 650;
 }
@@ -655,7 +574,7 @@ ins {
 }
 .send .primary {
   width: 100%;
-  max-width: 430px;
+  margin-top: 4px;
 }
 .check {
   display: flex;
@@ -670,11 +589,6 @@ ins {
   height: 19px;
   margin: 3px 0 0;
   accent-color: var(--night);
-}
-.send .check {
-  padding: 8px 16px;
-  border-radius: 99px;
-  background: rgb(255 253 244 / 0.86);
 }
 .room .too-long,
 .room [role='alert'] {
@@ -756,11 +670,19 @@ ins {
   font-size: 0.9375rem;
   color: var(--soft);
 }
+.card h3 {
+  font-size: 1.25rem;
+  margin-bottom: 12px;
+}
+.card section + section {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
 .card details {
   margin-top: 20px;
 }
-.card summary,
-.made summary {
+.card summary {
   cursor: pointer;
   font-weight: 650;
 }
@@ -845,11 +767,11 @@ ins {
   line-height: 1;
 }
 .score strong {
-  font: 400 clamp(4.2rem, 10vw, 8.4rem) / 0.95 var(--display);
+  font: 800 clamp(4.6rem, 11vw, 9.4rem) / 0.9 var(--display);
   color: var(--lamplight);
 }
 .score s {
-  font: 400 clamp(1.4rem, 2.6vw, 2.2rem) / 1 var(--display);
+  font: 700 clamp(1.6rem, 2.8vw, 2.5rem) / 1 var(--display);
   color: #a9c6ff;
   text-decoration-thickness: 3px;
 }
@@ -1222,7 +1144,7 @@ p.slips {
   text-decoration: none;
 }
 .slips strong {
-  font: 400 2.6rem/1 var(--display);
+  font: 800 3rem/1 var(--display);
 }
 .slips li a b {
   overflow-wrap: anywhere;
@@ -1257,31 +1179,6 @@ p.slips {
   margin-top: 12px;
   max-width: 62ch;
   font-size: 1.1875rem;
-}
-.below .pair {
-  margin-top: 30px;
-  gap: 24px;
-}
-.below .letter {
-  background: #fff;
-  box-shadow: 0 18px 44px -18px rgb(20 30 80 / 0.4);
-}
-.below blockquote {
-  margin-top: 30px;
-  padding-left: 20px;
-  border-left: 6px solid var(--lamplight);
-  max-width: 64ch;
-  font-size: 1.1875rem;
-}
-/* The pens run as the sample scrolls in. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .sample mark {
-      animation: draw linear both;
-      animation-timeline: view();
-      animation-range: entry 60% cover 42%;
-    }
-  }
 }
 .names {
   display: flex;
@@ -1332,23 +1229,6 @@ p.slips {
 }
 .hot-metal .primary {
   margin: 26px 0 16px;
-}
-.made {
-  margin-top: 56px;
-}
-.made table {
-  width: 100%;
-  margin: 16px 0;
-  border-collapse: collapse;
-}
-.made th,
-.made td {
-  padding: 8px 14px 8px 0;
-  text-align: left;
-  border-bottom: 1px solid var(--line);
-}
-.made .quiet {
-  margin-top: 16px;
 }
 .profiles li {
   display: flex;
@@ -1444,6 +1324,10 @@ p.slips {
   .seats .plate span {
     display: none;
   }
+  .seats .seat[aria-pressed='false'] .plate span {
+    display: block;
+    font-size: inherit;
+  }
   .light i {
     width: 420px;
     height: 420px;
@@ -1479,9 +1363,6 @@ p.slips {
   .rulebooks ol {
     columns: 1;
   }
-  .made {
-    overflow-x: auto;
-  }
 }
 @media (max-width: 520px) {
   .top,
@@ -1506,31 +1387,14 @@ p.slips {
     min-width: 0;
   }
   .seats .lamp {
-    width: 64px;
+    width: 54px;
+  }
+  .seats .plate {
+    padding-inline: 3px;
+    letter-spacing: -0.01em;
   }
   .middle {
     grid-row: 3;
-  }
-  .cards b,
-  .cards span {
-    white-space: normal;
-  }
-  .cards {
-    padding: 0 6px;
-    gap: 5px;
-  }
-  .cards button {
-    padding: 13px 8px 10px;
-  }
-  .cards b {
-    font-size: 0.9375rem;
-  }
-  .cards span {
-    font-size: 0.875rem;
-  }
-  .modes span {
-    padding-inline: 2px;
-    font-size: 0.9375rem;
   }
 }
 

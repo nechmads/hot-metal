@@ -1,27 +1,23 @@
 import { useEffect, useState } from 'react'
-import { MODES, type Mode } from '../../shared/contract'
-import { navigate, presets, reviewerOf, reviewers, useMe, useRulebooks } from '../lib/api'
+import type { Brief } from '../../shared/contract'
+import { navigate, reviewerOf, reviewers, useMe, useRulebooks } from '../lib/api'
 import { glide, keep, prefersLessMotion, useTitle } from '../lib/browser'
-import { examples, freshDraft, restoreDraft, tooLong, typedEarly, withEmail, withoutExample, type Draft } from '../lib/draft'
+import { freshDraft, restoreDraft, tooLong, typedEarly, type Draft } from '../lib/draft'
 import { Seat } from '../table/lamp'
 import { EmailSheet, Room } from '../table/letter'
 import { Stage } from '../table/stage'
 import { Footer, HotMetal } from './frame'
-import { CardDialog, CardTabs, ContactField, onSubmit, TooLong, useStart, type Card } from './start'
-import sample from './sample.json'
-
-const MODE_LABELS: Record<Mode, string> = { review: 'Review mine', rewrite: 'Rewrite mine', write: 'Write one' }
-const ACTIONS: Record<Mode, string> = { review: 'Review my email', rewrite: 'Review and rewrite it', write: 'Write my email' }
+import { ContactField, Context, DetailsDialog, onSubmit, Questions, TooLong, useStart } from './start'
 
 /** How much of the warmth is the lamps. The rest comes with the reviews. */
 export const LAMPLIGHT = 0.2
 
 export function Landing() {
-  useTitle('Free cold email review by six AI reviewers')
+  useTitle('Test your cold email against top advice')
   const { me, refresh } = useMe()
   const [draft, setDraft] = useState<Draft>(freshDraft)
   const [lit, setLit] = useState(0)
-  const [card, setCard] = useState<Card | null>(null)
+  const [details, setDetails] = useState(false)
   const [contact, setContact] = useState('')
   const { busy, error, start } = useStart((token) => {
     // The sender stays for the next email; what was for this one goes.
@@ -35,7 +31,7 @@ export function Landing() {
     const restored = restoreDraft(keep.get<Draft>('draft'))
     setDraft(restored)
     setContact(typedEarly.email)
-    Object.assign(typedEarly, { subject: '', body: '', email: '' })
+    for (const name of Object.keys(typedEarly) as (keyof typeof typedEarly)[]) typedEarly[name] = ''
     setReady(true)
   }, [])
 
@@ -52,25 +48,24 @@ export function Landing() {
     keep.set('draft', next)
   }
   const { mode, brief } = draft
-  const setBrief = (part: Partial<Draft['brief']>) => change({ ...draft, brief: { ...brief, ...part } })
+  const setBrief = (next: Brief) => change({ ...draft, brief: next })
   const isOn = (id: string) => draft.reviewers.includes(id) && reviewers.findIndex((reviewer) => reviewer.id === id) < lit
   const toggle = (id: string) => {
     const next = draft.reviewers.includes(id) ? draft.reviewers.filter((other) => other !== id) : reviewers.filter((reviewer) => reviewer.id === id || draft.reviewers.includes(reviewer.id)).map((reviewer) => reviewer.id)
     change({ ...draft, reviewers: next })
   }
   const long = tooLong(mode, brief)
-  const tryOne = ({ email, instructions }: (typeof examples)['bad']) => setBrief({ email, preferences: { ...brief.preferences, instructions, touch: 'first' } })
   const warmth = (reviewers.filter(({ id }) => isOn(id)).length / reviewers.length) * LAMPLIGHT
-  const isEmpty = brief.email.body === '' && brief.email.subject === ''
+  const writing = mode === 'write'
+  const count = draft.reviewers.length
+  const against = count === reviewers.length ? '' : count === 1 ? ` with ${reviewerOf(draft.reviewers[0]!).plate}` : ` with ${count} experts`
 
   return (
     <>
       <Room warmth={warmth} me={me}>
         <div className="opening">
-          <h1 tabIndex={-1}>
-            Put your <span className="melts">cold</span> email on the table
-          </h1>
-          <p>Six reviewers, each built from one expert’s published work, mark it up line by line. Then the Council settles the arguments and hands you the version to send.</p>
+          <h1 tabIndex={-1}>{writing ? 'Get a cold email built on top advice' : 'Test your cold email against top advice'}</h1>
+          <p>{writing ? 'Answer three questions, and get a cold email that follows the advice of the top experts in the field.' : 'See how your cold email stacks up against the advice of the top experts in the field.'}</p>
         </div>
 
         <form method="post" onSubmit={onSubmit(() => void start(draft, contact))}>
@@ -78,83 +73,39 @@ export function Landing() {
             on={isOn}
             seat={(reviewer) => {
               const chosen = draft.reviewers.includes(reviewer.id)
-              return <Seat key={reviewer.id} reviewer={reviewer} on={isOn(reviewer.id)} pressed={chosen} note={reviewer.lens} label={`${reviewer.name}: ${reviewer.lens}. ${chosen ? 'At the table' : 'Not asked'}`} onClick={() => toggle(reviewer.id)} />
+              return <Seat key={reviewer.id} reviewer={reviewer} name={reviewer.name} on={isOn(reviewer.id)} pressed={chosen} note={chosen ? reviewer.lens : 'Left out'} label={`${reviewer.name}: ${reviewer.lens}`} title={chosen ? `Leave ${reviewer.name} out` : `Bring ${reviewer.name} back`} onClick={() => toggle(reviewer.id)} />
             }}
           >
-            <div className="presets" role="group" aria-label="Who reads it">
-              {presets.map((preset) => (
-                <button type="button" key={preset.id} aria-pressed={preset.reviewers.length === draft.reviewers.length && preset.reviewers.every((id) => draft.reviewers.includes(id))} onClick={() => change({ ...draft, reviewers: reviewers.map(({ id }) => id).filter((id) => preset.reviewers.includes(id)) })}>
-                  {preset.name}
-                </button>
-              ))}
-            </div>
-
             <div className="letter" style={{ viewTransitionName: 'letter' }}>
-              <fieldset className="modes">
-                <legend className="sr-only">What you want</legend>
-                {MODES.map((option) => (
-                  <label key={option}>
-                    <input type="radio" name="mode" value={option} checked={mode === option} onChange={() => change({ ...draft, mode: option, brief: option === 'write' ? withoutExample(brief) : brief })} />
-                    <span>{MODE_LABELS[option]}</span>
-                  </label>
-                ))}
-              </fieldset>
-
-              {mode === 'write' ? (
-                <div className="asks">
-                  <label>
-                    What are you offering?
-                    <textarea rows={2} required value={brief.sender.offer} onChange={(event) => setBrief({ sender: { ...brief.sender, offer: event.target.value } })} />
-                  </label>
-                  <label>
-                    Who is it for, and what do you know about them?
-                    <textarea rows={3} value={brief.recipient.observations} onChange={(event) => setBrief({ recipient: { ...brief.recipient, observations: event.target.value } })} />
-                  </label>
-                  <label>
-                    What should they do next?
-                    <textarea rows={1} value={brief.preferences.objective} onChange={(event) => setBrief({ preferences: { ...brief.preferences, objective: event.target.value } })} />
-                  </label>
-                </div>
+              {writing ? (
+                <Questions brief={brief} onChange={setBrief} required onMore={() => setDetails(true)} />
               ) : (
                 <>
-                  <EmailSheet email={brief.email} onChange={(email) => change({ ...draft, brief: withEmail(brief, email) })} placeholder="Paste the email you’re about to send." />
-                  {isEmpty && (
-                    <p className="try">
-                      No email at hand? Try{' '}
-                      <button type="button" onClick={() => tryOne(examples.bad)}>
-                        a terrible one
-                      </button>{' '}
-                      or{' '}
-                      <button type="button" onClick={() => tryOne(examples.good)}>
-                        a good one
-                      </button>
-                    </p>
-                  )}
+                  <EmailSheet email={brief.email} onChange={(email) => setBrief({ ...brief, email })} placeholder="Paste your cold email here" />
+                  <Context brief={brief} onChange={setBrief} onMore={() => setDetails(true)} />
                 </>
               )}
+              <div className="send">
+                <ContactField me={me} value={contact} onChange={setContact} />
+                <button className="primary" disabled={!ready || busy || long !== '' || count === 0}>
+                  {count === 0 ? 'Choose at least one expert' : busy ? 'Sending…' : `${writing ? 'Write' : 'Test'} my email${against}`}
+                </button>
+                <TooLong text={long} />
+                <p role="alert">{error}</p>
+              </div>
             </div>
-
-            <CardTabs draft={draft} onOpen={setCard} />
-
-            <div className="send">
-              <ContactField me={me} value={contact} onChange={setContact} />
-              <button className="primary" disabled={!ready || busy || long !== '' || draft.reviewers.length === 0}>
-                {draft.reviewers.length === 0 ? 'Turn on a lamp first' : busy ? 'Putting it on the table…' : ACTIONS[mode]}
+            <p className="other">
+              {writing ? 'Already have an email?' : 'No email yet?'}{' '}
+              <button type="button" className="link" onClick={() => change({ ...draft, mode: writing ? 'rewrite' : 'write' })}>
+                {writing ? 'Test it' : 'Have one written for you'}
               </button>
-              <label className="check">
-                <input type="checkbox" checked={draft.council} onChange={(event) => change({ ...draft, council: event.target.checked })} />
-                Let the Council turn their notes into one answer
-              </label>
-              <TooLong text={long} />
-              <p role="alert">{error}</p>
-            </div>
+            </p>
           </Stage>
         </form>
-        {card !== null && <CardDialog card={card} draft={draft} me={me} onChange={change} onSaved={refresh} onClose={() => setCard(null)} />}
+        {details && <DetailsDialog draft={draft} me={me} onChange={change} onSaved={refresh} onClose={() => setDetails(false)} />}
       </Room>
 
       <div className="below">
-        <Sample />
         <Rulebooks />
         <section className="answers">
           <h2>Fair questions</h2>
@@ -173,7 +124,7 @@ export function Landing() {
             </div>
             <div>
               <dt>Where does my email go?</dt>
-              <dd>To the AI model that reviews it and into your own list on this site, so you can come back. Only people with the link can open a result, and you can delete it any time. Your address stays with Hot Metal.</dd>
+              <dd>To the AI model that reviews it and into your own list on this site, so you can come back. Only people with the link can open a result, and you can delete it from “Your emails” any time. Your address stays with Hot Metal.</dd>
             </div>
           </dl>
         </section>
@@ -184,27 +135,6 @@ export function Landing() {
   )
 }
 
-const sampleMarks = sample.marks.map(({ reviewer, excerpt }) => ({ excerpt, ink: reviewerOf(reviewer).ink }))
-
-/** One real run, so that visitors see what comes back before they type anything. */
-function Sample() {
-  return (
-    <section className="sample">
-      <h2>What went in, and what came back</h2>
-      <p>We made up Dana and wrote a bad email on purpose. Each line under it is one reviewer’s pen, and the rewrite is the Council’s, word for word.</p>
-      <div className="pair">
-        <div className="letter">
-          <EmailSheet email={sample.before} marks={sampleMarks} />
-        </div>
-        <div className="letter">
-          <EmailSheet email={sample.after} />
-        </div>
-      </div>
-      <blockquote>{sample.verdict}</blockquote>
-    </section>
-  )
-}
-
 function Rulebooks() {
   const books = useRulebooks()
   const [open, setOpen] = useState(reviewers[0]!.id)
@@ -212,8 +142,8 @@ function Rulebooks() {
   const reviewer = reviewers.find(({ id }) => id === open)!
   return (
     <section className="rulebooks" style={{ '--ink': reviewer.ink } as React.CSSProperties}>
-      <h2>They don’t agree with each other. That’s the point.</h2>
-      <p>Each reviewer reads alone, with a rulebook of their own. Every rule is here, with where it came from.</p>
+      <h2>Where the advice comes from</h2>
+      <p>Each review follows a rulebook we built from one expert’s published work. Every rule is here, with its sources.</p>
       <div className="names" role="group" aria-label="Reviewers">
         {reviewers.map(({ id, name, ink }) => (
           <button type="button" key={id} aria-pressed={id === open} style={{ '--ink': ink } as React.CSSProperties} onClick={() => setOpen(id)}>

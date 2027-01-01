@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { LIMITS, type Me, type ProfileInput } from '../../shared/contract'
+import { LIMITS, type Brief, type Me, type ProfileInput } from '../../shared/contract'
 import { api, messageOf } from '../lib/api'
-import { recipientFields, senderFields, type Draft } from '../lib/draft'
+import { detailsIn, EMAIL_FIELDS, QUESTIONS, recipientFields, senderFields, type Draft } from '../lib/draft'
 
 /** Where the result goes. Asked once, then shown: a typo would send every later link to someone else. */
 export function ContactField({ me, value, onChange }: { me: Me; value: string; onChange: (value: string) => void }) {
@@ -44,26 +44,47 @@ export function TooLong({ text }: { text: string }) {
   )
 }
 
-export type Card = 'recipient' | 'sender' | 'preferences'
-
-const TITLES: Record<Card, string> = { recipient: 'Who it’s for', sender: 'Who you are', preferences: 'How you want it' }
-
-export function CardTabs({ draft, onOpen }: { draft: Draft; onOpen: (card: Card) => void }) {
-  const { sender, recipient, preferences } = draft.brief
-  const says: Record<Card, string> = {
-    recipient: [recipient.name, recipient.role, recipient.company].filter(Boolean).join(', ') || (recipient.observations ? 'Notes added' : 'Add who reads it'),
-    sender: [sender.name, sender.company].filter(Boolean).join(', ') || (sender.offer ? 'Offer added' : 'Add your offer'),
-    preferences: [preferences.objective, preferences.cta, preferences.tone].filter(Boolean).join(', ') || (preferences.instructions ? 'Notes added' : 'Add a goal or tone'),
-  }
+/** The three questions that help the reviewers most. Without an email they are all there is to go by. */
+export function Questions({ brief, onChange, required = false, onMore }: { brief: Brief; onChange: (brief: Brief) => void; required?: boolean; onMore: () => void }) {
+  const { sender, recipient, preferences } = brief
+  const details = detailsIn(brief)
   return (
-    <div className="cards">
-      {(Object.keys(TITLES) as Card[]).map((card) => (
-        <button type="button" key={card} onClick={() => onOpen(card)}>
-          <b>{TITLES[card]}</b>
-          <span>{says[card]}</span>
-        </button>
-      ))}
+    <div className="asks">
+      <label>
+        {QUESTIONS.offer}
+        <textarea name="offer" rows={1} required={required} value={sender.offer} onChange={(event) => onChange({ ...brief, sender: { ...sender, offer: event.target.value } })} />
+      </label>
+      <label>
+        {QUESTIONS.observations}
+        <textarea name="observations" rows={1} value={recipient.observations} onChange={(event) => onChange({ ...brief, recipient: { ...recipient, observations: event.target.value } })} />
+      </label>
+      <label>
+        {QUESTIONS.objective}
+        <textarea name="objective" rows={1} value={preferences.objective} onChange={(event) => onChange({ ...brief, preferences: { ...preferences, objective: event.target.value } })} />
+      </label>
+      <button type="button" className="link" onClick={onMore}>
+        {details === 0 ? 'Add names, tone and other details' : `Names, tone and other details (${details} added)`}
+      </button>
     </div>
+  )
+}
+
+/** The questions, folded away: an email alone is enough to start. */
+export function Context(props: { brief: Brief; onChange: (brief: Brief) => void; onMore: () => void }) {
+  const { sender, recipient, preferences } = props.brief
+  const filled = [sender, recipient, preferences].some((part) => Object.values(part).some((value) => typeof value === 'string' && value !== ''))
+  // Open when there is something in it, and from then on as the visitor leaves it.
+  const [open, setOpen] = useState<boolean | null>(null)
+  const box = useRef<HTMLDetailsElement>(null)
+  // The visitor can have opened it before the script arrived.
+  useEffect(() => {
+    if (box.current?.open) setOpen(true)
+  }, [])
+  return (
+    <details ref={box} className="context" open={open ?? filled} onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>Add context for better advice (optional)</summary>
+      <Questions {...props} />
+    </details>
   )
 }
 
@@ -87,54 +108,61 @@ function Text({ label, hint, long, value, onChange }: { label: string; hint?: st
   )
 }
 
-/** One of the three index cards, pulled out from under the letter. */
-export function CardDialog({ card, draft, me, onChange, onSaved, onClose }: { card: Card; draft: Draft; me: Me; onChange: (draft: Draft) => void; onSaved: () => void; onClose: () => void }) {
+/** Everything else the reviewers can use. */
+export function DetailsDialog({ draft, me, onChange, onSaved, onClose }: { draft: Draft; me: Me; onChange: (draft: Draft) => void; onSaved: () => void; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => dialog.current?.showModal(), [])
   const { brief } = draft
-  const set = (part: Card, key: string, value: unknown) => onChange({ ...draft, brief: { ...brief, [part]: { ...brief[part], [key]: value } } })
+  const { preferences } = brief
+  const set = (key: string, value: unknown) => onChange({ ...draft, brief: { ...brief, preferences: { ...preferences, [key]: value } } })
 
   return (
     <dialog ref={dialog} className="card" aria-labelledby="card-title" onClose={onClose} onClick={(event) => event.target === dialog.current && dialog.current.close()}>
       <form method="dialog">
-        <h2 id="card-title">{TITLES[card]}</h2>
-        {card === 'preferences' ? (
+        <h2 id="card-title">More details</h2>
+        {(['sender', 'recipient'] as const).map((side) => (
+          <section key={side}>
+            <h3>{side === 'sender' ? 'You' : 'The person you’re writing to'}</h3>
+            <People side={side} draft={draft} me={me} onChange={onChange} onSaved={onSaved} />
+          </section>
+        ))}
+        <section>
+          <h3>The email</h3>
           <div className="fields">
-            <Text label="What should happen next?" hint="A reply, an intro, a yes to one question." value={brief.preferences.objective} onChange={(value) => set(card, 'objective', value)} />
-            <Text label="What you ask them to do" value={brief.preferences.cta} onChange={(value) => set(card, 'cta', value)} />
-            <Text label="Tone" value={brief.preferences.tone} onChange={(value) => set(card, 'tone', value)} />
-            <Text label="Length" hint="For example: under 80 words." value={brief.preferences.length} onChange={(value) => set(card, 'length', value)} />
-            <Text label="Language" value={brief.preferences.language} onChange={(value) => set(card, 'language', value)} />
+            <Text label={EMAIL_FIELDS.tone} value={preferences.tone} onChange={(value) => set('tone', value)} />
+            <Text label={EMAIL_FIELDS.length} hint="For example: under 80 words." value={preferences.length} onChange={(value) => set('length', value)} />
+            <Text label={EMAIL_FIELDS.language} value={preferences.language} onChange={(value) => set('language', value)} />
             <div className="text">
               <label htmlFor="touch">Is this the first email?</label>
-              <select id="touch" value={brief.preferences.touch} onChange={(event) => set(card, 'touch', event.target.value)}>
+              <select id="touch" value={preferences.touch} onChange={(event) => set('touch', event.target.value)}>
                 <option value="">Not sure</option>
                 <option value="first">Yes, the first</option>
                 <option value="follow_up">No, a follow-up</option>
                 <option value="reply">No, they wrote to me</option>
               </select>
             </div>
-            <Text long label="Anything else they should know" value={brief.preferences.instructions} onChange={(value) => set(card, 'instructions', value)} />
-            {draft.mode !== 'review' && (
-              <label className="check is-wide">
-                <input type="checkbox" checked={brief.preferences.wantVariant} onChange={(event) => set(card, 'wantVariant', event.target.checked)} />
-                Write a second version to test against the first
-              </label>
-            )}
+            <Text label={EMAIL_FIELDS.cta} value={preferences.cta} onChange={(value) => set('cta', value)} />
+            <Text long label={EMAIL_FIELDS.instructions} value={preferences.instructions} onChange={(value) => set('instructions', value)} />
+            <label className="check is-wide">
+              <input type="checkbox" checked={preferences.wantVariant} onChange={(event) => set('wantVariant', event.target.checked)} />
+              Write a second version to test against the first
+            </label>
           </div>
-        ) : (
-          <People key={card} card={card} draft={draft} me={me} onChange={onChange} onSaved={onSaved} set={(key, value) => set(card, key, value)} />
-        )}
+        </section>
         <button className="primary">Done</button>
       </form>
     </dialog>
   )
 }
 
-function People({ card, draft, me, onChange, onSaved, set }: { card: 'sender' | 'recipient'; draft: Draft; me: Me; onChange: (draft: Draft) => void; onSaved: () => void; set: (key: string, value: string) => void }) {
-  const data = draft.brief[card] as Record<string, string>
-  const { first, more } = card === 'sender' ? senderFields : recipientFields
-  const saved = me.profiles.filter((profile) => profile.kind === card)
+function People({ side, draft, me, onChange, onSaved }: { side: 'sender' | 'recipient'; draft: Draft; me: Me; onChange: (draft: Draft) => void; onSaved: () => void }) {
+  const data = draft.brief[side] as Record<string, string>
+  const put = (next: Record<string, string>) => onChange({ ...draft, brief: { ...draft.brief, [side]: next } })
+  const set = (key: string, value: string) => put({ ...data, [key]: value })
+  // The form shows this one, behind the dialog: a saved profile fills it in, and never replaces what is there.
+  const asked = side === 'sender' ? 'offer' : 'observations'
+  const { first, more } = side === 'sender' ? senderFields : recipientFields
+  const saved = me.profiles.filter((profile) => profile.kind === side)
   const [message, setMessage] = useState('')
   // Only how it starts: emptying the one field in it must not close it on the person typing.
   const [hasMore] = useState(() => more.some(({ key }) => data[key]))
@@ -142,7 +170,7 @@ function People({ card, draft, me, onChange, onSaved, set }: { card: 'sender' | 
 
   async function save() {
     try {
-      await api.saveProfile({ kind: card, label: label.slice(0, LIMITS.profileLabel), data: draft.brief[card] } as ProfileInput)
+      await api.saveProfile({ kind: side, label: label.slice(0, LIMITS.profileLabel), data: draft.brief[side] } as ProfileInput)
       setMessage(`Saved as “${label}”.`)
       onSaved()
     } catch (error) {
@@ -156,7 +184,7 @@ function People({ card, draft, me, onChange, onSaved, set }: { card: 'sender' | 
         <p className="saved">
           Use a saved one:
           {saved.map((profile) => (
-            <button type="button" key={profile.id} onClick={() => onChange({ ...draft, brief: { ...draft.brief, [card]: profile.data } })}>
+            <button type="button" key={profile.id} onClick={() => put({ ...(profile.data as Record<string, string>), ...(data[asked] && { [asked]: data[asked] }) })}>
               {profile.label}
             </button>
           ))}
@@ -168,7 +196,7 @@ function People({ card, draft, me, onChange, onSaved, set }: { card: 'sender' | 
         ))}
       </div>
       <details open={hasMore}>
-        <summary>More about {card === 'sender' ? 'you' : 'them'}</summary>
+        <summary>More about {side === 'sender' ? 'you' : 'them'}</summary>
         <div className="fields">
           {more.map(({ key, ...field }) => (
             <Text key={key} {...field} value={data[key] ?? ''} onChange={(value) => set(key, value)} />
@@ -185,7 +213,7 @@ function People({ card, draft, me, onChange, onSaved, set }: { card: 'sender' | 
   )
 }
 
-/** Sends a draft to the table. */
+/** Sends a draft to the reviewers. */
 export function useStart(onStarted: (token: string) => void) {
   const [state, setState] = useState<{ busy: boolean; error: string }>({ busy: false, error: '' })
   async function start(draft: Draft, contactEmail: string, parent?: string) {

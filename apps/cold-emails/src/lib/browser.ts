@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 
 export const prefersLessMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -32,6 +32,19 @@ export const keep = {
       /* wasn't kept */
     }
   },
+}
+
+/** As in styles.css: from here down the notes are below the email instead of beside it. */
+const ONE_COLUMN = '(max-width: 860px)'
+
+/** Shows other notes from their beginning: the top of the page, or the notes themselves where they are below the email. */
+export function showFromTop(notes: RefObject<HTMLElement | null>, change: () => void): void {
+  flushSync(change)
+  // What was clicked can be among the notes that are gone.
+  if (document.activeElement === document.body) notes.current?.focus({ preventScroll: true })
+  // Not smoothly: the browser cancels that when the page gets shorter under it.
+  if (window.matchMedia(ONE_COLUMN).matches) notes.current?.scrollIntoView({ block: 'start' })
+  else window.scrollTo(0, 0)
 }
 
 const TITLE = 'Cold Email Council'

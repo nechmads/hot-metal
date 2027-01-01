@@ -4,9 +4,9 @@ import { useTitle } from '../lib/browser'
 import { Room } from '../table/letter'
 import { Footer, To } from './frame'
 
-const MODE = { review: 'Reviewed', rewrite: 'Rewritten', write: 'Written' }
+const MODE = { review: 'Tested', rewrite: 'Tested', write: 'Written' }
 
-/** What this browser has put on the table before. */
+/** What this browser has had tested before. */
 export function Desk() {
   useTitle('Your emails')
   const { me, loaded, refresh } = useMe()
@@ -41,7 +41,7 @@ export function Desk() {
         {loaded && me.sessions.length === 0 && (
           <p className="slips">
             <To href="/" className="primary">
-              Put your first email on the table
+              Test your first email
             </To>
           </p>
         )}
@@ -69,7 +69,7 @@ export function Desk() {
   )
 }
 
-/** /owner#key: lifts the daily limits for this browser and shows what runs cost. */
+/** /owner#key: lifts the daily limits for this browser. */
 export function Owner() {
   const { me, refresh } = useMe()
   const [message, setMessage] = useState('One moment…')
@@ -80,7 +80,7 @@ export function Owner() {
     if (key === '') return setMessage('Open this page with your key after a # in the address.')
     void api.becomeOwner(key).then(
       () => {
-        setMessage('This browser is yours: no daily limits, and every result shows what it cost.')
+        setMessage('This browser is yours: no daily limits.')
         refresh()
       },
       (error) => setMessage(messageOf(error)),
@@ -89,10 +89,10 @@ export function Owner() {
   return (
     <Room warmth={0.35} me={me}>
       <div className="opening">
-        <h1 tabIndex={-1}>Owner’s chair</h1>
+        <h1 tabIndex={-1}>Owner access</h1>
         <p role="status">{message}</p>
         <To href="/" className="primary">
-          To the table
+          Test an email
         </To>
       </div>
     </Room>

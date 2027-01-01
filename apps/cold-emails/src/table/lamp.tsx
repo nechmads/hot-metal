@@ -34,20 +34,24 @@ export function Lamp({ on, rules = [], count = DOTS }: { on: boolean; rules?: re
 /** A reviewer's place at the table: their lamp and name plate. */
 export function Seat({
   reviewer,
+  name = reviewer.plate,
   on,
   pressed,
   rules,
   note,
   label,
+  title = label,
   onClick,
   disabled,
 }: {
   reviewer: ReviewerInfo
+  name?: string
   on: boolean
   pressed?: boolean
   rules?: readonly RuleStatus[]
   note: ReactNode
   label: string
+  title?: string
   onClick?: () => void
   disabled?: boolean
 }) {
@@ -56,7 +60,7 @@ export function Seat({
     <>
       <Lamp on={on} rules={rules} />
       <span className="plate">
-        <b>{reviewer.plate}</b>
+        <b>{name}</b>
         <span>{note}</span>
       </span>
     </>
@@ -66,7 +70,7 @@ export function Seat({
       {inside}
     </div>
   ) : (
-    <button type="button" className="seat" style={style} aria-pressed={pressed} aria-label={label} title={label} onClick={onClick} disabled={disabled}>
+    <button type="button" className="seat" style={style} aria-pressed={pressed} aria-label={label} title={title} onClick={onClick} disabled={disabled}>
       {inside}
     </button>
   )

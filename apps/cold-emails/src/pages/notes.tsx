@@ -105,7 +105,7 @@ export function CouncilNotes({ result, failed, fixFor, onSelect }: { result: Cou
         {result.priorityChanges.length === 0 ? (
           <p>The reviewers found nothing that needs changing.</p>
         ) : (
-          <ol className="changes">
+          <ol>
             {result.priorityChanges.map((change) => (
               <Change
                 key={change.title}
@@ -200,7 +200,7 @@ export function ReviewerNotes({ review, fixFor }: { review: ReviewState<ExpertRe
       {result.findings.length > 0 && (
         <section>
           <h2>What to change</h2>
-          <ol className="changes">
+          <ol>
             {result.findings.map((finding) => (
               <Change key={`${finding.ruleId}${finding.excerpt}`} {...finding} level={finding.severity} fix={fixFor(finding)} />
             ))}

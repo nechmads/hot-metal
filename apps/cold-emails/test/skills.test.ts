@@ -22,11 +22,6 @@ describe('the skill files', () => {
     expect(councilInstructions().startsWith(councilSkill.markdown)).toBe(true)
   })
 
-  it('have presets that name real reviewers', () => {
-    const ids = new Set(reviewers.map(({ id }) => id))
-    for (const preset of registry.presets) expect(preset.reviewers.every((id) => ids.has(id))).toBe(true)
-  })
-
   const file = (row: string) => `---\nname: x\n---\n# X\n**Version:** 1.0\n${row}\n- **S1** — [A source](https://example.com/a)\n`
 
   it('are refused when a rule cannot be scored', () => {

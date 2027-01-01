@@ -73,7 +73,7 @@ function Working({ session, me, error }: { session: SessionState; me: Me; error:
   const canLeave = session.mine && me.contactEmail !== null ? ' You can close the page: we’ll email you when it’s ready.' : ''
   const headline =
     over === reviews.length && council !== null
-      ? 'The Council is settling it'
+      ? 'The Council is putting it all together'
       : over > 0
         ? `${say(over)} of ${say(reviews.length).toLowerCase()} ${over === 1 ? 'is' : 'are'} done`
         : mode === 'write'
@@ -86,7 +86,7 @@ function Working({ session, me, error }: { session: SessionState; me: Me; error:
 
   return (
     <Room warmth={LAMPLIGHT + (1 - LAMPLIGHT) * (over / reviews.length)} me={me}>
-      <div className="opening is-working">
+      <div className="opening">
         <h1 tabIndex={-1} aria-live="polite">{headline}</h1>
         <p>
           {error
@@ -149,15 +149,15 @@ function Working({ session, me, error }: { session: SessionState; me: Me; error:
 
 function Failed({ session, me }: { session: SessionState; me: Me }) {
   const { busy, error, start } = useStart((token) => navigate(`/s/${token}`))
-  const again = () => void start({ mode: session.mode, reviewers: session.reviews.map(({ reviewer }) => reviewer), council: session.council !== null, brief: session.brief }, '')
+  const again = () => void start({ mode: session.mode, reviewers: session.reviews.map(({ reviewer }) => reviewer), brief: session.brief }, '')
   return (
     <Room warmth={0} me={me}>
       <div className="opening">
-        <h1 tabIndex={-1}>The lamps went out</h1>
+        <h1 tabIndex={-1}>That didn’t work</h1>
         <p>None of the reviewers could finish. Your email is safe, and trying again usually works.</p>
         {session.mine ? (
           <button type="button" className="primary" disabled={busy} onClick={again}>
-            {busy ? 'Putting it back…' : 'Try again'}
+            {busy ? 'Sending…' : 'Try again'}
           </button>
         ) : (
           <To href="/" className="primary">
@@ -175,10 +175,10 @@ export function Missing({ me, message }: { me: Me; message: string }) {
   return (
     <Room warmth={0} me={me}>
       <div className="opening">
-        <h1 tabIndex={-1}>Nothing on this table</h1>
+        <h1 tabIndex={-1}>There’s nothing here</h1>
         <p>{message}</p>
         <To href="/" className="primary">
-          Put an email on the table
+          Test an email
         </To>
       </div>
     </Room>

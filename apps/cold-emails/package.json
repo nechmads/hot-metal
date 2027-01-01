@@ -18,7 +18,7 @@
     "@ai-sdk/anthropic": "^4.0.129",
     "@ai-sdk/google": "^4.0.150",
     "@ai-sdk/openai": "^4.0.145",
-    "@fontsource-variable/climate-crisis": "6.0.2",
+    "@fontsource-variable/gabarito": "6.0.1",
     "@fontsource-variable/schibsted-grotesk": "6.0.2",
     "@hotmetal/shared": "workspace:*",
     "ai": "^7.1.0",

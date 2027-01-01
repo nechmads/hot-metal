@@ -119,9 +119,9 @@ importers:
       '@ai-sdk/openai':
         specifier: ^4.0.145
         version: 4.0.145(zod@4.6.7)
-      '@fontsource-variable/climate-crisis':
-        specifier: 6.0.2
-        version: 6.0.2
+      '@fontsource-variable/gabarito':
+        specifier: 6.0.1
+        version: 6.0.1
       '@fontsource-variable/schibsted-grotesk':
         specifier: 6.0.2
         version: 6.0.2
@@ -2237,8 +2237,8 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fontsource-variable/climate-crisis@6.0.2':
-    resolution: {integrity: sha512-M4IJWJMyt5wX8ZMgQ9uEn2svzL9yundWSNxHm03pRrtnVz3cnHi5QYdUmc3bm9o/vYsC3BFutTPCYcQx+XpkBQ==}
+  '@fontsource-variable/gabarito@6.0.1':
+    resolution: {integrity: sha512-BICBIMTAUBBizikKwTy1xgTFnP96Mqk+zgAoXbum4yQh3jdReq4G0aU/r0xJWCaLB0J7MhL71LyQxdL8VtZ1hA==}
 
   '@fontsource-variable/schibsted-grotesk@6.0.2':
     resolution: {integrity: sha512-5KmO9us4Dx7dEb8pBHOodRlphFLa+ga3XvfWsK7JgPV7FzKcnSv3lshrwUg2Oa/p3mSuEo76ik1bVyijwjYuIg==}
@@ -9401,7 +9401,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fontsource-variable/climate-crisis@6.0.2': {}
+  '@fontsource-variable/gabarito@6.0.1': {}
 
   '@fontsource-variable/schibsted-grotesk@6.0.2': {}
 
