@@ -1083,17 +1083,36 @@ ins {
     min-height: 560px;
     overflow-y: auto;
   }
-  /* Fades the last lines out while there is more below. */
-  .desk:not(.is-comparing) .notes::after {
-    content: '';
-    display: block;
-    position: sticky;
-    bottom: calc(-1 * var(--inset));
-    height: var(--inset);
-    margin-bottom: calc(-1 * var(--inset));
-    background: linear-gradient(transparent, var(--paper));
-    pointer-events: none;
-  }
+}
+/* On the bottom edge of the notes, over the last lines, without taking up room among them. */
+.more {
+  position: sticky;
+  bottom: calc(-1 * var(--inset));
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  height: 104px;
+  margin: -104px calc(-1 * var(--inset)) calc(-1 * var(--inset));
+  padding-bottom: 16px;
+  background: linear-gradient(transparent, var(--paper) 62%);
+  border-radius: 0 0 6px 6px;
+  pointer-events: none;
+}
+.more button {
+  padding: 9px 20px 10px;
+  border-radius: 999px;
+  background: var(--night);
+  color: #fff;
+  font-weight: 650;
+  box-shadow: 0 6px 14px rgb(0 0 20 / 0.3);
+  pointer-events: auto;
+}
+.more button:hover {
+  background: #2743d9;
+}
+.more svg {
+  width: 12px;
+  margin-left: 9px;
 }
 .notes section + section,
 .notes .warning + section {

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import type { CouncilResult, Email, ExpertResult, Me, ReviewState, SessionState } from '../../shared/contract'
 import { diffWords, locate, replaceQuote, type DiffPart } from '../../shared/text'
@@ -226,12 +226,47 @@ export function Result({ session, me }: { session: SessionState; me: Me }) {
             ) : (
               <p>Choose a reviewer to read their notes.</p>
             )}
+            <More notes={notes} />
           </div>
         </div>
       </Room>
       <div className="below">
         <HotMetal />
       </div>
+    </>
+  )
+}
+
+/** Where the notes scroll beside the email: that there are more of them below, and the way there. */
+function More({ notes }: { notes: RefObject<HTMLDivElement | null> }) {
+  const end = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState(false)
+  useEffect(() => {
+    const watch = new IntersectionObserver(([entry]) => setMore(!entry!.isIntersecting), { root: notes.current })
+    watch.observe(end.current!)
+    return () => watch.disconnect()
+  }, [notes])
+  const goOn = () => {
+    const box = notes.current!
+    const { top, bottom } = box.getBoundingClientRect()
+    // The column can be taller than the window: most of what is in view, so that no line is missed.
+    const inView = Math.min(bottom, window.innerHeight) - Math.max(top, 0)
+    box.focus({ preventScroll: true })
+    box.scrollBy({ top: inView * 0.75, behavior: prefersLessMotion() ? 'auto' : 'smooth' })
+  }
+  return (
+    <>
+      <div ref={end} style={{ height: 1 }} />
+      {more && (
+        <div className="more">
+          <button type="button" onClick={goOn}>
+            More notes
+            <svg viewBox="0 0 12 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 1v11M1.5 7.5 6 12l4.5-4.5" />
+            </svg>
+          </button>
+        </div>
+      )}
     </>
   )
 }
