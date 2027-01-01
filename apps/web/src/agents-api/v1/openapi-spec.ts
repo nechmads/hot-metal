@@ -971,6 +971,257 @@ export const openapiSpec = {
 				},
 			},
 		},
+
+		// ── Cold emails ──
+		'/cold-email-reviews': {
+			post: {
+				operationId: 'reviewColdEmail',
+				summary: 'Review a cold email',
+				description: 'Starts a Cold Email Council review: six expert reviewers read the email independently, then the Council settles their disagreements. Returns at once. The review takes 30 to 60 seconds; poll it about every 10 seconds. Nothing is sent to anyone. The same request within ten minutes returns the same review.',
+				tags: ['Cold emails'],
+				requestBody: jsonBody({
+					type: 'object',
+					required: ['body'],
+					properties: {
+						body: {
+							type: 'string',
+							description: 'The email as written, without the subject',
+							minLength: 1,
+							maxLength: 6000,
+						},
+						subject: { type: 'string', maxLength: 300 },
+						rewrite: {
+							type: 'boolean',
+							default: false,
+							description: 'Also return a rewritten email from the Council and from each reviewer',
+						},
+						offer: { type: 'string', description: 'What the sender offers', maxLength: 4000 },
+						aboutRecipient: {
+							type: 'string',
+							description: 'What is known about the recipient. Only facts: the Council treats them as true',
+							maxLength: 4000,
+						},
+						goal: { type: 'string', description: 'What the email should lead to', maxLength: 1500 },
+						emailType: { type: 'string', enum: ['first', 'follow_up', 'reply'] },
+						instructions: {
+							type: 'string',
+							description: 'What to keep, avoid or respect, such as tone or length',
+							maxLength: 4000,
+						},
+					},
+				}),
+				responses: {
+					202: {
+						description: 'Review started',
+						content: {
+							'application/json': {
+								schema: {
+									type: 'object',
+									properties: {
+										data: {
+											type: 'object',
+											properties: {
+												reviewId: { type: 'string' },
+												status: { type: 'string', enum: ['working'] },
+												url: {
+													type: 'string',
+													description: 'The email and the same result as a page. Anyone with the link can read it',
+													format: 'uri',
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+					},
+					400: errorResponse('Missing or invalid field'),
+					413: errorResponse('The email and its context are too long together'),
+					429: errorResponse('Daily limit reached'),
+					503: errorResponse("The Council is unavailable or today's budget is used"),
+				},
+			},
+		},
+		'/cold-email-reviews/{id}': {
+			get: {
+				operationId: 'getColdEmailReview',
+				summary: 'Get a cold email review',
+				description: "The combined Council result and each reviewer's own result. Results are null while `status` is `working`. Only the account that started the review can read it here. The reviewers are AI adaptations of published advice, not the people themselves.",
+				tags: ['Cold emails'],
+				parameters: [
+					{
+						name: 'id',
+						in: 'path',
+						required: true,
+						description: 'The `reviewId`',
+						schema: { type: 'string' },
+					},
+				],
+				responses: {
+					200: {
+						description: 'The review',
+						content: {
+							'application/json': {
+								schema: {
+									type: 'object',
+									properties: {
+										data: {
+											type: 'object',
+											properties: {
+												reviewId: { type: 'string' },
+												status: { type: 'string', enum: ['working', 'done', 'failed'] },
+												url: {
+													type: 'string',
+													description: 'The email and the same result as a page. Anyone with the link can read it',
+													format: 'uri',
+												},
+												score: {
+													type: ['integer', 'null'],
+													minimum: 0,
+													maximum: 100,
+													description: "The plain average of the reviewers' scores against the rulebooks. Not a predicted reply rate",
+												},
+												council: {
+													type: 'object',
+													description: 'The combined result. `result` is null until the review is finished, or if the Council failed',
+													properties: {
+														status: { type: 'string', enum: ['waiting', 'working', 'done', 'failed'] },
+														result: {
+															type: ['object', 'null'],
+															properties: {
+																verdict: { type: 'string' },
+																changeLevel: { type: 'string', enum: ['none', 'light', 'substantial'] },
+																strengths: { type: 'array', items: { type: 'string' } },
+																priorityChanges: {
+																	type: 'array',
+																	items: {
+																		type: 'object',
+																		properties: {
+																			priority: { type: 'string', enum: ['high', 'medium', 'low'] },
+																			title: { type: 'string' },
+																			excerpt: { type: 'string' },
+																			reason: { type: 'string' },
+																			suggestion: { type: 'string' },
+																			action: {
+																				type: 'string',
+																				description: '`replace` the excerpt, `cut` it, or `ask`: the sender has to supply a fact',
+																				enum: ['replace', 'cut', 'ask'],
+																			},
+																			replacement: { type: 'string' },
+																		},
+																	},
+																},
+																tradeoffs: {
+																	type: 'array',
+																	items: {
+																		type: 'object',
+																		description: 'Where the reviewers disagreed, and what the Council decided',
+																		properties: {
+																			issue: { type: 'string' },
+																			positions: {
+																				type: 'array',
+																				items: {
+																					type: 'object',
+																					properties: {
+																						reviewer: { type: 'string' },
+																						view: { type: 'string' },
+																					},
+																				},
+																			},
+																			decision: { type: 'string' },
+																			reason: { type: 'string' },
+																		},
+																	},
+																},
+																missingContext: { type: 'array', items: { type: 'string' } },
+																criticalFlags: { type: 'array', items: { type: 'string' } },
+																alternativeSubjects: { type: 'array', items: { type: 'string' } },
+																verifyBeforeSending: { type: 'array', items: { type: 'string' } },
+																rewrite: {
+																	type: ['object', 'null'],
+																	description: 'Null unless a rewrite was asked for. Text in [square brackets] is a fact the sender must fill in',
+																	properties: {
+																		subject: { type: 'string' },
+																		body: { type: 'string' },
+																		changes: {
+																			type: 'array',
+																			items: {
+																				type: 'object',
+																				properties: { change: { type: 'string' }, why: { type: 'string' } },
+																			},
+																		},
+																	},
+																},
+															},
+														},
+													},
+												},
+												reviewers: {
+													type: 'array',
+													items: {
+														type: 'object',
+														description: "One reviewer's own result. `result` is null until the review is finished, or if this reviewer failed",
+														properties: {
+															id: { type: 'string' },
+															name: { type: 'string' },
+															lens: { type: 'string', description: 'What this reviewer looks at' },
+															status: { type: 'string', enum: ['waiting', 'working', 'done', 'failed'] },
+															score: { type: ['integer', 'null'], minimum: 0, maximum: 100 },
+															result: {
+																type: ['object', 'null'],
+																properties: {
+																	assessment: { type: 'string' },
+																	strengths: { type: 'array', items: { type: 'string' } },
+																	findings: {
+																		type: 'array',
+																		items: {
+																			type: 'object',
+																			properties: {
+																				severity: { type: 'string', enum: ['high', 'medium', 'low'] },
+																				excerpt: {
+																					type: 'string',
+																					description: 'The words in the email it is about; empty for the whole email',
+																				},
+																				reason: { type: 'string' },
+																				suggestion: { type: 'string' },
+																				action: {
+																					type: 'string',
+																					description: '`replace` the excerpt, `cut` it, or `ask`: the sender has to supply a fact',
+																					enum: ['replace', 'cut', 'ask'],
+																				},
+																				replacement: { type: 'string' },
+																			},
+																		},
+																	},
+																	missingContext: { type: 'array', items: { type: 'string' } },
+																	criticalFlags: { type: 'array', items: { type: 'string' } },
+																	rewrite: {
+																		type: ['object', 'null'],
+																		description: 'Null unless a rewrite was asked for',
+																		properties: {
+																			subject: { type: 'string' },
+																			body: { type: 'string' },
+																			approach: { type: 'string' },
+																			assumptions: { type: 'array', items: { type: 'string' } },
+																		},
+																	},
+																},
+															},
+														},
+													},
+												},
+											},
+										},
+									},
+								},
+							},
+						},
+					},
+					404: errorResponse('Review not found'),
+					503: errorResponse('The Council is unavailable'),
+				},
+			},
+		},
 	},
 
 	// ── Components ─────────────────────────────────────────────────────────

@@ -111,6 +111,13 @@
       "entrypoint": "NotificationsService",
     },
     {
+      // Reviews of cold emails, for the Agents API and connected assistants.
+      // NOTE: deploy hotmetal-cold-emails BEFORE web, or this binding fails.
+      "binding": "COLD_EMAILS",
+      "service": "hotmetal-cold-emails",
+      "entrypoint": "CouncilService",
+    },
+    {
       "binding": "CONTENT_ANALYZER",
       "service": "hotmetal-content-analyzer",
     },

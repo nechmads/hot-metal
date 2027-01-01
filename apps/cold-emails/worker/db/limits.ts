@@ -60,7 +60,7 @@ export const settleRun = (db: D1Database, id: string) => db.prepare('UPDATE runs
 export type LimitHit = 'visitor' | 'email' | 'everyone'
 
 /** Counted after the run is inserted, itself included, so that a burst of requests can't all pass at once. */
-export async function checkLimits(env: Env, visitor: Visitor, emailHash: string | null): Promise<LimitHit | null> {
+export async function checkLimits(env: Env, visitor: Visitor, emailHash: string | null, perVisitor: string): Promise<LimitHit | null> {
   const counts = await env.DB.prepare(
     `SELECT COUNT(*) AS everyone,
        COALESCE(SUM(visitor_hash IN (?1, ?2)), 0) AS visitor,
@@ -71,7 +71,7 @@ export async function checkLimits(env: Env, visitor: Visitor, emailHash: string 
     .bind(visitor.hash, visitor.before, emailHash ?? '', Date.now() - DAY_MS)
     .first<{ everyone: number; visitor: number; email: number; spent: number }>()
   if (counts === null) return null
-  if (counts.visitor > Number(env.DAILY_SESSIONS_PER_VISITOR)) return 'visitor'
+  if (counts.visitor > Number(perVisitor)) return 'visitor'
   if (counts.email > Number(env.DAILY_SESSIONS_PER_EMAIL)) return 'email'
   if (counts.everyone > Number(env.DAILY_SESSIONS) || counts.spent > Number(env.DAILY_BUDGET_USD) * 1_000_000) return 'everyone'
   return null

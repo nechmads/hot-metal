@@ -13,6 +13,7 @@ const auxiliaryWorkers = process.env.STACK
       { configPath: "../../services/publisher/wrangler.jsonc" },
       { configPath: "../../services/content-analyzer/wrangler.jsonc" },
       { configPath: "../../services/notifications/wrangler.jsonc" },
+      { configPath: "../cold-emails/wrangler.jsonc" },
     ]
   : [];
 

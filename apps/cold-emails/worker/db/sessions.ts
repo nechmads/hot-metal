@@ -14,6 +14,7 @@ import {
   type Usage,
 } from '../../shared/contract'
 import { addUsage } from '../ai/models'
+import { isAccountWorkspace } from './workspaces'
 
 export const COUNCIL = 'council'
 /** A session still working after this has lost its workflow. The workflow's own time limits end well before. */
@@ -251,10 +252,12 @@ export async function readSession(db: D1Database, token: string, viewer: { id: s
   if (session === null) return null
   const mine = viewer?.id === session.workspace_id
   const showUsage = mine && viewer?.owner === true
-  const [own, parent] = await Promise.all([
+  const [own, parent, fromAccount] = await Promise.all([
     db.prepare('SELECT * FROM reviews WHERE session_token = ? ORDER BY position').bind(token).all<ReviewRow>(),
     session.parent_token === null ? null : readScores(db, session.parent_token),
+    isAccountWorkspace(db, session.workspace_id),
   ])
+  const brief = briefSchema.parse(JSON.parse(session.brief))
   const lost = session.status === 'working' && Date.now() - session.created_at > LOST_AFTER_MS
   const tokens = addUsage(own.results.map(readUsage))
   const council = own.results.find((row) => row.reviewer === COUNCIL)
@@ -262,7 +265,8 @@ export async function readSession(db: D1Database, token: string, viewer: { id: s
     token,
     mode: session.mode,
     status: lost ? 'failed' : session.status,
-    brief: briefSchema.parse(JSON.parse(session.brief)),
+    // An assistant may have passed private notes that its user never saw here, so the link shows the email without them.
+    brief: fromAccount && !mine ? briefSchema.parse({ email: brief.email }) : brief,
     council: council === undefined ? null : readReview<CouncilResult>(council, lost, showUsage),
     reviews: own.results.filter((row) => row.reviewer !== COUNCIL).map((row) => readReview<ExpertResult>(row, lost, showUsage)),
     score: session.score,

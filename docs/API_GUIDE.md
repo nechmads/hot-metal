@@ -297,8 +297,158 @@ EmDash instance — see `docs/emdash-integration-guide.md` for that split.
 | `GET` | `/sessions/{id}/drafts/{version}` | A specific draft version. |
 | `POST` | `/sessions/{id}/publish` | Publish a generated draft (and optionally syndicate). |
 | `POST` | `/publications/{id}/scout/run` | Trigger the content scout now. |
+| `POST` | `/cold-email-reviews` | Have the Cold Email Council review (and rewrite) a cold email. [More](#cold-email-reviews) |
+| `GET` | `/cold-email-reviews/{id}` | The Council's result and each reviewer's. |
 
 Full request/response schemas for all of these live in the OpenAPI document. Scout completion webhooks are unsupported: its legacy `webhookUrl` field is accepted/validated but does not deliver results. Omit it; query ideas after submission.
+
+## Cold email reviews
+
+Six reviewers read a cold email independently, then the Council settles their disagreements. Assistants get the same through the `reviewColdEmail` and `getColdEmailReview` MCP tools. How it works: [cold-email-council.md](cold-email-council.md).
+
+**1. Start it.** `POST /cold-email-reviews` answers at once with `202`.
+
+```bash
+curl -X POST https://hotmetalapp.com/agents-api/v1/cold-email-reviews \
+  -H "Authorization: Bearer hm_your_key" \
+  -H "Content-Type: application/json" \
+  -d '{"subject": "Stock counts", "body": "Hi Dana, ...", "rewrite": true, "goal": "A reply"}'
+```
+
+```json
+{
+  "data": {
+    "reviewId": "k3J9xQ2mVb7TnR5cWz8LpY4sDf6HgA1e",
+    "status": "working",
+    "url": "https://coldemails.hotmetalapp.com/s/k3J9xQ2mVb7TnR5cWz8LpY4sDf6HgA1e"
+  }
+}
+```
+
+| Field | Type | |
+| --- | --- | --- |
+| `body` | string, required | The email, without the subject. Up to 6,000 characters |
+| `subject` | string | Up to 300 |
+| `rewrite` | boolean | Also write a better version: the Council's, and one by each reviewer. Default `false` |
+| `offer` | string | What the sender offers. Up to 4,000 |
+| `aboutRecipient` | string | What is known about the recipient, treated as true. Up to 4,000 |
+| `goal` | string | What the email should lead to. Up to 1,500 |
+| `emailType` | string | `first`, `follow_up` or `reply` |
+| `instructions` | string | What to keep, avoid or respect. Up to 4,000 |
+
+**2. Poll it.** `GET /cold-email-reviews/{id}`, about every 10 seconds; it takes 30 to 60. While `status` is `working`, every `result` is `null`. Then (one reviewer of six shown):
+
+```json
+{
+  "data": {
+    "reviewId": "k3J9xQ2mVb7TnR5cWz8LpY4sDf6HgA1e",
+    "status": "done",
+    "url": "https://coldemails.hotmetalapp.com/s/k3J9xQ2mVb7TnR5cWz8LpY4sDf6HgA1e",
+    "score": 41,
+    "council": {
+      "status": "done",
+      "result": {
+        "verdict": "Lead with the stock count, not with yourself.",
+        "changeLevel": "substantial",
+        "strengths": [
+          "It is short."
+        ],
+        "priorityChanges": [
+          {
+            "priority": "high",
+            "title": "Cut the claim",
+            "excerpt": "We are the leading stock-count platform",
+            "reason": "Nothing supports it, and it is about you.",
+            "suggestion": "Open with the count itself.",
+            "action": "replace",
+            "replacement": "Who counts the stock in your four shops today?"
+          }
+        ],
+        "tradeoffs": [
+          {
+            "issue": "Whether to offer a call",
+            "positions": [
+              {
+                "reviewer": "Josh Braun",
+                "view": "Ask a question instead."
+              }
+            ],
+            "decision": "Ask a question.",
+            "reason": "A call is too much for a first email."
+          }
+        ],
+        "missingContext": [
+          "How they count stock today"
+        ],
+        "criticalFlags": [],
+        "alternativeSubjects": [
+          "Counting stock in four shops"
+        ],
+        "verifyBeforeSending": [
+          "That Dana still runs operations"
+        ],
+        "rewrite": {
+          "subject": "Counting stock",
+          "body": "Hi Dana,\n\nWho counts the stock in your four shops today?\n\nSam",
+          "changes": [
+            {
+              "change": "Opened with a question",
+              "why": "It is about Dana, not about us."
+            }
+          ]
+        }
+      }
+    },
+    "reviewers": [
+      {
+        "id": "braun",
+        "name": "Josh Braun",
+        "lens": "Curiosity, no pressure",
+        "status": "done",
+        "score": 38,
+        "result": {
+          "assessment": "It asks for time before giving a reason.",
+          "strengths": [
+            "Plain greeting"
+          ],
+          "findings": [
+            {
+              "severity": "high",
+              "excerpt": "I would love 30 minutes",
+              "reason": "It asks for a lot too early.",
+              "suggestion": "Ask something easy to answer.",
+              "action": "replace",
+              "replacement": "Is that a problem for you?"
+            }
+          ],
+          "missingContext": [],
+          "criticalFlags": [],
+          "rewrite": {
+            "subject": "Stock counts",
+            "body": "Hi Dana,\n\nHow do your four shops count stock today?\n\nSam",
+            "approach": "One easy question.",
+            "assumptions": []
+          }
+        }
+      }
+    ]
+  }
+}
+```
+
+- `action` says what to do with the `excerpt`: `replace` it, `cut` it, or `ask`, when only the sender has the missing fact. Text in `[square brackets]` in a rewrite is such a fact.
+- `score` measures the email against the rulebooks. It is not a predicted reply rate.
+- A reviewer who failed has `status: "failed"` and no result; the rest still count.
+- `url` shows the email and the same result as a page, to anyone with the link. It doesn't show `offer`, `aboutRecipient`, `goal` or `instructions`. A review can't be deleted through the API.
+- The same request within ten minutes returns the same review.
+
+| Status | Code | When |
+| --- | --- | --- |
+| 400 | `VALIDATION_ERROR` | The email is empty, or a field is wrong or too long |
+| 404 | `NOT_FOUND` | No such review, or it belongs to another account |
+| 413 | `PAYLOAD_TOO_LARGE` | Each field fits, but together they are too long (close to 20,000 characters) |
+| 429 | `RATE_LIMITED` | The account used its 20 reviews in 24 hours |
+| 503 | `SERVICE_UNAVAILABLE` | The Council can't be reached, or the shared daily budget is used |
 
 ## Templates
 

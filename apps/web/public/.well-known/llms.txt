@@ -117,6 +117,11 @@ The Agents API is a REST API that gives AI agents full programmatic access to th
 #### Content Scout
 - `POST /publications/:id/scout/run` — Trigger the content scout manually. It runs in the background; there is no completion webhook, so list the publication's ideas afterwards.
 
+#### Cold Emails
+- `POST /cold-email-reviews` — Have six expert reviewers and a Council review a cold email. Returns 202 with a `reviewId`
+  - Required: `body`. Optional: `subject`, `rewrite` (true also returns rewritten emails), `offer`, `aboutRecipient`, `goal`, `emailType` (`first|follow_up|reply`), `instructions`
+- `GET /cold-email-reviews/:id` — The combined Council result and each reviewer's own. Poll about every 10 seconds; a review takes 30 to 60
+
 ### Webhooks
 Draft generation with a `webhookUrl` delivers its result by webhook:
 - Payloads are signed with HMAC-SHA256 of the raw body, hex, in the `X-HotMetal-Signature` header. The key is the account's webhook signing secret (`whsec_...`), shown and rotated in Settings > API keys

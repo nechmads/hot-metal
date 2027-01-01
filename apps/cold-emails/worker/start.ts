@@ -44,7 +44,7 @@ export async function startSession(env: Env, workspace: Workspace, request: z.ou
   if (chosen.length !== ids.length) throw new Refusal(400, 'unknown_reviewer', 'One of those reviewers does not exist.')
 
   const contactEmail = request.contactEmail?.toLowerCase() ?? workspace.contactEmail
-  if (contactEmail === null && !workspace.owner) throw new Refusal(400, 'contact_missing', 'Tell us where to send the result.')
+  if (contactEmail === null && !workspace.owner && !workspace.account) throw new Refusal(400, 'contact_missing', 'Tell us where to send the result.')
   if (contactEmail !== null && contactEmail !== workspace.contactEmail) await setContactEmail(env.DB, workspace.id, contactEmail)
 
   // Only their own earlier session: a link someone shared with them is not theirs to build on.
@@ -79,7 +79,7 @@ export async function startSession(env: Env, workspace: Workspace, request: z.ou
   const emailHash = contactEmail === null ? null : await sha256(contactEmail)
   await insertRun(env.DB, runId, visitor, emailHash, chosen.length * EXPECTED_COST_MICRO_USD.expert + (request.council ? EXPECTED_COST_MICRO_USD.council : 0))
   try {
-    const hit = workspace.owner ? null : await checkLimits(env, visitor, emailHash)
+    const hit = workspace.owner ? null : await checkLimits(env, visitor, emailHash, workspace.account ? env.DAILY_SESSIONS_PER_ACCOUNT : env.DAILY_SESSIONS_PER_VISITOR)
     if (hit !== null) throw new Refusal(hit === 'everyone' ? 503 : 429, `limit_${hit}`, LIMIT_MESSAGE[hit])
     await env.COUNCIL.create({ id: runId, params: { token } })
   } catch (error) {

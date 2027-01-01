@@ -104,6 +104,10 @@
       "key": "conversationCursor",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "coldEmailReviewId",
+      "value": ""
     }
   ],
   "item": [
@@ -1794,6 +1798,163 @@
             }
           ],
           "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 10,\n  \"result\": {\n    \"content\": [\n      {\n        \"type\": \"text\",\n        \"text\": \"{\\\"success\\\": true, \\\"results\\\": [{\\\"postId\\\": \\\"post_uuid\\\", \\\"publicationId\\\": \\\"pub_uuid\\\", \\\"slug\\\": \\\"architecture-article\\\", \\\"url\\\": \\\"https://engineering-notes.hotmetalapp.com/architecture-article\\\"}], \\\"socialResults\\\": [], \\\"postId\\\": \\\"post_uuid\\\", \\\"slug\\\": \\\"architecture-article\\\", \\\"url\\\": \\\"https://engineering-notes.hotmetalapp.com/architecture-article\\\"}\"\n      }\n    ],\n    \"structuredContent\": {\n      \"success\": true,\n      \"results\": [\n        {\n          \"postId\": \"post_uuid\",\n          \"publicationId\": \"pub_uuid\",\n          \"slug\": \"architecture-article\",\n          \"url\": \"https://engineering-notes.hotmetalapp.com/architecture-article\"\n        }\n      ],\n      \"socialResults\": [],\n      \"postId\": \"post_uuid\",\n      \"slug\": \"architecture-article\",\n      \"url\": \"https://engineering-notes.hotmetalapp.com/architecture-article\"\n    }\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "reviewColdEmail",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('coldEmailReviewId', pm.response.json().result.structuredContent.reviewId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{mcpAccessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json, text/event-stream"
+          }
+        ],
+        "url": "{{WEB_BASE_URL}}/mcp",
+        "description": "Write scope. Starts a Cold Email Council review: six expert reviewers read the email independently, then the Council settles their disagreements. Returns at once. The review takes 30 to 60 seconds; poll it about every 10 seconds. Nothing is sent to anyone. The same request within ten minutes returns the same review.\n\n- `body` (required): The email as written, without the subject. Up to 6,000 characters\n- `subject`: the subject line. Up to 300 characters\n- `rewrite`: Also return a rewritten email from the Council and from each reviewer\n- `offer`: What the sender offers. Up to 4,000 characters\n- `aboutRecipient`: What is known about the recipient. Only facts: the Council treats them as true. Up to 4,000 characters\n- `goal`: What the email should lead to. Up to 1,500 characters\n- `emailType`: one of first, follow_up, reply\n- `instructions`: What to keep, avoid or respect, such as tone or length. Up to 4,000 characters",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 20,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"reviewColdEmail\",\n    \"arguments\": {\n      \"subject\": \"Stock counts\",\n      \"body\": \"Hi Dana,\\n\\nWe are the leading stock-count platform and I would love 30 minutes to show you our product.\\n\\nSam\",\n      \"rewrite\": true,\n      \"offer\": \"Software that lets shop staff count stock with a phone\",\n      \"aboutRecipient\": \"Runs operations for four garden shops\",\n      \"goal\": \"A reply\"\n    }\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "200 MCP result",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mcpAccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json, text/event-stream"
+              }
+            ],
+            "url": "{{WEB_BASE_URL}}/mcp",
+            "description": "Write scope. Starts a Cold Email Council review: six expert reviewers read the email independently, then the Council settles their disagreements. Returns at once. The review takes 30 to 60 seconds; poll it about every 10 seconds. Nothing is sent to anyone. The same request within ten minutes returns the same review.\n\n- `body` (required): The email as written, without the subject. Up to 6,000 characters\n- `subject`: the subject line. Up to 300 characters\n- `rewrite`: Also return a rewritten email from the Council and from each reviewer\n- `offer`: What the sender offers. Up to 4,000 characters\n- `aboutRecipient`: What is known about the recipient. Only facts: the Council treats them as true. Up to 4,000 characters\n- `goal`: What the email should lead to. Up to 1,500 characters\n- `emailType`: one of first, follow_up, reply\n- `instructions`: What to keep, avoid or respect, such as tone or length. Up to 4,000 characters",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 20,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"reviewColdEmail\",\n    \"arguments\": {\n      \"subject\": \"Stock counts\",\n      \"body\": \"Hi Dana,\\n\\nWe are the leading stock-count platform and I would love 30 minutes to show you our product.\\n\\nSam\",\n      \"rewrite\": true,\n      \"offer\": \"Software that lets shop staff count stock with a phone\",\n      \"aboutRecipient\": \"Runs operations for four garden shops\",\n      \"goal\": \"A reply\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 20,\n  \"result\": {\n    \"content\": [\n      {\n        \"type\": \"text\",\n        \"text\": \"{\\\"reviewId\\\": \\\"k3J9xQ2mVb7TnR5cWz8LpY4sDf6HgA1e\\\", \\\"status\\\": \\\"working\\\", \\\"url\\\": \\\"https://coldemails.hotmetalapp.com/s/k3J9xQ2mVb7TnR5cWz8LpY4sDf6HgA1e\\\"}\"\n      }\n    ],\n    \"structuredContent\": {\n      \"reviewId\": \"k3J9xQ2mVb7TnR5cWz8LpY4sDf6HgA1e\",\n      \"status\": \"working\",\n      \"url\": \"https://coldemails.hotmetalapp.com/s/k3J9xQ2mVb7TnR5cWz8LpY4sDf6HgA1e\"\n    }\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "pollColdEmailReview",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{mcpAccessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json, text/event-stream"
+          }
+        ],
+        "url": "{{WEB_BASE_URL}}/mcp",
+        "description": "Read scope. The combined Council result and each reviewer's own result. Results are null while `status` is `working`. Only the account that started the review can read it here. The reviewers are AI adaptations of published advice, not the people themselves. The example shows one reviewer of six.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 21,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"getColdEmailReview\",\n    \"arguments\": {\n      \"reviewId\": \"{{coldEmailReviewId}}\"\n    }\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "200 MCP result",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mcpAccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json, text/event-stream"
+              }
+            ],
+            "url": "{{WEB_BASE_URL}}/mcp",
+            "description": "Read scope. The combined Council result and each reviewer's own result. Results are null while `status` is `working`. Only the account that started the review can read it here. The reviewers are AI adaptations of published advice, not the people themselves. The example shows one reviewer of six.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 21,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"getColdEmailReview\",\n    \"arguments\": {\n      \"reviewId\": \"{{coldEmailReviewId}}\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 21,\n  \"result\": {\n    \"content\": [\n      {\n        \"type\": \"text\",\n        \"text\": \"{\\\"reviewId\\\": \\\"k3J9xQ2mVb7TnR5cWz8LpY4sDf6HgA1e\\\", \\\"status\\\": \\\"done\\\", \\\"url\\\": \\\"https://coldemails.hotmetalapp.com/s/k3J9xQ2mVb7TnR5cWz8LpY4sDf6HgA1e\\\", \\\"score\\\": 41, \\\"council\\\": {\\\"status\\\": \\\"done\\\", \\\"result\\\": {\\\"verdict\\\": \\\"Lead with the stock count, not with yourself.\\\", \\\"changeLevel\\\": \\\"substantial\\\", \\\"strengths\\\": [\\\"It is short.\\\"], \\\"priorityChanges\\\": [{\\\"priority\\\": \\\"high\\\", \\\"title\\\": \\\"Cut the claim\\\", \\\"excerpt\\\": \\\"We are the leading stock-count platform\\\", \\\"reason\\\": \\\"Nothing supports it, and it is about you.\\\", \\\"suggestion\\\": \\\"Open with the count itself.\\\", \\\"action\\\": \\\"replace\\\", \\\"replacement\\\": \\\"Who counts the stock in your four shops today?\\\"}], \\\"tradeoffs\\\": [{\\\"issue\\\": \\\"Whether to offer a call\\\", \\\"positions\\\": [{\\\"reviewer\\\": \\\"Josh Braun\\\", \\\"view\\\": \\\"Ask a question instead.\\\"}], \\\"decision\\\": \\\"Ask a question.\\\", \\\"reason\\\": \\\"A call is too much for a first email.\\\"}], \\\"missingContext\\\": [\\\"How they count stock today\\\"], \\\"criticalFlags\\\": [], \\\"alternativeSubjects\\\": [\\\"Counting stock in four shops\\\"], \\\"verifyBeforeSending\\\": [\\\"That Dana still runs operations\\\"], \\\"rewrite\\\": {\\\"subject\\\": \\\"Counting stock\\\", \\\"body\\\": \\\"Hi Dana,\\\\n\\\\nWho counts the stock in your four shops today?\\\\n\\\\nSam\\\", \\\"changes\\\": [{\\\"change\\\": \\\"Opened with a question\\\", \\\"why\\\": \\\"It is about Dana, not about us.\\\"}]}}}, \\\"reviewers\\\": [{\\\"id\\\": \\\"braun\\\", \\\"name\\\": \\\"Josh Braun\\\", \\\"lens\\\": \\\"Curiosity, no pressure\\\", \\\"status\\\": \\\"done\\\", \\\"score\\\": 38, \\\"result\\\": {\\\"assessment\\\": \\\"It asks for time before giving a reason.\\\", \\\"strengths\\\": [\\\"Plain greeting\\\"], \\\"findings\\\": [{\\\"severity\\\": \\\"high\\\", \\\"excerpt\\\": \\\"I would love 30 minutes\\\", \\\"reason\\\": \\\"It asks for a lot too early.\\\", \\\"suggestion\\\": \\\"Ask something easy to answer.\\\", \\\"action\\\": \\\"replace\\\", \\\"replacement\\\": \\\"Is that a problem for you?\\\"}], \\\"missingContext\\\": [], \\\"criticalFlags\\\": [], \\\"rewrite\\\": {\\\"subject\\\": \\\"Stock counts\\\", \\\"body\\\": \\\"Hi Dana,\\\\n\\\\nHow do your four shops count stock today?\\\\n\\\\nSam\\\", \\\"approach\\\": \\\"One easy question.\\\", \\\"assumptions\\\": []}}}]}\"\n      }\n    ],\n    \"structuredContent\": {\n      \"reviewId\": \"k3J9xQ2mVb7TnR5cWz8LpY4sDf6HgA1e\",\n      \"status\": \"done\",\n      \"url\": \"https://coldemails.hotmetalapp.com/s/k3J9xQ2mVb7TnR5cWz8LpY4sDf6HgA1e\",\n      \"score\": 41,\n      \"council\": {\n        \"status\": \"done\",\n        \"result\": {\n          \"verdict\": \"Lead with the stock count, not with yourself.\",\n          \"changeLevel\": \"substantial\",\n          \"strengths\": [\n            \"It is short.\"\n          ],\n          \"priorityChanges\": [\n            {\n              \"priority\": \"high\",\n              \"title\": \"Cut the claim\",\n              \"excerpt\": \"We are the leading stock-count platform\",\n              \"reason\": \"Nothing supports it, and it is about you.\",\n              \"suggestion\": \"Open with the count itself.\",\n              \"action\": \"replace\",\n              \"replacement\": \"Who counts the stock in your four shops today?\"\n            }\n          ],\n          \"tradeoffs\": [\n            {\n              \"issue\": \"Whether to offer a call\",\n              \"positions\": [\n                {\n                  \"reviewer\": \"Josh Braun\",\n                  \"view\": \"Ask a question instead.\"\n                }\n              ],\n              \"decision\": \"Ask a question.\",\n              \"reason\": \"A call is too much for a first email.\"\n            }\n          ],\n          \"missingContext\": [\n            \"How they count stock today\"\n          ],\n          \"criticalFlags\": [],\n          \"alternativeSubjects\": [\n            \"Counting stock in four shops\"\n          ],\n          \"verifyBeforeSending\": [\n            \"That Dana still runs operations\"\n          ],\n          \"rewrite\": {\n            \"subject\": \"Counting stock\",\n            \"body\": \"Hi Dana,\\n\\nWho counts the stock in your four shops today?\\n\\nSam\",\n            \"changes\": [\n              {\n                \"change\": \"Opened with a question\",\n                \"why\": \"It is about Dana, not about us.\"\n              }\n            ]\n          }\n        }\n      },\n      \"reviewers\": [\n        {\n          \"id\": \"braun\",\n          \"name\": \"Josh Braun\",\n          \"lens\": \"Curiosity, no pressure\",\n          \"status\": \"done\",\n          \"score\": 38,\n          \"result\": {\n            \"assessment\": \"It asks for time before giving a reason.\",\n            \"strengths\": [\n              \"Plain greeting\"\n            ],\n            \"findings\": [\n              {\n                \"severity\": \"high\",\n                \"excerpt\": \"I would love 30 minutes\",\n                \"reason\": \"It asks for a lot too early.\",\n                \"suggestion\": \"Ask something easy to answer.\",\n                \"action\": \"replace\",\n                \"replacement\": \"Is that a problem for you?\"\n              }\n            ],\n            \"missingContext\": [],\n            \"criticalFlags\": [],\n            \"rewrite\": {\n              \"subject\": \"Stock counts\",\n              \"body\": \"Hi Dana,\\n\\nHow do your four shops count stock today?\\n\\nSam\",\n              \"approach\": \"One easy question.\",\n              \"assumptions\": []\n            }\n          }\n        }\n      ]\n    }\n  }\n}"
         }
       ]
     }

@@ -12,6 +12,7 @@ import type { Env } from './env'
 import { deleteSession, Refusal, startSession } from './start'
 import { flush, log } from './log'
 
+export { CouncilService } from './service'
 export { CouncilWorkflow } from './workflow'
 
 const COOKIE = 'council_desk'

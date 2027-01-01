@@ -56,6 +56,11 @@
       "value": "",
       "type": "string",
       "description": "Writing session ID, from generateDraft"
+    },
+    {
+      "type": "",
+      "key": "coldEmailReviewId",
+      "value": ""
     }
   ],
   "item": [
@@ -2657,6 +2662,154 @@
                 }
               ],
               "body": "{\n  \"error\": \"Scout service unavailable\",\n  \"code\": \"ERROR_CODE\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cold emails",
+      "item": [
+        {
+          "name": "Review a cold email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('starts a review', () => pm.response.to.have.status(202));",
+                  "pm.collectionVariables.set('coldEmailReviewId', pm.response.json().data.reviewId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/cold-email-reviews",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cold-email-reviews"
+              ]
+            },
+            "description": "Starts a Cold Email Council review: six expert reviewers read the email independently, then the Council settles their disagreements. Returns at once. The review takes 30 to 60 seconds; poll it about every 10 seconds. Nothing is sent to anyone. The same request within ten minutes returns the same review.\n\n- `body` (required): The email as written, without the subject. Up to 6,000 characters\n- `subject`: the subject line. Up to 300 characters\n- `rewrite`: Also return a rewritten email from the Council and from each reviewer\n- `offer`: What the sender offers. Up to 4,000 characters\n- `aboutRecipient`: What is known about the recipient. Only facts: the Council treats them as true. Up to 4,000 characters\n- `goal`: What the email should lead to. Up to 1,500 characters\n- `emailType`: one of first, follow_up, reply\n- `instructions`: What to keep, avoid or respect, such as tone or length. Up to 4,000 characters",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Stock counts\",\n  \"body\": \"Hi Dana,\\n\\nWe are the leading stock-count platform and I would love 30 minutes to show you our product.\\n\\nSam\",\n  \"rewrite\": true,\n  \"offer\": \"Software that lets shop staff count stock with a phone\",\n  \"aboutRecipient\": \"Runs operations for four garden shops\",\n  \"goal\": \"A reply\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "202 \u2014 Review started",
+              "status": "Accepted",
+              "code": 202,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"reviewId\": \"k3J9xQ2mVb7TnR5cWz8LpY4sDf6HgA1e\",\n    \"status\": \"working\",\n    \"url\": \"https://coldemails.hotmetalapp.com/s/k3J9xQ2mVb7TnR5cWz8LpY4sDf6HgA1e\"\n  }\n}",
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "400 \u2014 Empty email",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"body is the email to review, and is empty\",\n  \"code\": \"VALIDATION_ERROR\"\n}",
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "429 \u2014 Daily limit",
+              "status": "Too Many Requests",
+              "code": 429,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"This account has used today's 20 reviews. Try again tomorrow.\",\n  \"code\": \"RATE_LIMITED\"\n}",
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "503 \u2014 Unavailable",
+              "status": "Service Unavailable",
+              "code": 503,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"The Cold Email Council is unavailable. Please try again in a minute.\",\n  \"code\": \"SERVICE_UNAVAILABLE\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Get a cold email review",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cold-email-reviews/{{coldEmailReviewId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cold-email-reviews",
+                "{{coldEmailReviewId}}"
+              ]
+            },
+            "description": "The combined Council result and each reviewer's own result. Results are null while `status` is `working`. Only the account that started the review can read it here. The reviewers are AI adaptations of published advice, not the people themselves. Poll about every 10 seconds until `status` is `done` or `failed`. The example shows one reviewer of six."
+          },
+          "response": [
+            {
+              "name": "200 \u2014 Done",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"reviewId\": \"k3J9xQ2mVb7TnR5cWz8LpY4sDf6HgA1e\",\n    \"status\": \"done\",\n    \"url\": \"https://coldemails.hotmetalapp.com/s/k3J9xQ2mVb7TnR5cWz8LpY4sDf6HgA1e\",\n    \"score\": 41,\n    \"council\": {\n      \"status\": \"done\",\n      \"result\": {\n        \"verdict\": \"Lead with the stock count, not with yourself.\",\n        \"changeLevel\": \"substantial\",\n        \"strengths\": [\n          \"It is short.\"\n        ],\n        \"priorityChanges\": [\n          {\n            \"priority\": \"high\",\n            \"title\": \"Cut the claim\",\n            \"excerpt\": \"We are the leading stock-count platform\",\n            \"reason\": \"Nothing supports it, and it is about you.\",\n            \"suggestion\": \"Open with the count itself.\",\n            \"action\": \"replace\",\n            \"replacement\": \"Who counts the stock in your four shops today?\"\n          }\n        ],\n        \"tradeoffs\": [\n          {\n            \"issue\": \"Whether to offer a call\",\n            \"positions\": [\n              {\n                \"reviewer\": \"Josh Braun\",\n                \"view\": \"Ask a question instead.\"\n              }\n            ],\n            \"decision\": \"Ask a question.\",\n            \"reason\": \"A call is too much for a first email.\"\n          }\n        ],\n        \"missingContext\": [\n          \"How they count stock today\"\n        ],\n        \"criticalFlags\": [],\n        \"alternativeSubjects\": [\n          \"Counting stock in four shops\"\n        ],\n        \"verifyBeforeSending\": [\n          \"That Dana still runs operations\"\n        ],\n        \"rewrite\": {\n          \"subject\": \"Counting stock\",\n          \"body\": \"Hi Dana,\\n\\nWho counts the stock in your four shops today?\\n\\nSam\",\n          \"changes\": [\n            {\n              \"change\": \"Opened with a question\",\n              \"why\": \"It is about Dana, not about us.\"\n            }\n          ]\n        }\n      }\n    },\n    \"reviewers\": [\n      {\n        \"id\": \"braun\",\n        \"name\": \"Josh Braun\",\n        \"lens\": \"Curiosity, no pressure\",\n        \"status\": \"done\",\n        \"score\": 38,\n        \"result\": {\n          \"assessment\": \"It asks for time before giving a reason.\",\n          \"strengths\": [\n            \"Plain greeting\"\n          ],\n          \"findings\": [\n            {\n              \"severity\": \"high\",\n              \"excerpt\": \"I would love 30 minutes\",\n              \"reason\": \"It asks for a lot too early.\",\n              \"suggestion\": \"Ask something easy to answer.\",\n              \"action\": \"replace\",\n              \"replacement\": \"Is that a problem for you?\"\n            }\n          ],\n          \"missingContext\": [],\n          \"criticalFlags\": [],\n          \"rewrite\": {\n            \"subject\": \"Stock counts\",\n            \"body\": \"Hi Dana,\\n\\nHow do your four shops count stock today?\\n\\nSam\",\n            \"approach\": \"One easy question.\",\n            \"assumptions\": []\n          }\n        }\n      }\n    ]\n  }\n}",
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "404 \u2014 Not found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Cold email review not found\",\n  \"code\": \"NOT_FOUND\"\n}",
               "_postman_previewlanguage": "json"
             }
           ]

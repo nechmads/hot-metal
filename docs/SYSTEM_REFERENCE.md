@@ -200,6 +200,7 @@ Public REST surface at `/agents-api/v1`, mounted separately from the Clerk-authe
 | `GET /sessions/:id`, `GET /sessions/:id/drafts/:version` | Session + draft reads |
 | `POST /sessions/:id/publish` | Publish a generated draft |
 | `POST /publications/:id/scout/run` | Trigger the content scout |
+| `POST /cold-email-reviews`, `GET /cold-email-reviews/:id` | Have the Cold Email Council review an email, over the `COLD_EMAILS` binding ([cold-email-council.md](cold-email-council.md)) |
 
 ### apps/publications-web (Astro)
 `/`, `/posts`, `/[slug]`, `/atom`, `/rss`, `/atom/full`, `/rss/full`, `/robots.txt`, `/sitemap.xml`, `/api/comments/*`, `/api/images/[...path]`, `/internal/cache-purge`
@@ -344,7 +345,7 @@ db:reset:local    # Reset all DBs + reseed
 dal:seed:dev      # Seed dev user only
 
 # Deploy
-deploy:all        # Deploy CMS, DAL, scout, publisher, notifications, web
+deploy:all        # Deploy CMS, DAL, scout, publisher, notifications, cold-emails, web
 deploy:<service>  # Deploy individual service
 
 # Quality

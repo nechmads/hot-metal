@@ -64,7 +64,7 @@ Publication is a separate `publishDraft` operation requiring publish permission.
 
 ## Tool catalogue
 
-The catalogue contains 25 tools before scope-based discovery filtering. Tools use the exact names below. Read tools return structured data and text; operation failures return MCP `isError` with safe `{error, code}` text. Authentication failures use OAuth challenges. Token scopes can hide tools from discovery, but current BL policy remains authoritative when a tool is invoked.
+The catalogue contains 27 tools before scope-based discovery filtering. Tools use the exact names below. Read tools return structured data and text; operation failures return MCP `isError` with safe `{error, code}` text. Authentication failures use OAuth challenges. Token scopes can hide tools from discovery, but current BL policy remains authoritative when a tool is invoked.
 
 Common IDs are nonempty strings up to 200 characters. Most short text fields allow up to 5,000 characters. The runtime tool schemas are defined in `apps/web/src/mcp/server.ts`.
 
@@ -95,6 +95,10 @@ Common IDs are nonempty strings up to 200 characters. Most short text fields all
 | `updateDraft` | `sessionId`, `content` | `title`, positive integer `version`; does not mutate a CMS post |
 | `publishDraft` | `sessionId` | `publicationId` for an unassigned session, `slug` (required for a blog write), `author`, `tags`, `excerpt`, `draftVersion`, `publishToLinkedIn`, `publishToTwitter`, `linkedInText`, `tweetText` |
 | `runScout` | `publicationId` | Uses stored automation configuration and retains the origin grant; completion webhooks are unsupported |
+| `reviewColdEmail` | `body` (6,000) | `subject` (300), `rewrite` boolean (default false), `offer`/`aboutRecipient`/`instructions` (4,000), `goal` (1,500), `emailType`: first/follow_up/reply; returns `{reviewId, status, url}` at once. Needs write |
+| `getColdEmailReview` | `reviewId` | The Council's result and each reviewer's, null while `status` is `working`; takes 30–60 seconds |
+
+The cold email tools belong to the account, not to a publication, so publication grants don't narrow them: any of the account's connections can read its reviews. The work is done by another Worker, over a service binding ([cold-email-council.md](cold-email-council.md)).
 
 Authored content fields: `title` (up to 500), `markdown` (up to 500,000), `slug`, `status` (`draft`/`published`), `author`, `subtitle`, `hook`, `excerpt`, comma-separated `tags`/`topics`, `featuredImage`, `ogImage`, `seoTitle`, `seoDescription`, `canonicalUrl`, `publishedAt`, and `citations` (up to 200 entries containing `url`, `title`, optional `publisher`, `accessedAt`, `excerpt`). Semantic URL/date/slug validation occurs in the BL. Draft update bodies are also subject to the WriterAgent's size limit; oversized content returns a payload-too-large error.
 

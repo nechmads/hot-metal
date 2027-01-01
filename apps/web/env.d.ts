@@ -70,6 +70,8 @@ declare namespace Cloudflare {
 		NOTIFICATIONS: {
 			sendWelcomeNotification(params: { userId: string; userEmail: string; userName: string }): Promise<void>;
 		};
+		// Cold Email Council service binding (reviews through the API and assistants)
+		COLD_EMAILS: import('@hotmetal/shared').ColdEmailCouncil;
 		// Content Analyzer service binding (public analysis)
 		CONTENT_ANALYZER: Fetcher;
 		// Cloudflare for SaaS — Custom Hostnames API

@@ -3,7 +3,7 @@ import { defineConfig } from 'vitest/config'
 import { scriptedAnthropic } from './test/scripted-anthropic'
 
 // Named here so that a developer's .dev.vars doesn't change what the tests expect.
-const SETTINGS = { PUBLIC_URL: 'https://coldemails.hotmetalapp.com', DAILY_SESSIONS_PER_VISITOR: '4', DAILY_SESSIONS_PER_EMAIL: '8', DAILY_SESSIONS: '300', DAILY_BUDGET_USD: '60', EXPERT_MODEL: '', COUNCIL_MODEL: '', REVIEWER_MODELS: '' }
+const SETTINGS = { PUBLIC_URL: 'https://coldemails.hotmetalapp.com', DAILY_SESSIONS_PER_VISITOR: '4', DAILY_SESSIONS_PER_EMAIL: '8', DAILY_SESSIONS_PER_ACCOUNT: '3', DAILY_SESSIONS: '300', DAILY_BUDGET_USD: '60', EXPERT_MODEL: '', COUNCIL_MODEL: '', REVIEWER_MODELS: '' }
 
 // A leads sheet that can't be written to: the result email has to go out all the same.
 const BROKEN_SHEET = { LEADS_SPREADSHEET_ID: 'sheet', GOOGLE_SERVICE_ACCOUNT_EMAIL: 'nobody@example.com', GOOGLE_PRIVATE_KEY: 'not a key' }

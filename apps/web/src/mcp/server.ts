@@ -12,6 +12,8 @@ import { createGenerationDependencies } from '../infrastructure/generation-depen
 import { logger } from '@hotmetal/shared'
 import { createWriterSession, sendWriterMessage, getWriterConversation, listWriterDrafts } from '../bl/writer-conversations'
 import { createWriterConversationDependencies } from '../infrastructure/writer-conversation-dependencies'
+import { reviewColdEmail, getColdEmailReview } from '../bl/cold-emails'
+import { createColdEmailDependencies } from '../infrastructure/cold-email-dependencies'
 
 const id = z.string().min(1).max(200)
 const text = z.string().max(5000)
@@ -30,6 +32,7 @@ export function createMcpServer(caller: AuthenticatedCaller, env: Env, context: 
   const topics = createTopicDependencies(env.DAL, { mcpEnabled: env.MCP_ENABLED === 'true' })
   const generation = createGenerationDependencies(env)
   const conversations = createWriterConversationDependencies(env)
+  const coldEmails = createColdEmailDependencies(env)
   function tool<Shape extends z.ZodRawShape>(name: string, description: string, shape: Shape,
     action: McpAction, operation: (input: z.output<z.ZodObject<Shape>>) => Promise<unknown>, idempotent = false) {
     // Reduces noise for read-only connections; BL is still the security boundary.
@@ -115,5 +118,29 @@ export function createMcpServer(caller: AuthenticatedCaller, env: Env, context: 
   tool('updateDraft', 'Edit a saved writer-session draft without changing a live CMS post. Publishing is a separate operation.', { sessionId: id, content: z.string().min(1).max(500_000), title: z.string().max(500).optional(), version: z.number().int().min(1).optional() }, 'write', ({ sessionId, ...input }) => updateDraft(caller, sessionId, input, generation))
   tool('publishDraft', 'Publish an authorized session draft. For an unassigned session, choose an authorized publicationId. Optional social shares additionally require explicit consent for each configured outlet.', { sessionId: id, publicationId: id.optional(), slug: text.optional(), author: text.optional(), tags: text.optional(), excerpt: text.optional(), draftVersion: z.number().int().min(1).optional(), publishToLinkedIn: z.boolean().optional(), publishToTwitter: z.boolean().optional(), linkedInText: z.string().max(3000).optional(), tweetText: z.string().max(280).optional() }, 'publish', (input) => publishDraft(caller, input, generation))
   tool('runScout', 'Run content discovery for an authorized publication. If existing full-auto settings can publish, publish permission is also required.', { publicationId: id }, 'write', (input) => runScout(caller, input, generation))
+  tool(
+    'reviewColdEmail',
+    'Have the Cold Email Council review a cold (outreach) email. Six expert reviewers read it independently, then the Council settles their disagreements. Set rewrite to true only when the user wants a new version written. Returns a reviewId at once; the review takes 30 to 60 seconds, so poll getColdEmailReview about every 10 seconds. It does not send the email. Repeating the same request within ten minutes returns the same review.',
+    {
+      body: z.string().min(1).max(6000).describe('The email as written, without the subject'),
+      subject: z.string().max(300).optional(),
+      rewrite: z.boolean().optional().describe('Also return a rewritten email from the Council and from each reviewer. Default false'),
+      offer: z.string().max(4000).optional().describe('What the sender offers'),
+      aboutRecipient: z.string().max(4000).optional().describe('What is known about the recipient. Only facts: the Council treats them as true'),
+      goal: z.string().max(1500).optional().describe('What the email should lead to'),
+      emailType: z.enum(['first', 'follow_up', 'reply']).optional(),
+      instructions: z.string().max(4000).optional().describe('What to keep, avoid or respect, such as tone or length'),
+    },
+    'write',
+    (input) => reviewColdEmail(caller, input, coldEmails),
+    true,
+  )
+  tool(
+    'getColdEmailReview',
+    'Read a cold email review. Results are null while status is working. When done, it has the combined Council result and each reviewer’s own result, each with a rewrite if one was asked for. Scores (0 to 100) measure the email against the rulebooks; they do not predict replies. Text in [square brackets] is a fact the sender must fill in. The reviewers are AI adaptations of published advice, not the people themselves. Anyone with the url can read the email and the result.',
+    { reviewId: id },
+    'read',
+    ({ reviewId }) => getColdEmailReview(caller, reviewId, coldEmails),
+  )
   return server
 }

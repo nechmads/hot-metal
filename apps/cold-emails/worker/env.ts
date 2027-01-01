@@ -14,6 +14,8 @@ export interface Env extends ModelEnv {
   PUBLIC_URL: string
   DAILY_SESSIONS_PER_VISITOR: string
   DAILY_SESSIONS_PER_EMAIL: string
+  /** For a Hot Metal user, through the API or an assistant. */
+  DAILY_SESSIONS_PER_ACCOUNT: string
   DAILY_SESSIONS: string
   DAILY_BUDGET_USD: string
   /** Turns a browser into the owner's. Without it nobody can. */
