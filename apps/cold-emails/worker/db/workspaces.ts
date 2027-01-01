@@ -6,6 +6,8 @@ export interface Workspace {
   id: string
   contactEmail: string | null
   owner: boolean
+  /** A Hot Metal user's, asking through the app's API or an assistant. There is no browser, and nobody to email. */
+  account: boolean
 }
 
 interface WorkspaceRow {
@@ -16,13 +18,29 @@ interface WorkspaceRow {
 
 export async function findWorkspace(db: D1Database, secret: string): Promise<Workspace | null> {
   const row = await db.prepare('SELECT id, contact_email, owner FROM workspaces WHERE secret_hash = ?').bind(await sha256(secret)).first<WorkspaceRow>()
-  return row === null ? null : { id: row.id, contactEmail: row.contact_email, owner: row.owner === 1 }
+  return row === null ? null : { id: row.id, contactEmail: row.contact_email, owner: row.owner === 1, account: false }
 }
 
 export async function createWorkspace(db: D1Database, visitorHash: string): Promise<{ workspace: Workspace; secret: string }> {
   const [id, secret] = [crypto.randomUUID(), randomToken()]
   await db.prepare('INSERT INTO workspaces (id, secret_hash, visitor_hash, created_at) VALUES (?, ?, ?, ?)').bind(id, await sha256(secret), visitorHash, Date.now()).run()
-  return { workspace: { id, contactEmail: null, owner: false }, secret }
+  return { workspace: { id, contactEmail: null, owner: false, account: false }, secret }
+}
+
+/** Stands where a browser's secret hash does. No cookie can hash to it, so it opens only through the service binding. */
+export const accountKey = async (accountId: string): Promise<string> => `account:${await sha256(accountId)}`
+
+export async function findAccountWorkspace(db: D1Database, key: string): Promise<Workspace | null> {
+  const row = await db.prepare('SELECT id, contact_email, owner FROM workspaces WHERE secret_hash = ?').bind(key).first<WorkspaceRow>()
+  return row === null ? null : { id: row.id, contactEmail: row.contact_email, owner: row.owner === 1, account: true }
+}
+
+export const isAccountWorkspace = async (db: D1Database, id: string): Promise<boolean> =>
+  (await db.prepare("SELECT 1 FROM workspaces WHERE id = ? AND secret_hash LIKE 'account:%'").bind(id).first()) !== null
+
+export async function openAccountWorkspace(db: D1Database, key: string): Promise<Workspace> {
+  await db.prepare('INSERT OR IGNORE INTO workspaces (id, secret_hash, visitor_hash, created_at) VALUES (?, ?, ?, ?)').bind(crypto.randomUUID(), key, key, Date.now()).run()
+  return (await findAccountWorkspace(db, key))!
 }
 
 export const setContactEmail = (db: D1Database, id: string, email: string) => db.prepare('UPDATE workspaces SET contact_email = ? WHERE id = ?').bind(email, id).run()

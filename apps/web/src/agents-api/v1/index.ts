@@ -18,6 +18,7 @@ import ideas from './ideas'
 import styles from './styles'
 import drafts from './drafts'
 import scout from './scout'
+import coldEmails from './cold-emails'
 
 const agentsApiV1 = new Hono<AppEnv>()
 
@@ -29,6 +30,7 @@ agentsApiV1.route('/', ideas)
 agentsApiV1.route('/', styles)
 agentsApiV1.route('/', drafts)
 agentsApiV1.route('/', scout)
+agentsApiV1.route('/', coldEmails)
 
 // ─── Error handler for action errors ────────────────────────────────
 agentsApiV1.onError((err, c) => {

@@ -62,6 +62,12 @@ Delegated writer turns use the same writer engine/history as the UI, with publis
 
 Other tools include publication/post/topic/idea/style reads and topic mutations. `runScout` uses stored automation settings and may generate/publish in full-auto mode; establish that those effects fit the task. Publication projections do not expose automation mode. Scout callbacks are unsupported. Publication lifecycle, recurring automation changes, CMS linkage and account administration are outside this connector's scope.
 
+## Review a cold email
+
+`reviewColdEmail` has six reviewers and a Council judge an outreach email. Pass the user's email unchanged, and as `offer`, `aboutRecipient` and `goal` only what the user told you: they are treated as facts. Set `rewrite:true` only if the user wants a new version. Poll `getColdEmailReview` about every 10 seconds; it takes 30 to 60.
+
+Report the Council's verdict and priority changes first, then the reviewers' own results as the user needs them. Keep text in [square brackets] visible: the sender has to fill it in. The score is against the rulebooks, not a predicted reply rate, and the reviewers are AI adaptations of published advice, not the people themselves. Hot Metal never sends the email. Anyone with the `url` can read the email and the result.
+
 ## Recover safely
 
 Transport 401 calls for client refresh/reconnection. Permission denial requires the appropriate live grant, not repeated unchanged requests; expansion needs fresh user consent. For not-found, verify the actual ID and publication/private-session boundary. Respect quota/rate limits and Retry-After when present.

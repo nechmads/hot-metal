@@ -58,6 +58,8 @@
     // In any 24 hours. The budget counts what sessions really cost (council/models.json has the prices).
     "DAILY_SESSIONS_PER_VISITOR": "8",
     "DAILY_SESSIONS_PER_EMAIL": "8",
+    // A Hot Metal user, through the API or an assistant (worker/service.ts).
+    "DAILY_SESSIONS_PER_ACCOUNT": "20",
     "DAILY_SESSIONS": "300",
     "DAILY_BUDGET_USD": "60",
   },

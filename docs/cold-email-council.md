@@ -21,6 +21,18 @@ A public tool at `coldemails.hotmetalapp.com` (`apps/cold-emails`). A visitor pa
 | `shared/contract.ts` | Everything the page and the Worker say to each other |
 | `src/` | The page |
 
+### From Hot Metal's API and assistants
+
+`worker/service.ts` is a second way in, for `apps/web` only: a `WorkerEntrypoint` it reaches over the `COLD_EMAILS` service binding, so it has no address on the internet. `apps/web` checks who is asking, and offers it as `POST` and `GET /agents-api/v1/cold-email-reviews` and as the MCP tools `reviewColdEmail` and `getColdEmailReview` ([API_GUIDE.md](API_GUIDE.md#cold-email-reviews), [mcp.md](mcp.md)). Both sides take their types from `packages/shared/src/cold-email-council.ts`.
+
+It starts the same session as the page does, always with every reviewer, as `review` or `rewrite`. What differs:
+
+- The session belongs to the Hot Metal account. Its workspace is found by a hash of the user ID, which no cookie can match.
+- No email address is asked for, so there is no lead and no result email.
+- The link shows the email and the result, but not the context that came with it: an assistant may have passed private notes. There is no way to delete an account's session yet.
+- The limit is `DAILY_SESSIONS_PER_ACCOUNT`. The budget is shared with the public page, so either can use it up for the other. Four accounts at their limit would.
+- Results are left out until the whole review is finished, so an assistant that polls doesn't read them several times.
+
 ### Scores
 
 The model never gives a score. It gives each rule a status, and `worker/ai/scoring.ts` does the arithmetic with the weights in the skill file. Rules that are unknown or don't apply are left out, and under 60% coverage the score is called provisional. The Council's number is the plain average of the reviewers'. It measures the email against the rulebooks. It is not a predicted reply rate, and the page says so.
@@ -51,6 +63,8 @@ Without a login to the right Cloudflare account, Vite asks which one to use; `CL
 
 `http://localhost:5190/owner#local-owner` lifts the limits for your browser. What a run cost is in `usage` of `GET /api/sessions/:token`, for the owner only.
 
+`pnpm dev:stack` runs the Council beside `apps/web`, for the API and the MCP tools. It uses the same local database, so stop `dev:cold-emails` first. In `apps/web` alone (`pnpm dev:web`) the Council is unavailable.
+
 ### Tests and evals
 
 ```bash
@@ -79,7 +93,7 @@ Each prints score, time and cost, and saves everything written to `council/evals
 | `EXPERT_MODEL`, `COUNCIL_MODEL` | optional var | `provider:model`, over `models.json` |
 | `REVIEWER_MODELS` | optional var | JSON of reviewer to `provider:model` |
 | `LEADS_SPREADSHEET_ID` | var | Empty turns the sheet off. Addresses are always in the `leads` table too |
-| `DAILY_SESSIONS_PER_VISITOR`, `_PER_EMAIL`, `DAILY_SESSIONS`, `DAILY_BUDGET_USD` | var | Limits over any 24 hours |
+| `DAILY_SESSIONS_PER_VISITOR`, `_PER_EMAIL`, `_PER_ACCOUNT`, `DAILY_SESSIONS`, `DAILY_BUDGET_USD` | var | Limits over any 24 hours |
 
 **Cost.** Full Council runs on Claude Opus 5.6 have cost between $0.25 (a review) and $0.69 (a rewrite), and taken 35 to 60 seconds. The budget of $60 a day therefore covers roughly 90 to 240 sessions.
 
@@ -98,7 +112,7 @@ Then run the evals.
 1. The database exists (`hotmetal-cold-emails`, its ID is in `apps/cold-emails/wrangler.jsonc`).
 2. `pnpm --filter @hotmetal/cold-emails db:migrate:remote`
 3. `pnpm deploy:notifications` first: the Worker binds to its new `sendColdEmailCouncilNotification` method.
-4. `pnpm deploy:cold-emails`
+4. `pnpm deploy:cold-emails`. From now on deploy this before `apps/web`, whose `COLD_EMAILS` binding needs the `CouncilService` entry point to exist.
 5. Set the secrets with `npx wrangler secret put <NAME>` in `apps/cold-emails`.
 6. Check that `https://coldemails.hotmetalapp.com/` is this app and not a publication. `publications-web` owns `*.hotmetalapp.com/*`; the more specific route here has to win, which is why `wrangler.jsonc` has a zone route beside the custom domain.
 
@@ -108,7 +122,7 @@ Then run the evals.
 - **Testing always runs as `rewrite`**, so the result has a score and a better version. `review` is for testing an edited version again, and for the API. It costs less.
 - **The landing is prerendered**, so it is there before its script. Until the script runs, the button is disabled (a plain form would put the email in the address bar), and text typed early is carried over (`src/main.tsx`).
 - **Nothing is cut silently.** Text over a limit stays as it is, and the page says by how much.
-- **Its own Worker and database**, not part of `apps/web`. Anonymous drafts stay apart from customers' data, and a traffic spike or a spent budget here can't touch the product.
+- **Its own Worker and database**, not part of `apps/web`. Anonymous drafts stay apart from customers' data, and a traffic spike or a spent budget here can't touch the product, except for the Council's own API endpoints and MCP tools.
 - **A Workflow instead of a streaming request.** A run takes about a minute and costs money, so it must survive a closed tab, and retry one reviewer without the rest. The price is polling.
 - **Own CSS instead of shadcn/ui and Tailwind.** The page is one bespoke scene with few standard controls, and the native elements (`dialog`, `details`, `textarea`) cover those.
 - **Email asked before the run.** It is what makes this a lead-gen tool, and it lets the visitor leave.

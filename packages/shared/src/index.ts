@@ -57,6 +57,15 @@ export type { WebhookPayload } from './webhook'
 export { AppLogger, createLogger, initLogger, logger, flushLogs } from './logger'
 export type { LogLevel, LogContext, AxiomConfig, LoggerConfig } from './logger'
 
+export type {
+  ColdEmailCouncil,
+  ColdEmailCouncilResult,
+  ColdEmailRequest,
+  ColdEmailReview,
+  ColdEmailReviewerResult,
+  ColdEmailStarted,
+} from './cold-email-council'
+
 export { appendRows } from './google-sheets'
 export type { GoogleSheetsConfig, CellValue } from './google-sheets'
 
